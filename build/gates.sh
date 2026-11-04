@@ -64,7 +64,7 @@
 #   G47 every arsenal source is pinned before build, no fetch bypasses it
 #   G48 the remaining first-party scripts parse (the commit hook, arsenal, ci)
 #   G49 the install entry point writes only through the guarded disk paths
-#   G50 every level's teaching brief fits one 80x25 screen
+#   G50 every level's and mission's teaching brief fits one 80x24 screen
 #   G51 a failed command at the real prompt reaches learn, and only a name
 #   G52 every commit since the epoch is signed by the pinned key
 #   G53 the maintainer signatures were actually checked, not skipped
@@ -1301,7 +1301,10 @@ G69
   # counting them here would measure a page the image never draws, and would
   # make marking a paragraph a typographic decision.
   local br_ok=1 br_f br_n br_worst=0
-  for br_f in learn/levels/*; do
+  # arsenal's missions are the same page on the same screen. (the c track's
+  # unit pages and lesson: pages are held to the same 19 by its own lint,
+  # c_lint, which G25 runs -- they need c_reflow to be measured as drawn.)
+  for br_f in learn/levels/* arsenal/levels/*; do
     br_n=$(sed -n 's/^brief: \{0,1\}//p' "$br_f" | tr -d '`' | fold -s -w 76 | wc -l)
     [ "$br_n" -gt "$br_worst" ] && br_worst=$br_n
     if [ "$br_n" -eq 0 ]; then

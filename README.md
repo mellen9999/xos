@@ -491,7 +491,7 @@ and metasploit want drivers, hardware or a runtime xos won't carry, so they are
 never coming. **not built** is buildable static-musl but not yet done (gdb, tshark)
 -- the current toolset, not a promise of the next one.
 
-**learning it.** `arsenal learn` is the graded school for the toolkit -- the same
+**learning it.** `learn arsenal` is the graded school for the toolkit -- the same
 engine as base `learn`, on the p3 side, opening on the same one-key menu. Nine missions, from safety and the
 multiplexer through files, disks, the web, passwords, taking a thing apart, moving
 loot, the professional tools and the rest of the kit -- every carried tool drilled
@@ -517,7 +517,7 @@ it climbs one ladder, grouped into acts: from level 0 (`ls`, `cd`, before any fl
 up through the shell, the disk and the wire to root, and ends in the deep end -- sed
 hold space, awk programs, regex, signals. tab opens a command's reference under the
 prompt, tab again takes it away. every level ends with a named boss -- five questions,
-thirty seconds each, no hints. when the base is yours, `arsenal learn` teaches the
+thirty seconds each, no hints. when the base is yours, `learn arsenal` teaches the
 carried field toolkit the same way.
 
     learn                resume where you stopped

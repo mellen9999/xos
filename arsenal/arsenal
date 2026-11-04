@@ -3,8 +3,8 @@
 # carried tool, one line each, with how to run it. reads ~/tools/ (the truth: what
 # is really here), annotates from arsenal-catalog, and cross-checks arsenal.lock so
 # a tool that is attested-but-missing or present-but-unattested shows LOUD instead
-# of hiding. p3 is noexec, so invoke as `sh ~/tools/arsenal` (or the `arsenal`
-# shell alias provisioning installs).
+# of hiding. p3 is noexec, so invoke as `sh ~/tools/arsenal`; its school is one
+# word from the base one: `learn arsenal`.
 #
 # WHY THIS EXISTS: a capability nobody can find is the same as not having it. links,
 # mutool, kiwix, frotz -- all were invisible until you already knew the name. this

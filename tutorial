@@ -66,7 +66,7 @@ It teaches every command on this system, in order, from nothing at all, and
 checks you by running what you type. It starts at level 0 and takes you the
 whole way to fluent.
 
-Once you have set up the encrypted side of the stick, `arsenal learn` teaches
+Once you have set up the encrypted side of the stick, `learn arsenal` teaches
 the field toolkit the same way.
 
 You can see this again anytime -- just type `tutorial`.
