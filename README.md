@@ -517,12 +517,21 @@ it climbs one ladder, grouped into acts: from level 0 (`ls`, `cd`, before any fl
 up through the shell, the disk and the wire to root, and ends in the deep end -- sed
 hold space, awk programs, regex, signals. tab opens a command's reference under the
 prompt, tab again takes it away. every level ends with a named boss -- five questions,
-thirty seconds each, no hints. when the base is yours, `learn arsenal` teaches the
-carried field toolkit the same way.
+thirty seconds each (more for a long answer), no hints. when the base is yours,
+`learn arsenal` teaches the carried field toolkit the same way.
+
+nobody is stuck on a card. a miss is quiet and you try again, as often as it takes,
+and every miss makes `?` show more: the hint and what went wrong, then the answer's
+shape (`ls -__ /___`), then the answer itself -- which you still type, and which comes
+back in review. `?` also explains the words the question uses (`directory`, `stdout`,
+`port`), `what WORD` explains any of them, and `brief` brings the level's teaching
+page back. a level's first pass asks its cards in the order they are written, easy
+to hard; after its boss falls they come shuffled.
 
     learn                resume where you stopped
     learn N              practice level N
     learn brief N        reprint level N's teaching brief
+    learn what WORD      a word the lessons use, in one plain line
     learn ref CMD        the reference page for a command
     learn CMD            same, shorthand
     learn -k WORD        search the corpus for a word
@@ -534,6 +543,7 @@ carried field toolkit the same way.
     learn scenario       narrative missions against the real machine
     learn project        write a program against a spec, graded by running it
     learn c [N]          the c track: read a lesson, write it in vi, it compiles and runs
+    learn arsenal        the carried toolkit's school, once the arsenal is set up
     learn shell          a shell in that same sandbox, to try things in
     learn autopsy        read your own shell history, name the drills that fit
     learn explain LINE   name every command in a shell line and the syntax in it
@@ -545,8 +555,10 @@ carried field toolkit the same way.
 the language (`main` to the heap, files, bits, `_Generic`), then data structures
 and discipline (lists, hash tables, trees, the preprocessor, parsers, binary
 formats, arenas, undefined behaviour), then the unix system (descriptors,
-directories, fork/exec, pipes, signals), ending in a shell and an interpreter. each lesson is read in a pager, then vi opens on the program with the task
-in a comment at the top; leaving vi compiles it and runs hidden cases against a
+directories, fork/exec, pipes, signals), ending in a shell and an interpreter. a unit
+opens on one short page, and every program has its own page of lesson right before
+it -- read a little, write a little, never five screens up front. then vi opens on the
+program with the task in a comment at the top; leaving vi compiles it and runs hidden cases against a
 reference, and a compile error reopens vi on the line. `t` runs your program by
 hand on the keyboard, `p` at the track's menu is a scratch file that is never
 graded, and `learn c -k WORD` finds the lesson that taught a word. the image ships no
