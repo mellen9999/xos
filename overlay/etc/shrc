@@ -110,6 +110,66 @@ recon_accept() {
 	done
 	[ "$n" -gt 0 ] || echo "nothing to accept -- no machine is reported as changed"
 }
+# help -- the stick's own front desk: with no argument, the commands a booted
+# stranger can actually type; with an alarm word, the one plain next step for
+# the message xos just printed. docs/refusals.md is the full reference, but it
+# does not ship in the image -- this is the copy that is there at the prompt,
+# kept to the handful you can act on from a running shell. terse on purpose.
+help() {
+	case "${1:-}" in
+		'')
+			echo "xos -- what you can type here:"
+			echo "  tutorial       the three-page intro again"
+			echo "  learn          learn the shell from nothing (also learn c, learn arsenal)"
+			echo "  scrub          read every byte now and prove the stick is untampered"
+			echo "  clone          copy this whole stick onto a spare"
+			echo "  irc            reach libera over tls in one word"
+			echo "  recon_accept   tell xos a changed machine is expected now"
+			echo
+			echo "an alarm at boot? help WORD:"
+			echo "  verity recon ledger luks tunnel vault deadman fingerprint" ;;
+		verity)
+			echo "verity: a byte did not match the signed hash -- the stick was altered or the"
+			echo "medium is failing. do not keep using it. reflash from source on a machine you"
+			echo "trust (build.sh install /dev/sdX -- your p3 survives). if a fresh flash still"
+			echo "panics, the medium is dying: replace it." ;;
+		recon)
+			echo "recon: this machine's hardware looks different from your last visit here. if"
+			echo "you expected it (new machine, a dongle added), run recon_accept to make the"
+			echo "current inventory the baseline. if you did not, treat the host as suspect and"
+			echo "do NOT unlock p3." ;;
+		ledger)
+			echo "ledger: the boot count is lower than you left it -- p3 was rolled back to an"
+			echo "older copy, and anything written since that older boot is gone. assume p3 is"
+			echo "not what you left it." ;;
+		luks)
+			echo "luks: the passphrase is only ever the one you set at addstate time -- no"
+			echo "recovery and no backdoor, by design. three tries, then it gives up. check you"
+			echo "are unlocking the boot stick and not another encrypted disk that is attached." ;;
+		tunnel|wireguard|ssh)
+			echo "tunnel: wireguard and ssh start only when p3 holds wg0.conf and an"
+			echo "authorized_keys at its root (/tmp/home); a missing or malformed wg0.conf is"
+			echo "silent on purpose. check the two files, then unlock again. auth attempts land"
+			echo "in /tmp/ssh.log." ;;
+		vault)
+			echo "vault: the write-protect switch is ON, so the stick is kept unalterable and"
+			echo "nothing persists -- no boot count, no recon baseline, nothing saved. this is"
+			echo "normal. switch write-protect off and reboot to save anything." ;;
+		deadman|tether)
+			echo "deadman: the machine powered off because the boot stick left the usb bus --"
+			echo "the dead-man switch, working as designed. plug it back in and boot again. to"
+			echo "run without it, boot xos.notether." ;;
+		fingerprint|words|banner)
+			echo "fingerprint: the four banner words come from the stick's root hash. different"
+			echo "words mean a different or superseded image; no words mean one that will not"
+			echo "verify. compare against the words you wrote down -- if they are wrong, set this"
+			echo "stick aside and boot the one whose words match." ;;
+		*)
+			echo "help: no topic '$1'."
+			echo "try: help   (or help verity|recon|ledger|luks|tunnel|vault|deadman|fingerprint)"
+			return 1 ;;
+	esac
+}
 # clone -- copy THIS whole stick (boot code, root, and your encrypted p3) onto a
 # spare you plug in, then read every byte back to prove the copy is exact. no
 # build host, no keys: a stick is just bytes, and this copies all of them. the
@@ -326,6 +386,6 @@ case "$-" in
 	*i*) if [ -t 1 ] && [ ! -e /tmp/.xos-greeted ]; then
 		: > /tmp/.xos-greeted 2>/dev/null
 		if command -v tutorial >/dev/null 2>&1; then tutorial
-		else echo "xos -- run learn to start, or learn ref ls for every command"; fi
+		else echo "xos -- run learn to start, or help for the commands you can type"; fi
 	fi ;;
 esac

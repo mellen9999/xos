@@ -69,6 +69,10 @@ whole way to fluent.
 Once you have set up the encrypted side of the stick, `learn arsenal` teaches
 the field toolkit the same way.
 
+Forgot what you can type, or saw an alarm at boot you did not understand? Type
+`help` -- it lists every command, and `help` with a word (like `help recon`)
+says what that alarm means and what to do.
+
 You can see this again anytime -- just type `tutorial`.
 EOF
 
