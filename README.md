@@ -573,7 +573,10 @@ it -- read a little, write a little, never five screens up front. then vi opens 
 program with the task in a comment at the top; leaving vi compiles it and runs hidden cases against a
 reference, and a compile error reopens vi on the line. `t` runs your program by
 hand on the keyboard, `p` at the track's menu is a scratch file that is never
-graded, and `learn c -k WORD` finds the lesson that taught a word. the image ships no
+graded, and `learn c -k WORD` finds the lesson that taught a word. once a unit is
+written, `learn c review` (or `r` at the track's menu) re-opens a finished unit to
+write again, oldest-practiced first -- a program does not decay like a card, so
+review just walks the track to keep the muscle. the image ships no
 compiler on purpose -- the track uses the arsenal's tcc through `xexec`, or a pc's
 own cc, and the program runs as `nobody` under cpu, memory, time and output caps.
 
