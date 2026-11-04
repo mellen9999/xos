@@ -673,7 +673,7 @@ ci() {
     # captured, not piped: a pipe returns grep's status, so a real selftest
     # failure would sail past (the same trap the learn coverage block names).
     local as_out as_rc=0
-    as_out=$(ARSENAL_BB="$abb" ARSENAL_ROOT="$PWD/arsenal" NO_COLOR=1 "$bb" ash arsenal/learn selftest 2>&1) || as_rc=1
+    as_out=$(env --default-signal=PIPE ARSENAL_BB="$abb" ARSENAL_ROOT="$PWD/arsenal" NO_COLOR=1 "$bb" ash arsenal/learn selftest 2>&1) || as_rc=1
     printf '%s\n' "$as_out" | grep -vE '^note ' >&2 || true
     [ "$as_rc" -eq 0 ] || rc=1
     # the authoring ledger: advisory like learn's (never gated -- a hard rule on

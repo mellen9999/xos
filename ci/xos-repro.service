@@ -6,5 +6,10 @@ Type=oneshot
 # runs as the user (systemd --user); docker + the unencrypted deploy key are the
 # only outside needs, both the user's. keep it off the box's foreground cores.
 ExecStart=%h/.local/bin/xos-repro
+# systemd ignores SIGPIPE in services by default and every child inherits
+# it, which no shell can undo. a reader that quits early (`| head`) then
+# leaves the writer an EPIPE error instead of a quiet death, and a learn
+# card graded on `sort | head` failed G25 at random for a week.
+IgnoreSIGPIPE=no
 Nice=15
 IOSchedulingClass=idle

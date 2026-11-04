@@ -1192,10 +1192,14 @@ G69
   # `nobody`, who cannot reach this 0700 dir or a tree under a 0700 home, so the
   # sandbox never builds. the invariant fixtures states -- G25 runs as a normal
   # user -- is restored by running the selftest as whoever invoked sudo.
+  # SIGPIPE back to default for the run: a systemd service hands its children
+  # SIGPIPE ignored (IgnoreSIGPIPE= defaults to yes), and no shell can undo it.
+  # an answer's `sort | head` then prints "Broken pipe" whenever head exits
+  # first, and a cmp:ref card fails at random -- G25 was red a week for it.
   local st_out st_ok=1 lsh asu=""
   [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && asu="sudo -u $SUDO_USER"
   lsh=$($asu mktemp -d); $asu ln -sf "$PWD/busybox" "$lsh/sh"
-  st_out=$($asu env PATH="$PWD/root/bin" LEARN_ROOT="$PWD/learn" LEARN_SH="$lsh/sh" \
+  st_out=$($asu env --default-signal=PIPE PATH="$PWD/root/bin" LEARN_ROOT="$PWD/learn" LEARN_SH="$lsh/sh" \
            XDG_STATE_HOME="$lsh/state" HOME="$lsh/home" NO_COLOR=1 \
            ./busybox ash learn/learn selftest 2>&1) || st_ok=0
   printf '%s\n' "$st_out" | grep -v '^learn: ' >&2 || true

@@ -4,5 +4,10 @@ Description=xos CI, full tier -- signed build, every gate, qemu self-test
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/xos-ci-full
+# systemd ignores SIGPIPE in services by default and every child inherits
+# it, which no shell can undo. a reader that quits early (`| head`) then
+# leaves the writer an EPIPE error instead of a quiet death, and a learn
+# card graded on `sort | head` failed G25 at random for a week.
+IgnoreSIGPIPE=no
 Nice=15
 IOSchedulingClass=idle
