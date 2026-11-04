@@ -394,7 +394,9 @@ stops rather than continue quietly, so a message means the check worked. what ea
 one means and what to do, worst first, is in `docs/refusals.md` -- verity panics,
 wrong fingerprint words, recon and ledger alarms, the dead-man switch, luks, the
 tunnel, build gates, repro, the arsenal pins, clone, and the operational (non-security)
-notes.
+notes. the docs do not ship on the stick, so the operational subset is there too:
+`help` at the prompt lists the commands, and `help <alarm>` (e.g. `help recon`) says
+what that one means and the one thing to do about it.
 
 ## the parts
 
