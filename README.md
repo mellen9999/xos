@@ -14,6 +14,18 @@ borrowed one, one that may already be compromised -- and work from a base you ca
 prove clean instead of trusting whatever OS is on the disk. the host is borrowed
 compute: its disks never enumerate, and pulling the stick leaves nothing behind.
 
+## where to start
+
+this file is long because it documents the whole thing. you do not read it in
+order. by what you came to do:
+
+- **build a stick, first time** -- `docs/first-stick.md`, every step spelled out
+- **just build it** -- the quickstart below
+- **learn the shell on it** -- boot it, run `tutorial`, then `learn` (the *learn* section)
+- **decide whether to trust it** -- *checking it yourself*, then `docs/attestation.md`
+- **know what it does and does not defend** -- `docs/threat-model.md`
+- **carry the field toolkit** -- *the arsenal* and *carrying it*
+
 ## quickstart
 
 never done this before? `docs/first-stick.md` is the whole path in order --
