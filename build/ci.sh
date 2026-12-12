@@ -12,6 +12,31 @@
 # one path where a bug is unrecoverable (a sealed key nothing can open) and the
 # one no test ever ran. also a seal whose encryption silently writes garbage:
 # it must FAIL and keep the plaintext, never shred the only good copy.
+# tryproof -- `try` is the verb a stranger runs BEFORE trusting anything, so it
+# must be structurally unable to reach what matters. read out of its body, the
+# way G49 reads stick_install: every ./build.sh it runs is inside the clone,
+# and the body names no key path, no disk verb and no block device. a future
+# "convenience" (reuse this tree's keys, offer to write a stick) fails here.
+tryproof() {
+  local body code l bad=0
+  body=$(fnbody try)
+  [ -n "$body" ] || { printf '  \033[1;31mtry() has no body to read\033[0m\n' >&2; return 1; }
+  code=$(grep -v '^[[:space:]]*#' <<< "$body")
+  while IFS= read -r l; do
+    case "$l" in
+      *./build.sh\ deps*) ;;                       # a hint inside a message, not a call
+      *./build.sh*) case "$l" in *'cd "$t/tree" && '*) ;; *) bad=1; printf '    try runs build.sh outside its clone: %s\n' "$l" >&2 ;; esac ;;
+    esac
+  done <<< "$code"
+  if grep -nE '(^|[^a-zA-Z_])(usb|addstate|stick_install|install|flash|clone_precheck|unlock|seal|reseal|sign|revoke|dbx|dd)([^a-zA-Z_]|$)|keys/|of=|/dev/(sd|nvme|mmcblk|disk|vd)' <<< "$code" >&2; then
+    bad=1; printf '    try names a key path, a disk verb or a block device (lines above)\n' >&2
+  fi
+  grep -q 'git clone -q "\$PWD" "\$t/tree"' <<< "$code" \
+    || { bad=1; printf '    try no longer builds a clone of HEAD\n' >&2; }
+  [ "$bad" -eq 0 ] || { printf '  \033[1;31mtry is no longer provably a look\033[0m\n' >&2; return 1; }
+  printf '  try builds and boots only its own clone; no key path, disk verb or device in reach\n'
+}
+
 keysealproof() {
   say "keys: seal, unlock, reseal, refuse a bad seal -- throwaway keys"
   local t rc=0 real; t=$(mktemp -d) || return 1
@@ -605,7 +630,7 @@ ci() {
   local CI_ROSTER="provenance shellcheck parse pyparse dockerfile trust
     learn-ledger learn-corpus learn-c arsenal-selftest arsenal-ledger arsenal-order xexec login-shell
     one-q eg-paths tool-cards lock-roster lock-guard ref-pages libparity schoolship learnship
-    pin-source readme-counts sources-versions keyseal"
+    pin-source readme-counts sources-versions keyseal try-look"
   CI_ROSTER=$(echo $CI_ROSTER)   # one line, single spaces: the matches below are word-bounded by spaces
   local CI_RAN="" CI_SKIPPED=""
   cic() { CI_RAN="$CI_RAN $1"; }
@@ -615,6 +640,8 @@ ci() {
   # clone, or the repro container with no openssh, must still be able to run ci.
   cic provenance; vouch || [ "$?" -eq 2 ] || rc=1
   cic keyseal; keysealproof || rc=1
+  say "try is a look: its own clone, nothing of yours"
+  cic try-look; tryproof || rc=1
   # a red CI tier on THIS machine is not a defect of this tree, so it is not a
   # failure here -- but a push from a box whose timers are red should not go
   # out blind to it. one yellow line per red tier, from the per-machine logs.

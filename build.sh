@@ -539,6 +539,7 @@ usage: ./build.sh <verb> [args]      (no verb prints this; `all` is the build)
     clone /dev/SRC /dev/DST   copy a whole stick, p3 and all, to a spare
 
   try it with no hardware
+    try                   one word: a throwaway build of HEAD, booted in qemu -- no stick, no key of yours
     boot                  boot the signed image in qemu, secure boot on
     bootusb               the same, through an emulated usb stick
     ./selftest.sh         the qemu rounds (A1..A22) -- a separate script
@@ -574,7 +575,7 @@ usage: ./build.sh <verb> [args]      (no verb prints this; `all` is the build)
   single steps, in the order `all` runs them
     deps fetch kernel headers busybox tls ii_ abduco cryptsetup_ wg_ dropbear_
     rootfs verity uki stick   and: dbx ta ovmf blob stub blobver seed
-    libparity learnship xexecproof loginproof keysealproof build_repro   (pieces of ci)
+    libparity learnship xexecproof loginproof keysealproof tryproof build_repro   (pieces of ci)
 HELP
 }
 
@@ -582,7 +583,7 @@ case "${1:-help}" in
   install) shift; stick_install "$@" ;;
   flash) shift; flash "$@" ;;
   help|-h|--help) help ;;
-  deps|fetch|kernel|headers|busybox|ii_|abduco|cryptsetup_|wg_|dropbear_|addstate|tls|ta|rootfs|verity|keys|seal|reseal|unlock|lock|ramkeys|sign|uki|dbx|revoke|stick|usb|clone|pin|seed|gates|boot|bootusb|ovmf|blob|stub|blobver|blobpin|attest|verify|verify_log|verify_sigs|toolver|toolpin|trustver|lint|ci|libparity|learnship|xexecproof|loginproof|keysealproof|outdated|bump|vouch|repro|build_repro|cpin|crepro) "$@" ;;
+  deps|fetch|kernel|headers|busybox|ii_|abduco|cryptsetup_|wg_|dropbear_|addstate|tls|ta|rootfs|verity|keys|seal|reseal|unlock|lock|ramkeys|sign|uki|dbx|revoke|stick|usb|clone|pin|seed|gates|boot|bootusb|ovmf|blob|stub|blobver|blobpin|attest|verify|verify_log|verify_sigs|toolver|toolpin|trustver|lint|ci|libparity|learnship|xexecproof|loginproof|keysealproof|outdated|bump|vouch|repro|build_repro|cpin|crepro|try|tryproof) "$@" ;;
   all) build_all ;;
   *) echo "unknown verb: $1" >&2; help >&2; exit 1 ;;
 esac
