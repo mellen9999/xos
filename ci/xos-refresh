@@ -75,8 +75,9 @@ rm -f "$PATCH" "$SEEN"
 git add -A || { ci_shout "could not stage the candidate ($moved)"; exit 1; }
 
 # prove it BEFORE committing: G52 walks the signature chain, and the candidate
-# commit below is unsigned by construction -- so the gates run on the tree as
-# bump left it, where the chain is still main's.
+# commit below is unsigned by construction -- an unsigned commit is a FAIL
+# there. run on the tree as bump left it, the chain is still main's and G52
+# says the honest thing about a modified tree: unverified, never green.
 _pass=$(head -c24 /dev/urandom | base64) || _pass=
 [ -n "$_pass" ] || { ci_shout "cannot draw a throwaway passphrase from /dev/urandom"; exit 1; }
 export XOS_KEYPASS="$_pass"
@@ -88,7 +89,10 @@ echo "xos-refresh: proving the candidate ($moved) on ${base:0:12}"
 # unsigned, never pushed, gone with this clone. the pin it yields is the one a
 # signed commit of the same bytes yields: the source digest reads blobs, and a
 # signature is not a blob.
-git -c commit.gpgsign=false -c user.name=xos-refresh -c user.email=xos-refresh@localhost \
+# XOS_UNSIGNED is the commit wall's own documented door for a commit that is
+# knowingly unsigned; the rest of that hook -- the key and artifact scan over
+# what is staged -- still runs on the candidate.
+XOS_UNSIGNED=1 git -c commit.gpgsign=false -c user.name=xos-refresh -c user.email=xos-refresh@localhost \
     commit -q -m "candidate: $moved" \
   || { ci_shout "could not commit the candidate ($moved)"; exit 1; }
 ./build.sh cpin || { ci_shout "candidate pin ($moved), on ${base:0:12}"; exit 1; }
