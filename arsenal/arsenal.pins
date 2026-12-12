@@ -56,4 +56,4 @@ qrencode      git   https://github.com/fukuchi/libqrencode                      
 # the tool with a line saying so. the commit pins it all the same -- a sha1
 # over the tree does not care which disk the bytes came off. the day it has a
 # public home, only the ref column changes.
-viquest       git   file:///src/viquest                                                     59f04c5f5aa40f990f28a5dccf6d71846d451e49
+viquest       git   file:///src/viquest                                                     55c07f4145de495bf353a999411fedbf1c0dcce2
