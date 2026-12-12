@@ -56,7 +56,7 @@ rootfs() {
   # it ships beside learn and is greeted from /etc/shrc on the first shell.
   install -m 0755 tutorial root/bin/tutorial
   mkdir -p root/usr/share/learn
-  cp -r learn/ref learn/lib learn/pools learn/levels learn/scenarios learn/projects learn/c root/usr/share/learn/
+  cp -R learn/ref learn/lib learn/pools learn/levels learn/scenarios learn/projects learn/c root/usr/share/learn/
   # acts (the level groupings the climb is narrated by) and syn (the syntax
   # labels every page carries) were read by the engine and never shipped: on
   # the stick both opened as nothing, 2>/dev/null, while the dev host -- where
@@ -77,7 +77,7 @@ rootfs() {
   # member of an && list does not abort, so a missing overlay produced a
   # quieter, more broken image instead of stopping. hence the explicit guard.
   [ -d overlay ] || { echo "FAIL: overlay/ missing" >&2; return 1; }
-  cp -r overlay/. root/
+  cp -R overlay/. root/
 
   cp init root/init
   chmod +x root/init

@@ -297,7 +297,7 @@ schoolship() {
     || { echo "  FAIL: provision-lib.sh populate errored" >&2; bad=1; }
   # off-stick: install.sh from a scratch copy of the tree, into a scratch home
   mkdir -p "$t/src/learn" "$t/home"
-  cp -r arsenal "$t/src/arsenal"; cp learn/syntax "$t/src/learn/syntax"
+  cp -R arsenal "$t/src/arsenal"; cp learn/syntax "$t/src/learn/syntax"
   # the stand-in installs one applet, ash, as the host's sh: enough for the
   # installer's own does-it-run check, and nothing a card would grade by.
   printf '#!/bin/sh\n[ "$1" = --install ] && ln -sf "$(command -v sh)" "$3/ash"\nexit 0\n' > "$t/src/busybox"

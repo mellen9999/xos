@@ -52,7 +52,10 @@ while read -r f; do
 	# this literal is duplicated in build.sh as KEYPAT, by necessity -- a hook
 	# cannot source build.sh (sourcing it runs its bottom-of-file dispatch).
 	# G11 fails if the two ever stop matching.
-	if git show ":$f" 2>/dev/null | grep -qE 'BEGIN (RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY'; then
+	# not a pipe: under pipefail a grep -q that matches early closes the pipe,
+	# git show dies of SIGPIPE, and the pipeline reads as "no key here" -- the
+	# wall failing open on exactly the file it exists for.
+	if grep -qE 'BEGIN (RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY' < <(git show ":$f" 2>/dev/null); then
 		say "refusing to commit a file containing a PRIVATE KEY: $f"
 	fi
 done <<< "$staged"
@@ -67,7 +70,7 @@ if [ -n "${CAP:-}" ] && [ -f xos.img ]; then
 fi
 
 # the cap living in a committed file is the point: raising it shows up in the diff
-if git diff --cached -U0 -- build.sh 2>/dev/null | grep -q '^+IMAGE_MAX='; then
+if grep -q '^+IMAGE_MAX=' < <(git diff --cached -U0 -- build.sh 2>/dev/null); then
 	printf '\033[1;33mpre-commit: IMAGE_MAX is being changed in this commit -- that is the wall moving.\033[0m\n' >&2
 fi
 

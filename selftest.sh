@@ -1262,7 +1262,7 @@ section "A20  a usb-serial adapter becomes a vt320 login line"
 # compiled in (ttyUSB enumerates), and init lines it for a vt320 (19200). without
 # this, a kernel that quietly dropped usb-serial would ship and the terminal
 # would stay dark -- the one promise the feature makes.
-if ! qemu-system-x86_64 -device help 2>/dev/null | grep -q '"usb-serial"'; then
+if ! grep -q '"usb-serial"' < <(qemu-system-x86_64 -device help 2>/dev/null); then
 	skipped "this qemu has no usb-serial device -- A20 not evaluated"
 else
 	serout=$(boot_usbserial stick.img)
