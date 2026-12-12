@@ -206,8 +206,16 @@ in_toolchain() {
   # toolchains cannot clobber each other's image behind one fixed tag.
   local tag; tag="$CTAG:$(sha256sum < "$src/repro/Dockerfile" | cut -c1-12)"
   say "building the pinned toolchain container ($tag)"
-  docker build --network=host -q -t "$tag" -f "$src/repro/Dockerfile" "$src/repro" >/dev/null \
-    || { echo "FAIL: could not build the toolchain container" >&2; return 1; }
+  # quiet when it works. when it does not, the end of the build is the reason,
+  # and the reason is most often the arch archive being down -- which a
+  # stranger cannot tell from a fault here unless the lines are shown.
+  local blog; blog=$(mktemp /tmp/xos-toolchain.XXXXXX) || return 1
+  docker build --network=host -t "$tag" -f "$src/repro/Dockerfile" "$src/repro" >"$blog" 2>&1 \
+    || { tail -n 30 "$blog" >&2
+         grep -Eqi 'archive\.archlinux\.org.*(timed out|could not resolve|failed to connect|connection refused)' "$blog" \
+           && echo "  that is the arch linux archive not answering -- its outage, not a fault in this tree. run this again later." >&2
+         rm -f "$blog"; echo "FAIL: could not build the toolchain container" >&2; return 1; }
+  rm -f "$blog"
   docker run --rm --network=host -e XOS_STRICT=1 -v "$src:/src" -w /src "$tag" "$@"
 }
 
