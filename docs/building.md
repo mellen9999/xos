@@ -3,8 +3,8 @@
 (`./build.sh help` lists every verb, grouped by what it is for. the first-time
 path, start to finish, is `docs/first-stick.md`.)
 
-two of the three things you might want to do need **nothing but docker**, and
-have never been Arch-bound:
+two of the things you might want to do need **nothing but docker**, and have
+never been Arch-bound:
 
 | what | needs | distro |
 |---|---|---|
@@ -12,6 +12,7 @@ have never been Arch-bound:
 | `./build.sh crepro` | docker, git | any |
 | `./build.sh all` (build + sign) | the host toolchain below | arch, or the equivalent |
 | `./selftest.sh` (the qemu lab) | the above, plus qemu + a secure-boot OVMF pair | arch, debian, fedora |
+| `./build.sh try` (a look: throwaway build, booted in qemu) | the same as the lab | arch, debian, fedora |
 
 the pinned toolchain lives in `repro/Dockerfile` -- a base image fixed by
 digest and pacman pointed at a frozen Arch archive day. `verify` and `crepro`
