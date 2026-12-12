@@ -134,6 +134,7 @@ cc	sh ~/tools/xexec -t ~/tools/cc cc file.c -o out   # static, own cpp/as/ld
 links	links http://localhost:8080 ; links file.html    # text browser
 mutool	mutool draw -F txt file.pdf | less                # pdf -> text
 frotz	frotz game.z5                                     # play interactive fiction
+viquest	viquest                                           # a dungeon in vi keys; :q leaves
 whois	whois TARGET.com ; whois 1.2.3.4                  # registration data
 jq	jq '.key' out.json ; jq -r '.[].name' out.json    # -r = raw, unquoted
 rg	rg -i 'pattern' ~/loot ; rg -l 'TODO' . ; rg -A3 'error' log

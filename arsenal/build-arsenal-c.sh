@@ -9,7 +9,7 @@
 #
 # needs: docker. output: appends binaries to ./arsenal/ (lock via build-arsenal
 # regen, or by hand). builds masscan + tcpdump + socat + nmap + links + mutool +
-# frotz + whois + hydra + john + jq + rg + zstd + ddrescue + strace + testdisk +
+# frotz + viquest + whois + hydra + john + jq + rg + zstd + ddrescue + strace + testdisk +
 # photorec + smartctl + file + mandoc + minisign + dvtm + rsync, all static (rg
 # is static-PIE, see its block; nmap is C++, its block documents the
 # static-musl fix). the recovery/forensics/triage flank: read a .zst, image a
@@ -34,8 +34,14 @@ OUT="${1:-arsenal}"; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)  # absolute: -v be
 SELF=$(cd "$(dirname "$0")" && pwd)                            # holds arsenal.pins
 [ -f "$SELF/arsenal.pins" ] || { echo "no arsenal.pins beside $0 -- refusing to build unpinned" >&2; exit 1; }
 command -v docker >/dev/null || { echo "no docker" >&2; exit 1; }
+# viquest's source is a repo on this host, not a url (see arsenal.pins). mount
+# it only when it is there: docker would otherwise create the missing path,
+# root-owned, on the host.
+VQ="${XOS_VIQUEST_SRC:-$HOME/projects/viquest}"
+set --
+[ -d "$VQ/.git" ] && set -- -v "$VQ":/src/viquest:ro
 
-docker run --rm -i --network host -v "$OUT":/out -v "$SELF/arsenal.pins":/pins:ro -v "$SELF/patches":/patches:ro alpine:3.20 sh -e <<'INNER'
+docker run --rm -i --network host -v "$OUT":/out -v "$SELF/arsenal.pins":/pins:ro -v "$SELF/patches":/patches:ro "$@" alpine:3.20 sh -e <<'INNER'
 apk add --no-cache build-base git wget tar libpcap-dev linux-headers \
   zlib-dev zlib-static openssl-dev openssl-libs-static bzip2-static \
   ncurses-dev ncurses-static pkgconf perl autoconf automake libtool cargo \
@@ -185,6 +191,25 @@ patch_src() {
   make dfrotz CFLAGS="-O2 -static -fcommon" LDFLAGS="-static" PKG_CONFIG=false >/s/frotz.log 2>&1
   file dfrotz | grep -q "statically linked" || { echo "not static"; tail -12 /s/frotz.log; exit 1; }
   strip dfrotz; cp dfrotz /out/frotz ) || log "frotz FAILED"
+
+# viquest -- a dungeon you walk with real vi keys. WHY: the stick's editor is
+# vi, the prompt is vi-mode, and vi is the one thing the school cannot grade --
+# a card checks what a command printed, never how your fingers moved. the game
+# is the grader: every room has a par in keystrokes. c11, no deps, no curses,
+# ~70KB static-pie. the build host is not the judge of the binary: it replays
+# its own whole world (--selfcheck) before it is allowed into /out.
+( set -e; log viquest
+  [ -d /src/viquest ] || { log "viquest: no source on this host (XOS_VIQUEST_SRC) -- skipped"; exit 0; }
+  # the mounted repo belongs to the host's user, not the container's root
+  git config --global --add safe.directory /src/viquest/.git
+  clone_pinned viquest /s/viquest
+  cd /s/viquest
+  make static CC=gcc CFLAGS="-O2 -fPIE" LDFLAGS="-static-pie" \
+    COMMIT="$(git rev-parse HEAD)" >/s/viquest.log 2>&1 || { tail -12 /s/viquest.log; exit 1; }
+  file viquest | grep -q "static-pie linked" || { echo "not static"; tail -12 /s/viquest.log; exit 1; }
+  strip viquest
+  ./viquest --selfcheck >/s/viquest.check 2>&1 || { echo "selfcheck failed"; cat /s/viquest.check; exit 1; }
+  cp viquest /out/viquest ) || log "viquest FAILED"
 
 # whois 5.6.6 (rfc1036/marco d'itri) -- one of the few genuinely missing
 # basics; busybox ships no whois applet. IDN support autodetects via
@@ -639,7 +664,7 @@ patch_src() {
 # is the next add, not a blocker.
 
 
-echo "[c-build] built: $(ls /out | grep -E '^(masscan|tcpdump|socat|nmap|links|mutool|frotz|whois|hydra|john|jq|rg|zstd|ddrescue|strace|testdisk|photorec|smartctl|file|mandoc|minisign|dvtm|rsync|binwalk|qrencode|radare2|cc)$' | tr '\n' ' ')"
+echo "[c-build] built: $(ls /out | grep -E '^(masscan|tcpdump|socat|nmap|links|mutool|frotz|viquest|whois|hydra|john|jq|rg|zstd|ddrescue|strace|testdisk|photorec|smartctl|file|mandoc|minisign|dvtm|rsync|binwalk|qrencode|radare2|cc)$' | tr '\n' ' ')"
 # the container runs as root, so everything in the bind-mounted /out lands
 # root-owned -- which then blocks the caller from managing or replacing the
 # staging without sudo, the friction that lets a stale tree linger. hand the
@@ -652,7 +677,7 @@ echo "arsenal now: $(ls "$OUT" | tr '\n' ' ')"
 # a builder that ships nothing must fail, not shrink -- the same rule as rootfs().
 # john ships as a tree (john/john inside), not a lone file -- checked with -e.
 built=0
-for b in masscan tcpdump socat nmap links mutool frotz whois hydra jq rg zstd ddrescue strace testdisk photorec smartctl file mandoc minisign dvtm rsync binwalk qrencode radare2; do [ -f "$OUT/$b" ] && built=$((built+1)); done
+for b in masscan tcpdump socat nmap links mutool frotz viquest whois hydra jq rg zstd ddrescue strace testdisk photorec smartctl file mandoc minisign dvtm rsync binwalk qrencode radare2; do [ -f "$OUT/$b" ] && built=$((built+1)); done
 # john and cc ship as TREES (john/john, cc/tcc-bin), not lone files.
 [ -f "$OUT/john/john" ] && built=$((built+1))
 [ -d "$OUT/cc" ] && built=$((built+1))
@@ -670,7 +695,7 @@ LOCK="$SELF/arsenal.lock"
 if [ -f "$LOCK" ]; then
   _lref=$(mktemp)
   for b in masscan tcpdump socat nmap links mutool \
-           frotz whois hydra jq rg \
+           frotz viquest whois hydra jq rg \
            zstd ddrescue strace testdisk photorec smartctl file file.mgc \
            mandoc minisign dvtm rsync binwalk qrencode radare2; do
     [ -f "$OUT/$b" ] || continue

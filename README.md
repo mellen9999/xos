@@ -487,6 +487,7 @@ is the post-build attestation, source + sha256:
 | links | text-mode browser -- reads served zims and any html/http, no gui |
 | mutool | pdf reader -- `draw -F txt` turns a pdf into readable text |
 | frotz | z-machine interpreter -- plays the carried interactive-fiction library |
+| viquest | a dungeon you walk with real vi keys -- the game that trains the editor's motions |
 | whois | who registered this domain/ip -- the one basic busybox doesn't ship |
 | jq | json parser/filter -- for the json every other tool here emits |
 | rg | ripgrep -- fast search over the staged corpora and loot |
@@ -514,6 +515,10 @@ is the post-build attestation, source + sha256:
 | impacket | windows/ad attack suite -- secretsdump, ntlmrelayx, psexec, kerberos (70 tools, pure-python) |
 | kiwix-serve | serves offline zims (wikipedia, survival docs) on localhost |
 | kiwix-search | greps the zim corpus without a server |
+
+one row is not yours to rebuild yet: viquest's source is not public while the game
+proves itself. its commit is pinned like the rest, and a host without the source
+builds and provisions everything else, and says so.
 
 `sh ~/tools/arsenal` lists every carried tool on the stick itself, one line each,
 and cross-checks `arsenal.lock` so an attested-but-missing or present-but-unattested

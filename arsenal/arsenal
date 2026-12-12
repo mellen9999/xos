@@ -116,6 +116,7 @@ printf '  kiwix-serve  serve zims:  ~/tools/xexec kiwix-serve --port 8080 /run/m
 printf '  mutool       read a pdf:  ~/tools/xexec mutool draw -F txt FILE.pdf | less\n'
 printf '  links        browse the served zim or any html/http\n'
 printf '  frotz        play interactive fiction:  ~/tools/xexec frotz /run/media/*/XOS-KNOW/games/if/spider-and-web.z5\n'
+printf '  viquest      learn vi by playing:  ~/tools/xexec viquest\n'
 printf '  atlas        the world in characters:  ~/tools/xexec -t ~/tools/python bin/python3 ~/tools/atlas\n'
 printf '  view         a picture or pdf page in characters:  ~/tools/xexec -t ~/tools/python bin/python3 ~/tools/view FILE\n'
 
