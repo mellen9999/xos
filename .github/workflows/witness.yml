@@ -33,6 +33,13 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
+      - name: the four tools this needs
+        # named here so a runner image that drops one fails on its name, not
+        # three steps later inside a build.
+        run: |
+          for t in git ssh-keygen gpg docker; do
+            command -v "$t" >/dev/null || { echo "this runner has no $t" >&2; exit 1; }
+          done
       - name: clone, full history
         # vouch walks every commit back to the epoch; a shallow clone can only
         # ever say "unverified".
