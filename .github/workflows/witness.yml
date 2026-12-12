@@ -1,0 +1,59 @@
+# a second machine. not the author's box, not the author's toolchain install,
+# and nothing the author can reach into while it runs: it clones the pushed
+# main, checks whose commits those are, and rebuilds the image inside the
+# pinned container to compare it byte for byte with image.sha256.
+#
+# what this is NOT: a second party. the runner belongs to the same host that
+# serves the repo, so someone who owns the account owns this too -- they could
+# delete it, or make it say anything. it answers "does it only reproduce on
+# the author's machine", not "is the author honest". docs/attestation.md says
+# what the rest of that takes. run the same four commands yourself and you are
+# the second party.
+#
+# no third-party action, no secret, no write permission. a plain clone, so the
+# only code that runs here is this repo's and the pinned container's.
+name: witness
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 6 * * 3'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: witness
+  cancel-in-progress: false
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: room to build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: clone, full history
+        # vouch walks every commit back to the epoch; a shallow clone can only
+        # ever say "unverified".
+        run: |
+          git clone -q "https://github.com/${GITHUB_REPOSITORY}.git" tree
+          git -C tree checkout -q --detach "$GITHUB_SHA"
+          git -C tree log -1 --format='testing %H'
+      - name: whose commits
+        working-directory: tree
+        run: ./build.sh vouch
+      - name: the attestation chain
+        working-directory: tree
+        run: |
+          ./build.sh verify_log
+          ./build.sh verify_sigs
+      - name: rebuild in the pinned toolchain, compare to the pin
+        working-directory: tree
+        run: ./build.sh crepro
+      - name: witness line
+        working-directory: tree
+        run: |
+          h=$(./build.sh verify_log | sed -n 's/.*head //p')
+          [ -n "$h" ] || { echo "no chain head to witness" >&2; exit 1; }
+          echo "WITNESS $(date -u +%Y-%m-%dT%H:%M:%SZ) head $h commit $GITHUB_SHA"

@@ -116,6 +116,12 @@ mechanism can help you. say so plainly rather than pretend otherwise.
   that dependency is deliberately declined. `XOS_EXPECT_HEAD` is the cheap
   mitigation; the CI runner journalling the head it saw on each date is the
   other.
+- **the hosting account.** `.github/workflows/witness.yml` rebuilds every push
+  on a machine the author does not run, and its log is public -- a second
+  *machine*. it is not a second *party*: the runner belongs to the host that
+  serves the repo, so whoever takes the account takes the witness with it. it
+  answers "does this only reproduce on the author's box", and nothing more.
+  the second party is you, running the same commands.
 - **the author lying about whether the gates and self-test PASS.** their
   *counts* are re-derived by `verify` from the tree at that commit -- structural,
   so a manifest that miscounts its own commit's gates is caught. what `verify`
