@@ -1,7 +1,7 @@
 # ci
 
-unattended CI for xos, in two tiers, each a runner plus a systemd --user timer.
-neither needs the production signing key or a human.
+unattended CI for xos, in three tiers, each a runner plus a systemd --user timer.
+none needs the production signing key or a human.
 
 - **repro tier** (`xos-repro`, nightly, guarded): clones the pushed `main` and
   runs `./build.sh vouch`, `./build.sh ci` (shellcheck, every script parsed, the
@@ -36,15 +36,51 @@ neither needs the production signing key or a human.
   toolchain (qemu, ovmf, sbsign, ukify) and KVM/TCG. `G13` SKIPs here (the repro
   tier is where reproducibility is checked).
 
-both run in a throwaway clone; no working tree is touched. only a release, signed
-with the real sealed key, still needs a human.
+- **refresh tier** (`xos-refresh`, weekly): prepares the next update and proves
+  it, and stops there. in a throwaway clone of `main` it runs `./build.sh bump
+  all` -- every pin that is behind *and* whose maintainer signature verifies,
+  plus the clock floor once it is due. nothing moved: it says so and exits. if
+  something did, the candidate gets the whole full tier (signed build with a
+  throwaway keyset, every gate, the qemu self-test) and then its pin, taken in
+  the pinned container. the result is one patch and one line:
+
+      refresh READY 2026-12-14 11:10Z  kernel:6.18.67->6.18.68 -- proven on 4f1c0a2b9e77
+
+  it never signs, never pushes, never touches a stick -- "xos never updates
+  itself" stays true. what it removes is finding out late: the kernel once sat
+  seven releases behind with two security releases waiting, and the clock floor
+  ran out, on a tree that was green the last day anyone looked.
+
+  a candidate that fails says which step, which is news of its own: the next
+  upstream release does not build, known the week it shipped. lvm2 (a dead
+  signing key, needs a second opinion taken by hand) and wireguard-tools (no
+  signature at all) are named in the verdict and never taken.
+
+all three run in a throwaway clone; no working tree is touched. only a release,
+signed with the real sealed key, still needs a human.
+
+## landing a refresh
+
+`xos-ci-status` says `refresh READY`. the candidate is one patch -- the bumps,
+the new signatures in `sigs/` and the pin -- already built, gated, booted and
+reproduced. landing it is the part a machine may not do: a signed commit.
+
+    git switch -c refresh origin/main            # in a worktree, never the main checkout
+    git apply --index ~/.local/state/xos-ci/refresh.patch
+    git commit -m "build: <what the READY line names>"
+    ./build.sh ci                                # the pin must match this source
+    git push origin refresh:main
+
+the patch was cut against the `main` named in the READY line. if `main` has
+moved since, `git apply` refuses and next week's run cuts a new one -- or start
+it now: `systemctl --user start xos-refresh.service`.
 
 ## evidence
 
 the journal is not where a CI record can live. this box keeps
 `SystemMaxUse=500M` and is already over it, so the user journal rotates inside a
 day -- the full tier failed on 2026-09-17 and three days later there was nothing
-left to read, not even which step died. so both runners also append to files
+left to read, not even which step died. so every runner also appends to files
 nothing rotates:
 
     ~/.local/state/xos-ci/xos-repro.log      every repro run, newest last
@@ -71,16 +107,16 @@ caught by the build rather than by a timer firing into a rotated journal.
 
 install (systemd --user, survives reboot via linger):
 
-    install -Dm644 ci/lib.sh "$HOME/.local/bin/lib.sh"   # both runners source it
+    install -Dm644 ci/lib.sh "$HOME/.local/bin/lib.sh"   # every runner sources it
     install -Dm755 ci/xos-ci-status "$HOME/.local/bin/xos-ci-status"
-    for u in xos-repro xos-ci-full; do
+    for u in xos-repro xos-ci-full xos-refresh; do
       install -Dm755 "ci/$u" "$HOME/.local/bin/$u"
       install -Dm644 "ci/$u.service" "$HOME/.config/systemd/user/$u.service"
       install -Dm644 "ci/$u.timer"   "$HOME/.config/systemd/user/$u.timer"
     done
     loginctl enable-linger "$USER"
     systemctl --user daemon-reload
-    systemctl --user enable --now xos-repro.timer xos-ci-full.timer
+    systemctl --user enable --now xos-repro.timer xos-ci-full.timer xos-refresh.timer
 
 the repro tier was called `xos-ci` and ran weekly. if the old unit is still
 installed:
@@ -90,10 +126,13 @@ installed:
 
 what the tiers last said, one line each (reads the per-machine logs under
 `~/.local/state/xos-ci/`, never the journal, which rotates inside a day here;
-exit 1 if a tier is red, so a hook or a prompt can show it). inside an xos tree
-it also says whether the pinned kernel is the newest of its series:
+exit 1 if a tier is red, so a hook or a prompt can show it). it also shows the
+clock floor against its 90-day limit, and inside an xos tree whether the pinned
+kernel is the newest of its series:
 
     xos-ci-status
+    xos-ci-status -q     # silent unless something needs a human -- for a hook
+                         # that runs in every session, xos or not; no network
 
 a red tier is also printed, yellow and non-fatal, at the top of `./build.sh ci`
 -- so a push from this machine is never made blind to it. run one now, or read

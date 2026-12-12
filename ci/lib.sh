@@ -14,9 +14,9 @@
 # the repro tier already keeps its last-verified head: outside the repo.
 ci_log_open() {
 	CI_SELF=$(basename "$0")
-	# resolved HERE, before any cd: both runners chdir into their throwaway
-	# clone, and a $0 like ./xos-repro stops naming anything the moment they
-	# do -- which would make ci_selfcheck below fail to open its own file and
+	# resolved HERE, before any cd: every runner chdirs into its throwaway
+	# clone, and a $0 like ./xos-repro stops naming anything the moment it
+	# does -- which would make ci_selfcheck below fail to open its own file and
 	# read that as drift.
 	CI_PATH=$(readlink -f "$0" 2>/dev/null) || CI_PATH=$0
 	CI_LOGDIR=${XOS_CI_LOGDIR:-$HOME/.local/state/xos-ci}

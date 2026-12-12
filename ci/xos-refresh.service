@@ -1,0 +1,11 @@
+[Unit]
+Description=xos refresh -- prepare and prove the next update, never land it
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/xos-refresh
+# see xos-ci-full.service: a service ignores SIGPIPE unless told otherwise,
+# and the gates and the self-test this runs both read `sort | head`.
+IgnoreSIGPIPE=no
+Nice=15
+IOSchedulingClass=idle

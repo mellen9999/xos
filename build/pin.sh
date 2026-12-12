@@ -369,7 +369,7 @@ trustver() {
   # reads as a failed pipeline. feeding grep by here-string has no such pipe.
   local script_text nd
   script_text=$(cat build.sh build/*.sh selftest.sh githooks/pre-commit githooks/pre-push \
-                    ci/xos-ci-full ci/xos-repro ci/xos-ci-status ci/lib.sh arsenal/*.sh 2>/dev/null || true)
+                    ci/xos-ci-full ci/xos-repro ci/xos-refresh ci/xos-ci-status ci/lib.sh arsenal/*.sh 2>/dev/null || true)
   while IFS= read -r nd; do
     [ -n "$nd" ] || continue
     grep -qxF "$nd" <<< "$deps_tools" && continue   # a build dep, covered by 1

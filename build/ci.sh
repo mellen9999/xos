@@ -72,7 +72,7 @@ lint() {
   # so `local`, `read -s` and RANDOM are warnings there by design, not defects
   # (G35 parses every one of those scripts under the ash that actually ships).
   outb=$(shellcheck -S warning -x build.sh build/*.sh selftest.sh overlay/usr/share/udhcpc/default.script \
-                    ci/xos-repro ci/xos-ci-full ci/xos-ci-status githooks/pre-commit githooks/pre-push; echo)
+                    ci/xos-repro ci/xos-ci-full ci/xos-refresh ci/xos-ci-status githooks/pre-commit githooks/pre-push; echo)
   out+=$(shellcheck init learn/learn; echo)
   out+=$(shellcheck -s sh learn/lib/* overlay/etc/shrc; echo)
   # the arsenal tree was never shellchecked though it is the security-tooling

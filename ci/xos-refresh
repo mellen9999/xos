@@ -1,0 +1,100 @@
+#!/bin/bash
+# xos refresh tier -- a machine prepares the update, a human lands it.
+#
+# xos never updates itself, and that stays true: nothing here signs, pushes or
+# writes a stick. but "you decide when" had quietly become "you find out
+# after": the kernel sat seven releases behind, two security releases waited,
+# and the clock floor ran past its limit until every build failed -- all while
+# the tree was green on the day it was last looked at. each of those is a
+# chore a machine can do, right up to the one step that needs a person.
+#
+# weekly, in a throwaway clone of main:
+#
+#   1. ./build.sh bump all -- every pin that is behind AND whose maintainer
+#      signature verifies, plus the clock floor once it is due. bump refuses a
+#      tarball whose signature does not match the committed key, so this takes
+#      nothing a human running `bump` would not have been handed.
+#   2. nothing moved: say so and stop. a quiet week costs one git ls-remote
+#      per upstream.
+#   3. something moved: the whole full tier on the candidate -- signed build
+#      (throwaway keyset, as ci/xos-ci-full), every gate, the qemu self-test.
+#   4. the pin, taken in the pinned container, so the candidate is complete.
+#   5. the candidate as ONE patch beside the logs, and a READY verdict that
+#      xos-ci-status shows in the next session anybody opens.
+#
+# landing it is a signed commit somebody chooses to make (ci/README.md). a
+# candidate that fails is a FAIL verdict naming the step -- which is news too:
+# the next upstream release does not build, and now that is known on the day
+# it happened instead of the day the stick was needed.
+set -uo pipefail
+# shellcheck source=ci/lib.sh
+. "$(dirname "$(readlink -f "$0")")/lib.sh" 2>/dev/null \
+  || . "$(dirname "$0")/lib.sh"
+ci_log_open
+REPO=${XOS_CI_REPO:-git@github.com:mellen9999/xos.git}
+BRANCH=${XOS_CI_BRANCH:-main}
+PATCH="$CI_LOGDIR/refresh.patch"
+SEEN="$CI_LOGDIR/refresh.seen"
+
+d=$(ci_workdir xos-refresh) || exit 1
+trap 'rm -rf "$d" 2>/dev/null || true' EXIT
+git clone -q --branch "$BRANCH" "$REPO" "$d/tree" \
+  || { ci_shout "clone of $BRANCH from $REPO failed"; exit 1; }
+cd "$d/tree" || { ci_shout "cannot enter the clone"; exit 1; }
+ci_selfcheck || exit 1
+ci_floor_note
+base=$(git rev-parse HEAD)
+
+# captured AND shown: the verdict needs the `moved` line, the log needs it all.
+out=$(./build.sh bump all 2>&1); rc=$?
+printf '%s\n' "$out"
+[ "$rc" -eq 0 ] || { ci_shout "bump all refused an update, at ${base:0:12}"; exit 1; }
+moved=$(printf '%s\n' "$out" | sed -n 's/^bump all: moved //p')
+held=$(printf '%s\n' "$out" | sed -n 's/^bump all: left for a human //p')
+
+if [ -z "$(git status --porcelain)" ]; then
+  rm -f "$PATCH" "$SEEN"
+  echo "xos-refresh: PASS ${base:0:12} (nothing to take${held:+ -- by hand: $held})"
+  exit 0
+fi
+[ -n "$moved" ] || { ci_shout "the tree changed but bump all named nothing, at ${base:0:12}"; exit 1; }
+
+# the same candidate as last week, still waiting: say READY again without
+# spending an hour proving it twice. a new upstream release or a moved main
+# changes the key, and then it is a new candidate.
+key="$base $moved"
+if [ -f "$PATCH" ] && [ "$key" = "$(cat "$SEEN" 2>/dev/null || true)" ]; then
+  echo "xos-refresh: READY $moved -- still waiting; land it: ci/README.md"
+  exit 0
+fi
+rm -f "$PATCH" "$SEEN"
+
+# stage the candidate NOW, while the clone holds nothing but what bump moved:
+# after a build the tree is full of artifacts, and "add everything" then would
+# lean on .gitignore to keep a key out of a patch.
+git add -A || { ci_shout "could not stage the candidate ($moved)"; exit 1; }
+
+# prove it BEFORE committing: G52 walks the signature chain, and the candidate
+# commit below is unsigned by construction -- so the gates run on the tree as
+# bump left it, where the chain is still main's.
+_pass=$(head -c24 /dev/urandom | base64) || _pass=
+[ -n "$_pass" ] || { ci_shout "cannot draw a throwaway passphrase from /dev/urandom"; exit 1; }
+export XOS_KEYPASS="$_pass"
+echo "xos-refresh: proving the candidate ($moved) on ${base:0:12}"
+./build.sh all || { ci_shout "candidate build or gates ($moved), on ${base:0:12}"; exit 1; }
+./selftest.sh  || { ci_shout "candidate qemu selftest ($moved), on ${base:0:12}"; exit 1; }
+
+# the pin. cpin pins COMMITTED head, so the candidate becomes a local commit --
+# unsigned, never pushed, gone with this clone. the pin it yields is the one a
+# signed commit of the same bytes yields: the source digest reads blobs, and a
+# signature is not a blob.
+git -c commit.gpgsign=false -c user.name=xos-refresh -c user.email=xos-refresh@localhost \
+    commit -q -m "candidate: $moved" \
+  || { ci_shout "could not commit the candidate ($moved)"; exit 1; }
+./build.sh cpin || { ci_shout "candidate pin ($moved), on ${base:0:12}"; exit 1; }
+
+# one patch: the bumps and the pin together, against the main it was built on.
+git add image.sha256 && git diff --cached --binary "$base" > "$PATCH.new" && [ -s "$PATCH.new" ] \
+  && mv "$PATCH.new" "$PATCH" && printf '%s\n' "$key" > "$SEEN" \
+  || { ci_shout "could not write the candidate patch ($moved)"; exit 1; }
+echo "xos-refresh: READY $moved -- proven on ${base:0:12}; land it: ci/README.md${held:+ (by hand: $held)}"

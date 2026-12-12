@@ -1,0 +1,10 @@
+[Unit]
+Description=weekly xos refresh candidate (staggered off the other two tiers)
+
+[Timer]
+OnCalendar=Mon 03:00
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

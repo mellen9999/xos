@@ -571,7 +571,7 @@ G44EOF
   for f48 in githooks/pre-commit learn/install.sh learn/push learn/wrapper \
              arsenal/*.sh arsenal/push arsenal/wrapper arsenal/arsenal arsenal/xexec arsenal/qr \
              arsenal/learn arsenal/lib/* \
-             ci/lib.sh ci/xos-repro ci/xos-ci-full ci/xos-ci-status; do
+             ci/lib.sh ci/xos-repro ci/xos-ci-full ci/xos-refresh ci/xos-ci-status; do
     [ -f "$f48" ] || continue
     case "$(head -1 "$f48")" in *bash) chk48="bash -n" ;; *) chk48="$bb35 ash -n" ;; esac
     e48=$($chk48 "$f48" 2>&1) \
