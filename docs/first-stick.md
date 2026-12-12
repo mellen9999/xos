@@ -4,6 +4,10 @@ one path, in order. every command is meant to be pasted as it stands. a word
 in *italics* is explained the first time it appears. nothing here needs you to
 have done any of it before.
 
+want to see it before you spend a stick on it? do steps 1 and 2, then run
+`./build.sh try`: a throwaway build of the same source, booted in qemu. no
+stick, no key of yours, nothing written outside a cache directory.
+
 ## what you need
 
 - a linux pc to build on, with `git`, `ssh-keygen` (package `openssh`) and

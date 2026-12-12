@@ -14,11 +14,44 @@ borrowed one, one that may already be compromised -- and work from a base you ca
 prove clean instead of trusting whatever OS is on the disk. the host is borrowed
 compute: its disks never enumerate, and pulling the stick leaves nothing behind.
 
+## see it first
+
+    ./build.sh try
+
+one command, no stick, nothing of yours at stake. it builds this source in a
+throwaway clone, signs it with a key nobody holds, and boots the real chain in
+qemu -- secure boot on, the signed image, the verity root. you land at the
+prompt: `tutorial`, then `learn`. it needs the build tools and qemu
+(`./build.sh deps` names anything missing). a look, not the fort -- the fort is
+a stick, and a key you hold.
+
+then try to break it. `./selftest.sh` attacks its own image, and every attack
+has to be refused:
+
+    A1  flip one byte in the root filesystem -- boot must refuse
+      PASS  verity panicked the kernel on one flipped bit
+    A3  unsigned UKI -- firmware must refuse it
+      PASS  firmware rejected the unsigned image
+    A4  tamper the signed UKI -- signature must break
+      PASS  one flipped bit invalidates the signature
+      PASS  firmware refused the tampered image
+    A7  flip a byte in the verity HASH TREE -- boot must refuse
+      PASS  hash-tree corruption panicked the kernel
+    A11  a superseded but validly-signed image must be refused
+      PASS  firmware refused the revoked image
+
+every round reads like those. and what this source builds is not a matter of
+taking the author's word: each push is rebuilt from nothing on a machine the
+author does not run, and compared byte for byte with the pinned digest. the log
+is public -- https://github.com/mellen9999/xos/actions/workflows/witness.yml --
+and the command is the one you can run yourself: `./build.sh crepro`, docker only.
+
 ## where to start
 
 this file is long because it documents the whole thing. you do not read it in
 order. by what you came to do:
 
+- **just look at it** -- `./build.sh try`, above: no stick, no key
 - **build a stick, first time** -- `docs/first-stick.md`, every step spelled out
 - **just build it** -- the quickstart below
 - **learn the shell on it** -- boot it, run `tutorial`, then `learn` (the *learn* section)
@@ -32,6 +65,7 @@ never done this before? `docs/first-stick.md` is the whole path in order --
 clone, build, write the stick, enroll the key, boot, reach it from elsewhere --
 with every command spelled out and every term explained where it first appears.
 
+    ./build.sh try            # a look first: throwaway build, booted in qemu, no stick
     ./build.sh flash          # newbie one-word: build as you, sudo only the flash
     ./build.sh install        # same, but you handle root yourself
     ./build.sh all            # build only
