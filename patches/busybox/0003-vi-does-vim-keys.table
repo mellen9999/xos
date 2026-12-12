@@ -1,8 +1,8 @@
 # what vi must do with its keys: real vim's answer, row by row.
 #
-# 0003-vi-does-vim-keys.patch makes the stick's vi answer as vim does, and
-# gate G70 holds it to this table at every build. a row is three fields with
-# one tab between them:
+# 0003-vi-does-vim-keys.patch and 0004-vi-star-hash-search-as-vim.patch make
+# the stick's vi answer as vim does, and gate G70 holds it to this table at
+# every build. a row is three fields with one tab between them:
 #
 #   keys    typed at a terminal, one at a time, into a vi that opened the text
 #   text    the file before
@@ -520,3 +520,330 @@ G0C\eu	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two
 gg0wdEu	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one @(two [three] {four} <five>) six\n  seven "eight" nine\nten\n
 gg0wdBu	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
 gg02wdbu\x12	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one @two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+#
+# search: / ? n N * # (0004)
+#
+gg0w*	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg0w#	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0wl*	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg0wl#	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0w2*	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0w3*	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w4*	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg0w9*	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0*	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0l*	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0l#	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0w*n	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0w*N	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w*nn	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w#n	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg0w#N	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w*2n	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w**	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0w***	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w##	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+3G0ww*	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener @six\nopen\n
+3G0wwl#	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener @six\nopen\n
+3G0*	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\n@five opener six\nopen\n
+4G0*	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+4G0#	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+4G0l#	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg0w*/ope\rn	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0w*/ope\rnn	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w*/\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0w*?\r	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w#/\r	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+/ope\rnn*	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+/ope\r3G0ww*n	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener @six\nopen\n
+gg0wd*	one open two\nthree open four\nfive opener six\nopen\n	one @open four\nfive opener six\nopen\n
+gg0wld*	one open two\nthree open four\nfive opener six\nopen\n	one o@open four\nfive opener six\nopen\n
+gg0wd#	one open two\nthree open four\nfive opener six\nopen\n	one@ \nopen\n
+2G0wd#	one open two\nthree open four\nfive opener six\nopen\n	one @open four\nfive opener six\nopen\n
+2G0wld#	one open two\nthree open four\nfive opener six\nopen\n	one @pen four\nfive opener six\nopen\n
+2G0wlld#	one open two\nthree open four\nfive opener six\nopen\n	one @en four\nfive opener six\nopen\n
+gg0d*	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0ld*	one open two\nthree open four\nfive opener six\nopen\n	@ne open two\nthree open four\nfive opener six\nopen\n
+gg0wd2*	one open two\nthree open four\nfive opener six\nopen\n	one@ \nopen\n
+gg0wd3*	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0wy*P	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open two\nthree open four\nfive opener six\nopen\n
+2G0wy#P	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open two\nthree open four\nfive opener six\nopen\n
+gg0wc*X \e	one open two\nthree open four\nfive opener six\nopen\n	one X@ open four\nfive opener six\nopen\n
+2G0wc#X \e	one open two\nthree open four\nfive opener six\nopen\n	one X@ open four\nfive opener six\nopen\n
+gg0wd*u	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0wd*.	one open two\nthree open four\nfive opener six\nopen\n	one@ \nopen\n
+gg0wd*..	one open two\nthree open four\nfive opener six\nopen\n	one@ \nopen\n
+gg0w*cwshut\en.	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree shut four\nfive opener six\nshu@t\n
+gg0wd*"1P	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0wd*""P	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0wyiw2G0wd*"0P	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthreeope@n \nopen\n
+gg0wd*2G"1p	one open two\nthree open four\nfive opener six\nopen\n	one open four\nf@open two\nthree ive opener six\nopen\n
+2G0wd#"1P	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w*''	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0w2*''	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0w>*	one open two\nthree open four\nfive opener six\nopen\n	\t@one open two\n\tthree open four\nfive opener six\nopen\n
+gg0w<*	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0w*dw	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @four\nfive opener six\nopen\n
+gg0w*D	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree@ \nfive opener six\nopen\n
+gg0w*x#x	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @en four\nfive opener six\nopen\n
+gg0w*#	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w#*	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0w*hn	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg0w*lN	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg0wd*n	one open two\nthree open four\nfive opener six\nopen\n	one open four\nfive opener six\n@open\n
+gg0wy*n	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg0w*dn	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree@ \nopen\n
+gg0w*dN	one open two\nthree open four\nfive opener six\nopen\n	one @open four\nfive opener six\nopen\n
+gg0w*cnY\e	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @Y\nopen\n
+gg0*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c @a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0**	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (@a_b) ++ a ++\n\nfoo foo\n
+gg0***	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	@a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (@a_b) ++ a ++\n\nfoo foo\n
+gg0##	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c @a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0w*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b @c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0w#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b @c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0ww*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (@a_b) ++ a ++\n\nfoo foo\n
+gg0$*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.@x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0$#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.@x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0f.*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.@x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0f.#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.@x\n  (a_b) ++ a ++\n\nfoo foo\n
+2G0*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	@a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+2G0#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c @a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+2G0f(*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	@a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+2G0f)*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ @a ++\n\nfoo foo\n
+2G0f)#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ @a ++\n\nfoo foo\n
+2G0f+*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ @a ++\n\nfoo foo\n
+2G0f+#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ @a ++\n\nfoo foo\n
+2G$*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) @++ a ++\n\nfoo foo\n
+2G$#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) @++ a ++\n\nfoo foo\n
+2G$h*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) @++ a ++\n\nfoo foo\n
+2G$hh*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) @++ a ++\n\nfoo foo\n
+2G$hh#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) @++ a ++\n\nfoo foo\n
+3G*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a ++\n@\nfoo foo\n
+3G#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a ++\n@\nfoo foo\n
+3Gd*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a ++\n@\nfoo foo\n
+4G0*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo @foo\n
+4G0w*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a ++\n\n@foo foo\n
+4G0#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo @foo\n
+4G0w#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a ++\n\n@foo foo\n
+4G0d*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a ++\n\n@foo\n
+4G0wd#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a ++\n\n@foo\n
+4G0wd*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a ++\n\n@foo\n
+2G$d#	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) @+\n\nfoo foo\n
+2G$hd*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) @++\n\nfoo foo\n
+2G0f+d*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) @a ++\n\nfoo foo\n
+gg0d*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	@a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0ld*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a@a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0lld*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_@a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0*n	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (@a_b) ++ a ++\n\nfoo foo\n
+gg0*N	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	@a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0#n	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c @a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+2G$*n	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a @++\n\nfoo foo\n
+2G$#n	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a @++\n\nfoo foo\n
+2G$*N	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c a_b.x\n  (a_b) ++ a @++\n\nfoo foo\n
+gg0lly*P	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	a_b c@ b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n
+2G0d*	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	  @(a_b) ++ a ++\n\nfoo foo\n
+2G0c*Z\e	a_b c a_b.x\n  (a_b) ++ a ++\n\nfoo foo\n	@Z\n  (a_b) ++ a ++\n\nfoo foo\n
+gg0*	ab abc ab\nabab ab\n	ab abc @ab\nabab ab\n
+gg0**	ab abc ab\nabab ab\n	ab abc ab\nabab @ab\n
+gg0***	ab abc ab\nabab ab\n	@ab abc ab\nabab ab\n
+gg0#	ab abc ab\nabab ab\n	ab abc ab\nabab @ab\n
+gg0##	ab abc ab\nabab ab\n	ab abc @ab\nabab ab\n
+gg0w*	ab abc ab\nabab ab\n	ab @abc ab\nabab ab\n
+gg0w#	ab abc ab\nabab ab\n	ab @abc ab\nabab ab\n
+gg0wl*	ab abc ab\nabab ab\n	ab @abc ab\nabab ab\n
+gg0$*	ab abc ab\nabab ab\n	ab abc ab\nabab @ab\n
+gg0$#	ab abc ab\nabab ab\n	@ab abc ab\nabab ab\n
+2G0*	ab abc ab\nabab ab\n	ab abc ab\n@abab ab\n
+2G0#	ab abc ab\nabab ab\n	ab abc ab\n@abab ab\n
+2G0l*	ab abc ab\nabab ab\n	ab abc ab\n@abab ab\n
+2G0ll*	ab abc ab\nabab ab\n	ab abc ab\n@abab ab\n
+2G$*	ab abc ab\nabab ab\n	@ab abc ab\nabab ab\n
+2G$#	ab abc ab\nabab ab\n	ab abc @ab\nabab ab\n
+gg0d*	ab abc ab\nabab ab\n	@ab\nabab ab\n
+gg0d2*	ab abc ab\nabab ab\n	@ab\n
+gg0d3*	ab abc ab\nabab ab\n	@ab abc ab\nabab ab\n
+gg0ld*	ab abc ab\nabab ab\n	a@ab\nabab ab\n
+gg0$d#	ab abc ab\nabab ab\n	@b\nabab ab\n
+gg0$hd#	ab abc ab\nabab ab\n	@ab\nabab ab\n
+2G$d#	ab abc ab\nabab ab\n	ab abc @b\n
+2G$d*	ab abc ab\nabab ab\n	@b\n
+gg0*n	ab abc ab\nabab ab\n	ab abc ab\nabab @ab\n
+gg0*nn	ab abc ab\nabab ab\n	@ab abc ab\nabab ab\n
+gg0*N	ab abc ab\nabab ab\n	@ab abc ab\nabab ab\n
+gg0#N	ab abc ab\nabab ab\n	@ab abc ab\nabab ab\n
+gg0*/a\rn	ab abc ab\nabab ab\n	ab abc ab\nab@ab ab\n
+gg0wd*	ab abc ab\nabab ab\n	ab @abc ab\nabab ab\n
+gg0wld*	ab abc ab\nabab ab\n	ab @bc ab\nabab ab\n
+gg0*	x\n	@x\n
+gg0#	x\n	@x\n
+gg0d*	x\n	@x\n
+gg0*	 \n	@ \n
+gg0d#	\n	@\n
+gg0*x	tab\there tab\n	tab\there @ab\n
+gg0w*	A a A\n	A @a A\n
+gg0*	a1 a a1\n	a1 a @a1\n
+gg0w*	x.y x.y x\n	x.y x.@y x\n
+gg0l*	x.y x.y x\n	x.y x.@y x\n
+gg0/open\r	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/open\rn	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg0/open\rnn	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+gg0/open\rnnn	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0/open\rnnnn	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/open\r2n	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+gg0/open\r3n	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0/open\r9n	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg02/open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg03/open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+gg0/open\rN	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0/open\rNN	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+gg0/open\rnN	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/open\r2N	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+gg0/open\rlN	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/open\rllN	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/open\rhn	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/open\rln	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+G$?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+G$?open\rn	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+G$?open\rnn	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+G$?open\rN	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+G$?open\rNN	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+G$2?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+G0?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+G0l?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+G0ll?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+2G$?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+2G0wl?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+2G0wll?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+2G0w?open\r	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/nope\r	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0?nope\r	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0/nope\rn	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0wl/nope\rx	one open two\nthree open four\nfive opener six\nopen\n	one o@en two\nthree open four\nfive opener six\nopen\n
+gg0/open\r/\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @open four\nfive opener six\nopen\n
+gg0/open\r?\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+G$?open\r/\r	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+G$?open\r?\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+gg0/open\r/two\rN	one open two\nthree open four\nfive opener six\nopen\n	one open @two\nthree open four\nfive opener six\nopen\n
+gg0/n t\r	one open two\nthree open four\nfive opener six\nopen\n	one ope@n two\nthree open four\nfive opener six\nopen\n
+gg0/ \rn	one open two\nthree open four\nfive opener six\nopen\n	one open@ two\nthree open four\nfive opener six\nopen\n
+gg0d/open\r	one open two\nthree open four\nfive opener six\nopen\n	@open two\nthree open four\nfive opener six\nopen\n
+gg0wd/open\r	one open two\nthree open four\nfive opener six\nopen\n	one @open four\nfive opener six\nopen\n
+gg0wld/open\r	one open two\nthree open four\nfive opener six\nopen\n	one o@open four\nfive opener six\nopen\n
+gg0d/nope\r	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0d2/open\r	one open two\nthree open four\nfive opener six\nopen\n	@open four\nfive opener six\nopen\n
+gg0wd/four\r	one open two\nthree open four\nfive opener six\nopen\n	one @four\nfive opener six\nopen\n
+gg0wd/five\r	one open two\nthree open four\nfive opener six\nopen\n	one@ \nfive opener six\nopen\n
+gg0c/open\rX \e	one open two\nthree open four\nfive opener six\nopen\n	X@ open two\nthree open four\nfive opener six\nopen\n
+gg0y/open\rP	one open two\nthree open four\nfive opener six\nopen\n	one@ one open two\nthree open four\nfive opener six\nopen\n
+gg0d/open\r.	one open two\nthree open four\nfive opener six\nopen\n	@open four\nfive opener six\nopen\n
+gg0d/open\ru	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+G$d?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@n\n
+2G$d?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @r\nfive opener six\nopen\n
+2G$d?three\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\n@r\nfive opener six\nopen\n
+2G0wld?open\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @pen four\nfive opener six\nopen\n
+2G0wd?open\r	one open two\nthree open four\nfive opener six\nopen\n	one @open four\nfive opener six\nopen\n
+3G$d?one\r	one open two\nthree open four\nfive opener six\nopen\n	@x\nopen\n
+2G$c?open\rX\e	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree @Xr\nfive opener six\nopen\n
+2G$y?open\rP	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open fo@uopen four\nfive opener six\nopen\n
+2G$d?open\r.	one open two\nthree open four\nfive opener six\nopen\n	one @r\nfive opener six\nopen\n
+gg0/open\rdn	one open two\nthree open four\nfive opener six\nopen\n	one @open four\nfive opener six\nopen\n
+gg0/open\rdN	one open two\nthree open four\nfive opener six\nopen\n	one@ \nopen\n
+gg0/open\rldN	one open two\nthree open four\nfive opener six\nopen\n	one @pen two\nthree open four\nfive opener six\nopen\n
+gg0/open\rd2n	one open two\nthree open four\nfive opener six\nopen\n	one @opener six\nopen\n
+gg0/open\rcnY \e	one open two\nthree open four\nfive opener six\nopen\n	one Y@ open four\nfive opener six\nopen\n
+gg0/open\rynP	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open two\nthree open four\nfive opener six\nopen\n
+gg0/open\rdn.	one open two\nthree open four\nfive opener six\nopen\n	one @opener six\nopen\n
+gg0/open\rdnu	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+G$?open\rdn	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive@ \nopen\n
+G$?open\rdN	one open two\nthree open four\nfive opener six\nopen\n	one@ \nopen\n
+gg0/open\rcwshut\en.	one open two\nthree open four\nfive opener six\nopen\n	one shut two\nthree shu@t four\nfive opener six\nopen\n
+gg0/open\rcwshut\en.n.	one open two\nthree open four\nfive opener six\nopen\n	one shut two\nthree shut four\nfive shu@t six\nopen\n
+gg0/open\rx/two\rx	one open two\nthree open four\nfive opener six\nopen\n	one pen @wo\nthree open four\nfive opener six\nopen\n
+gg0/open\r"add/six\r"aP	one open two\nthree open four\nfive opener six\nopen\n	three open four\n@one open two\nfive opener six\nopen\n
+gg0d/open\r"1P	one open two\nthree open four\nfive opener six\nopen\n	one@ open two\nthree open four\nfive opener six\nopen\n
+gg0wd/two\r"1P	one open two\nthree open four\nfive opener six\nopen\n	one open@ two\nthree open four\nfive opener six\nopen\n
+gg0d/open\r""P	one open two\nthree open four\nfive opener six\nopen\n	one@ open two\nthree open four\nfive opener six\nopen\n
+gg0/four\r''	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0/four\rn''	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0/open\r>n	one open two\nthree open four\nfive opener six\nopen\n	\t@one open two\n\tthree open four\nfive opener six\nopen\n
+gg0</four\r	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0/o\r	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/o\rn	one open two\nthree open four\nfive opener six\nopen\n	one open tw@o\nthree open four\nfive opener six\nopen\n
+gg0/o\rN	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0/o\r3n	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open f@our\nfive opener six\nopen\n
+gg0wl/o\r	one open two\nthree open four\nfive opener six\nopen\n	one open tw@o\nthree open four\nfive opener six\nopen\n
+gg0wl?o\r	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/en\rN	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\nop@en\n
+gg0/n\rnnN	one open two\nthree open four\nfive opener six\nopen\n	one ope@n two\nthree open four\nfive opener six\nopen\n
+gg0/open\r:1\rn	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/open\rGN	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive @opener six\nopen\n
+gg0/open\rGn	one open two\nthree open four\nfive opener six\nopen\n	one @open two\nthree open four\nfive opener six\nopen\n
+gg0/open\rggN	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0$/one\r	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0?one\r	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0l?one\r	one open two\nthree open four\nfive opener six\nopen\n	@one open two\nthree open four\nfive opener six\nopen\n
+gg0?o\r	one open two\nthree open four\nfive opener six\nopen\n	one open two\nthree open four\nfive opener six\n@open\n
+gg0/aa\r	aaa aaaa\nxaax aa\n	aaa @aaaa\nxaax aa\n
+gg0/aa\rn	aaa aaaa\nxaax aa\n	aaa aa@aa\nxaax aa\n
+gg0/aa\rnn	aaa aaaa\nxaax aa\n	aaa aaaa\nx@aax aa\n
+gg0/aa\rnnn	aaa aaaa\nxaax aa\n	aaa aaaa\nxaax @aa\n
+gg0/aa\rnnnn	aaa aaaa\nxaax aa\n	@aaa aaaa\nxaax aa\n
+gg0/aa\rN	aaa aaaa\nxaax aa\n	@aaa aaaa\nxaax aa\n
+gg0/aa\rNN	aaa aaaa\nxaax aa\n	aaa aaaa\nxaax @aa\n
+G$?aa\r	aaa aaaa\nxaax aa\n	aaa aaaa\nxaax @aa\n
+G$?aa\rn	aaa aaaa\nxaax aa\n	aaa aaaa\nx@aax aa\n
+G$?aa\rnn	aaa aaaa\nxaax aa\n	aaa aa@aa\nxaax aa\n
+G$?aa\rnnn	aaa aaaa\nxaax aa\n	aaa @aaaa\nxaax aa\n
+G$?aa\rN	aaa aaaa\nxaax aa\n	@aaa aaaa\nxaax aa\n
+gg0$?aa\r	aaa aaaa\nxaax aa\n	aaa aa@aa\nxaax aa\n
+gg0$h?aa\r	aaa aaaa\nxaax aa\n	aaa @aaaa\nxaax aa\n
+gg0$hh?aa\r	aaa aaaa\nxaax aa\n	aaa @aaaa\nxaax aa\n
+gg0ll?aa\r	aaa aaaa\nxaax aa\n	@aaa aaaa\nxaax aa\n
+gg0l?aa\r	aaa aaaa\nxaax aa\n	@aaa aaaa\nxaax aa\n
+gg0d/aa\r	aaa aaaa\nxaax aa\n	@aaaa\nxaax aa\n
+gg0$d?aa\r	aaa aaaa\nxaax aa\n	aaa aa@a\nxaax aa\n
+gg0/aaa\rn	aaa aaaa\nxaax aa\n	@aaa aaaa\nxaax aa\n
+gg0/aaaa\r	aaa aaaa\nxaax aa\n	aaa @aaaa\nxaax aa\n
+gg0?aaaa\r	aaa aaaa\nxaax aa\n	aaa @aaaa\nxaax aa\n
+G$?x\r	aaa aaaa\nxaax aa\n	aaa aaaa\nxaa@x aa\n
+G$?xa\rN	aaa aaaa\nxaax aa\n	aaa aaaa\n@xaax aa\n
+gg0/a\r4n	aaa aaaa\nxaax aa\n	aaa aa@aa\nxaax aa\n
+gg0*	aaa aaaa\nxaax aa\n	@aaa aaaa\nxaax aa\n
+gg0#	aaa aaaa\nxaax aa\n	@aaa aaaa\nxaax aa\n
+gg0w*	aaa aaaa\nxaax aa\n	aaa @aaaa\nxaax aa\n
+2G0*	aaa aaaa\nxaax aa\n	aaa aaaa\n@xaax aa\n
+2G$*	aaa aaaa\nxaax aa\n	aaa aaaa\nxaax @aa\n
+2G$#	aaa aaaa\nxaax aa\n	aaa aaaa\nxaax @aa\n
+gg0/vein\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the @vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n
+gg0/vein\rn	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\n@vein of the hill\n\nlast vein\n
+gg0/vein\rnn	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast @vein\n
+gg0w*	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\n@vein of the hill\n\nlast vein\n
+gg0w**	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast @vein\n
+gg0w#	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast @vein\n
+gg0/old\rd/old\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to @old\nvein of the hill\n\nlast vein\n
+gg0wd/old\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the @old ned and the old\nvein of the hill\n\nlast vein\n
+2G0/old\rd?to\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  @old ned and the old\nvein of the hill\n\nlast vein\n
+gg0/old\rnd?old\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to @old\nvein of the hill\n\nlast vein\n
+G$?vein\rd?old\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the @vein\n
+gg0/the\rn	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\nvein of @the hill\n\nlast vein\n
+gg0/the\rnn	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	@the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n
+gg0*	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and @the old\nvein of the hill\n\nlast vein\n
+gg0**	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\nvein of @the hill\n\nlast vein\n
+gg0***	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	@the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n
+gg0#	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\nvein of @the hill\n\nlast vein\n
+4G/vein\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast @vein\n
+4G?vein\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\n@vein of the hill\n\nlast vein\n
+4Gd/vein\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\nvein of the hill\n@vein\n
+4Gd?vein\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\n@\nlast vein\n
+3G0d/last\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\n@last vein\n
+gg0d/hill\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	@hill\n\nlast vein\n
+G$d?hill\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to old ned and the old\nvein of the @n\n
+2G0*	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  @to old ned and the old\nvein of the hill\n\nlast vein\n
+2G0#	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  @to old ned and the old\nvein of the hill\n\nlast vein\n
+2G0wd*	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  @to old ned and the old\nvein of the hill\n\nlast vein\n
+2G0wd#	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  @to old ned and the old\nvein of the hill\n\nlast vein\n
+2G$d#	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to @d\nvein of the hill\n\nlast vein\n
+2G$d*	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to @d\nvein of the hill\n\nlast vein\n
+gg0c/runs\rZ \e	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	Z@ runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n
+gg0wcnZ\e	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the @vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n

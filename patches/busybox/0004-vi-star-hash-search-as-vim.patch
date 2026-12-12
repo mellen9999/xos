@@ -1,0 +1,259 @@
+vi: * and #, and a search that stands where vim's does.
+
+The game the stick carries now teaches search, and this vi fell short of
+vim's in three places.
+
+Added:
+  * and #: to the next, or the last, place the word under the cursor stands
+    as a whole word. The word is vim's pick: the one the cursor is in, else
+    the next one on the line, else the punctuation there. A count before
+    them, n and N after them, d c y < > over them: all as vim
+
+Now as vim:
+  ? and N find a match that begins before the cursor and runs on under it;
+    they passed it over for the one before
+  a pattern that can overlap itself is found where vim finds it. A line is
+    read from its start and a match begins no sooner than the last one
+    ended: /aa stands twice in "aaaa", not three times
+
+Fixed on the way: 0003 had J put its space in with a helper that is only
+compiled with yank or colon commands on, so vi did not build with both off.
+The helper is now there in every config; this one builds the same bytes.
+
+Left as it was: a pattern is plain text, not a regular expression (the
+build keeps FEATURE_VI_REGEX_SEARCH off), so /a.c looks for a dot.
+
+How it was checked: 324 more rows of keys typed at a terminal into vim 9.1
+and into this vi -- / ? n N * # alone, with counts, wrapping, finding
+nothing, and under d c y -- and the two left the same bytes behind in every
+one; they are in the table, which G70 types into each build. All 826 rows
+and 1423 runs of random keys again with the address and undefined-behaviour
+sanitizers compiled in: nothing read or wrote outside the text. vi.c was
+compiled with every optional feature off, every one on (regex search too)
+and each one off in turn.
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -373,6 +373,7 @@
+ #endif
+ #if ENABLE_FEATURE_VI_SEARCH
+ 	char *last_search_pattern; // last pattern from a '/' or '?' search
++	smallint search_word;      // it came from '*' or '#': whole words only
+ #endif
+ #if ENABLE_FEATURE_VI_SETOPTS
+ 	int char_insert__indentcol;		// column of recent autoindent or 0
+@@ -510,6 +511,7 @@
+ #define ioq_start               (G.ioq_start          )
+ #define dotcnt                  (G.dotcnt             )
+ #define last_search_pattern     (G.last_search_pattern)
++#define search_word             (G.search_word        )
+ #define char_insert__indentcol  (G.char_insert__indentcol)
+ #define newindent               (G.newindent          )
+ #define cmd_error               (G.cmd_error          )
+@@ -1484,7 +1486,7 @@
+ static void check_context(char cmd)
+ {
+ 	// Certain movement commands update the context.
+-	if (strchr(":%{}'GHLMz/?Nn", cmd) != NULL) {
++	if (strchr(":%{}'GHLMz/?Nn*#", cmd) != NULL) {
+ 		mark[27] = mark[26];	// move cur to prev
+ 		mark[26] = dot;	// move local to cur
+ 	}
+@@ -2512,14 +2514,12 @@
+ 	return rc;
+ }
+ 
+-#if ENABLE_FEATURE_VI_YANKMARK \
+- || (ENABLE_FEATURE_VI_COLON && ENABLE_FEATURE_VI_SEARCH) \
+- || ENABLE_FEATURE_VI_CRASHME
+ // might reallocate text[]! use p += string_insert(p, ...),
+ // and be careful to not use pointers into potentially freed text[]!
+-# if !ENABLE_FEATURE_VI_UNDO
+-#  define string_insert(a,b,c) string_insert(a,b)
+-# endif
++// ("J" puts its space in with this, so it is here in every config)
++#if !ENABLE_FEATURE_VI_UNDO
++# define string_insert(a,b,c) string_insert(a,b)
++#endif
+ static uintptr_t string_insert(char *p, const char *s, int undo) // insert the string at 'p'
+ {
+ 	uintptr_t bias;
+@@ -2534,7 +2534,6 @@
+ 	memcpy(p, s, i);
+ 	return bias;
+ }
+-#endif
+ 
+ static int file_write(char *fn, char *first, char *last)
+ {
+@@ -3686,6 +3685,79 @@
+ 	return (isalnum(ch) || ch == '_' || ch >= 0x80) ? 2 : 1;
+ }
+ 
++#if ENABLE_FEATURE_VI_SEARCH
++// Does the last search pattern stand at p? After "*" or "#" only as a whole
++// word, as with the \<word\> vim searches for.
++static int pat_at(const char *p, const char *pat, int len)
++{
++# if ENABLE_FEATURE_VI_REGEX_SEARCH
++	(void)pat;
++# else
++	if (p + len > end || mycmp(p, pat, len) != 0)
++		return 0;
++# endif
++	return !search_word
++		|| ((p == text || obj_class(p - 1, 0) != 2)
++		 && (p + len >= end || obj_class(p + len, 0) != 2));
++}
++
++// Where "/", "?", "n", "N", "*" and "#" go: the nearest match that begins
++// at p or after it (FORWARD), at p or before it (BACK), or NULL.
++static char *search_from(char *p, int dir)
++{
++	const char *pat = last_search_pattern + 1;
++	int len = strlen(pat);
++# if ENABLE_FEATURE_VI_REGEX_SEARCH
++	for (;;) {
++		p = char_search(p, pat, (dir << 1) | FULL);
++		if (p == NULL || pat_at(p, pat, len))
++			return p;
++		p += dir;
++	}
++# else
++	// vim reads a line from its start, and a match begins no sooner than
++	// the one before it ended ('cpoptions' has "c"): in "aaaa", /aa stands
++	// twice, not three times. A match may begin before the cursor and run
++	// on under it: "?" and "N" find that one.
++	char *s, *line, *found;
++
++	if (dir == FORWARD) {
++		if (p >= end)
++			return NULL;
++		for (s = begin_line(p); s + len <= end; ) {
++			if (!pat_at(s, pat, len)) {
++				s++;
++			} else if (s >= p) {
++				return s;
++			} else {
++				s += len;
++			}
++		}
++		return NULL;
++	}
++	if (p < text)
++		return NULL;
++	if (p >= end)
++		p = end - 1;
++	for (;;) {
++		line = begin_line(p);
++		found = NULL;
++		for (s = line; s <= p; ) {
++			if (pat_at(s, pat, len)) {
++				found = s;
++				s += len;
++			} else {
++				s++;
++			}
++		}
++		if (found || line == text)
++			return found;
++		p = line - 1;	// the line above, all of it
++	}
++# endif
++}
++#endif
++
+ // last char of the run of one class that p is in, on this line
+ static char *obj_run_end(char *p, char *eol, int big)
+ {
+@@ -4200,7 +4272,7 @@
+ 			if (cmd_error)
+ 				buftype = -1;
+ 		}
+-	} else if (c && strchr("^%$0bBeEfFtThnN/?|{}\b\177wW", c)) {
++	} else if (c && strchr("^%$0bBeEfFtThnN/?*#|{}\b\177wW", c)) {
+ 		// A move by chars, and what an operator takes of it: vim's
+ 		// rules (":help exclusive"). "$ e E f t %" take the char they
+ 		// land on, the rest stop short of it.
+@@ -4211,7 +4283,7 @@
+ 		else
+ 			do_cmd(c);		// execute movement cmd
+ 		// a move that failed, or a search that found nothing new
+-		if (cmd_error || (p == dot && strchr("nN/?", c))) {
++		if (cmd_error || (p == dot && strchr("nN/?*#", c))) {
+ 			if (!cmd_error)
+ 				indicate_error();
+ 			return -1;
+@@ -4412,11 +4484,9 @@
+ 		//case 0x1e:	// rs
+ 		//case 0x1f:	// us
+ 		//case '!':	// !-
+-		//case '#':	// #-
+ 		//case '&':	// &-
+ 		//case '(':	// (-
+ 		//case ')':	// )-
+-		//case '*':	// *-
+ 		//case '=':	// =-
+ 		//case '@':	// @-
+ 		//case 'K':	// K-
+@@ -4701,6 +4771,34 @@
+ 		dir = last_search_pattern[0] == '/' ? BACK : FORWARD;
+ 		goto dc4;		// now search for pattern
+ 		break;
++	case '*':			// *- search forward for the word under the cursor
++	case '#':			// #- search backward for it
++		// vim's pick: the word the cursor is in or, failing that, the
++		// next one on the line; with no word there, punctuation likewise
++		for (i = 2; i > 0; i--) {
++			p = dot;
++			while (p < end && *p != '\n' && obj_class(p, 0) != i)
++				p++;
++			if (p < end && *p != '\n')
++				break;
++		}
++		if (i == 0) {
++			indicate_error();
++			break;
++		}
++		while (p > text && obj_class(p - 1, 0) == i)
++			p--;
++		q = p;
++		while (q < end && obj_class(q, 0) == i)
++			q++;
++		free(last_search_pattern);
++		last_search_pattern = xasprintf("%c%.*s", c == '*' ? '/' : '?',
++						(int)(q - p), p);
++		search_word = (i == 2);
++		// from the start of that word, so that the search passes it by
++		dot = p;
++		dir = c == '*' ? FORWARD : BACK;
++		goto dc4;
+ 	case '?':			// ?- backward search for a pattern
+ 	case '/':			// /- forward search for a pattern
+ 		buf[0] = c;
+@@ -4714,6 +4812,7 @@
+ 		} else {	// strlen(q) > 1: new pat- save it and find
+ 			free(last_search_pattern);
+ 			last_search_pattern = xstrdup(q);
++			search_word = 0;
+ 		}
+ 		// fall through
+ 	case 'n':			// n- repeat search for last pattern
+@@ -4726,16 +4825,14 @@
+ 			break;
+ 		}
+ 		do {
+-			q = char_search(dot + dir, last_search_pattern + 1,
+-						(dir << 1) | FULL);
++			q = search_from(dot + dir, dir);
+ 			if (q != NULL) {
+ 				dot = q;	// good search, update "dot"
+ 			} else {
+ 				// no pattern found between "dot" and top/bottom of file
+ 				// continue from other end of file
+ 				const char *msg;
+-				q = char_search(dir == FORWARD ? text : end - 1,
+-						last_search_pattern + 1, (dir << 1) | FULL);
++				q = search_from(dir == FORWARD ? text : end - 1, dir);
+ 				if (q != NULL) {	// found something
+ 					dot = q;	// found new pattern- goto it
+ 					msg = "search hit %s, continuing at %s";
