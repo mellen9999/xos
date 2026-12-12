@@ -99,10 +99,18 @@ for k in range(jobs):
     os.close(r)
     for n, shown, keys, text, want in rows[k::jobs]:
         # a loaded machine can be late past a pause: ask again, slower, before
-        # calling a row wrong. an editor that hung is not asked again
-        for slow in (1, 3, 8):
-            got = run("%s/%d" % (tmp, n), text, keys, slow)
-            if got == want or got == HUNG: break
+        # calling a row wrong. an editor that hung is asked once more and then
+        # believed: a machine that stalled looks the same from here, and a vi
+        # that spins must not cost a minute a row
+        slows, hangs = [1, 3, 8], 0
+        while slows:
+            got = run("%s/%d" % (tmp, n), text, keys, slows[0])
+            if got == want: break
+            if got == HUNG:
+                hangs += 1
+                if hangs == 2: break
+            else:
+                slows.pop(0)
         if got != want:
             os.write(w, ("%d\t%s\t%.300r\n" % (n, shown, got)).encode())
     os._exit(0)
