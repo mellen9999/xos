@@ -195,9 +195,10 @@ patch_src() {
 # viquest -- a dungeon you walk with real vi keys. WHY: the stick's editor is
 # vi, the prompt is vi-mode, and vi is the one thing the school cannot grade --
 # a card checks what a command printed, never how your fingers moved. the game
-# is the grader: every room has a par in keystrokes. c11, no deps, no curses,
-# one small static-pie. the build host is not the judge of the binary: it replays
-# its own whole world (--selfcheck) before it is allowed into /out.
+# is the grader: its doors open to the keys and to nothing else. c11, no deps,
+# no curses, one small static-pie. the build host is not the judge of the
+# binary: it replays its own whole world (--selfcheck) before it is allowed
+# into /out.
 ( set -e; log viquest
   [ -d /src/viquest ] || { log "viquest: no source on this host (XOS_VIQUEST_SRC) -- skipped"; exit 0; }
   # the mounted repo belongs to the host's user, not the container's root
