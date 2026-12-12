@@ -673,8 +673,15 @@ ci() {
     # captured, not piped: a pipe returns grep's status, so a real selftest
     # failure would sail past (the same trap the learn coverage block names).
     local as_out as_rc=0
-    as_out=$(env --default-signal=PIPE ARSENAL_BB="$abb" ARSENAL_ROOT="$PWD/arsenal" NO_COLOR=1 "$bb" ash arsenal/learn selftest 2>&1) || as_rc=1
+    # the carried tools: this tree's own staging (or XOS_ARSENAL, the knob
+    # provision already reads), and nowhere else. the default search path ends
+    # in ~/.local/share and then the host's packages, so the verdict used to
+    # depend on what this machine happened to have installed that week.
+    as_out=$(env --default-signal=PIPE ARSENAL_BIN="${XOS_ARSENAL:-$PWD/arsenal}" ARSENAL_BB="$abb" ARSENAL_ROOT="$PWD/arsenal" NO_COLOR=1 "$bb" ash arsenal/learn selftest 2>&1) || as_rc=1
     printf '%s\n' "$as_out" | grep -vE '^note ' >&2 || true
+    # a skipped run-grade is not a pass: count them where the verdict is read.
+    printf '  %s run-grade(s) skipped -- the tool is not carried in this tree (build the arsenal, or set XOS_ARSENAL)\n' \
+      "$(grep -cE '^note .*skip run-grade' <<<"$as_out" || true)"
     [ "$as_rc" -eq 0 ] || rc=1
     # the authoring ledger: advisory like learn's (never gated -- a hard rule on
     # wording breeds filler), printed so single-phrasing/same-words drift shows.
