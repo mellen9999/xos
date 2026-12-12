@@ -321,31 +321,64 @@ schoolship() {
 # so this is how you find out WHEN to rebuild, and `bump` below makes the change
 # a 9-year-old can do. only STABLE releases count: after reading a project's own
 # git tags we keep pure numeric versions, which drops rc/devel/beta tags.
+# _pinned NAME / _latest NAME -- what this tree pins, and the newest release its
+# upstream has tagged (empty when upstream cannot be reached). the ONE place
+# each project's tag grammar is written down: outdated shows the pair, `bump
+# all` acts on it, and the two cannot disagree about what "behind" means.
+_pinned() {
+  case "$1" in
+    kernel) echo "$KVER" ;; busybox) echo "$BBVER" ;; cryptsetup) echo "$CSVER" ;;
+    util-linux) echo "$UTLVER" ;; lvm2) echo "$LVMVER" ;; dropbear) echo "$DBVER" ;;
+    wireguard) echo "$WGTVER" ;; *) return 1 ;;
+  esac
+}
+_latest() {
+  local repo refspec="" filt
+  case "$1" in
+    # kernel: stay on your own series (6.18.x) -- a .z bump is the security one; a
+    # whole new series is a deliberate move, not a "you're behind".
+    kernel)     repo=https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git; refspec="v${KVER%.*}.*"; filt="sed 's/^v//'" ;;
+    busybox)    repo=https://git.busybox.net/busybox;              filt="tr '_' '.'" ;;
+    cryptsetup) repo=https://gitlab.com/cryptsetup/cryptsetup;     filt="sed -n 's/^v//p'" ;;
+    util-linux) repo=https://github.com/util-linux/util-linux;     filt="sed -n 's/^v//p'" ;;
+    lvm2)       repo=https://github.com/lvmteam/lvm2;              filt="sed -n 's/^v//p'" ;;
+    dropbear)   repo=https://github.com/mkj/dropbear;              filt="sed -n 's/^DROPBEAR_//p'" ;;
+    wireguard)  repo=https://github.com/WireGuard/wireguard-tools; filt="sed -n 's/^v//p'" ;;
+    *) return 1 ;;
+  esac
+  # shellcheck disable=SC2086
+  { timeout 25 git ls-remote --tags --refs "$repo" ${refspec:+"$refspec"} 2>/dev/null \
+      | sed 's#.*/##' | eval "$filt" | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V | tail -1; } || true
+}
+# is $1 older than $2, as versions
+_older() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$2" ]; }
+# whole days since the clock floor
+floor_age_days() { echo $(( ($(date +%s) - SOURCE_DATE_EPOCH) / 86400 )); }
+
 outdated() {
   say "is anything behind?  -- this only LOOKS, it never changes your stick"
-  local behind=0
-  _chk() { # friendly-name  current-version  git-repo  tag-refspec(''=all)  sed(tag -> version)
-    local name=$1 cur=$2 repo=$3 refspec=$4 latest top
-    latest=$(timeout 25 git ls-remote --tags --refs "$repo" ${refspec:+"$refspec"} 2>/dev/null \
-             | sed 's#.*/##' | eval "$5" | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)
-    if [ -z "$latest" ]; then printf '  %-12s %-13s  ?  could not reach upstream -- check by hand\n' "$name" "$cur"; return; fi
-    top=$(printf '%s\n%s\n' "$cur" "$latest" | sort -V | tail -1)
-    if [ "$top" = "$cur" ]; then
-      printf '  %-12s %-13s  up to date\n' "$name" "$cur"
-    else
-      printf '  \033[1;33m%-12s %-13s  BEHIND\033[0m -- newest is %s   \033[1mfix: ./build.sh bump %s %s\033[0m\n' "$name" "$cur" "$latest" "$name" "$latest"
+  local behind=0 n cur latest
+  for n in kernel busybox cryptsetup util-linux lvm2 dropbear wireguard; do
+    cur=$(_pinned "$n"); latest=$(_latest "$n")
+    if [ -z "$latest" ]; then printf '  %-12s %-13s  ?  could not reach upstream -- check by hand\n' "$n" "$cur"
+    elif _older "$cur" "$latest"; then
+      printf '  \033[1;33m%-12s %-13s  BEHIND\033[0m -- newest is %s   \033[1mfix: ./build.sh bump %s %s\033[0m\n' "$n" "$cur" "$latest" "$n" "$latest"
       behind=$((behind + 1))
-    fi
-  }
-  # kernel: stay on your own series (6.18.x) -- a .z bump is the security one; a
-  # whole new series is a deliberate move, not a "you're behind".
-  _chk kernel       "$KVER"   https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git "v${KVER%.*}.*" "sed 's/^v//'"
-  _chk busybox      "$BBVER"  https://git.busybox.net/busybox                    '' "tr '_' '.'"
-  _chk cryptsetup   "$CSVER"  https://gitlab.com/cryptsetup/cryptsetup           '' "sed -n 's/^v//p'"
-  _chk util-linux   "$UTLVER" https://github.com/util-linux/util-linux           '' "sed -n 's/^v//p'"
-  _chk lvm2         "$LVMVER" https://github.com/lvmteam/lvm2                     '' "sed -n 's/^v//p'"
-  _chk dropbear     "$DBVER"  https://github.com/mkj/dropbear                    '' "sed -n 's/^DROPBEAR_//p'"
-  _chk wireguard    "$WGTVER" https://github.com/WireGuard/wireguard-tools       '' "sed -n 's/^v//p'"
+    else printf '  %-12s %-13s  up to date\n' "$n" "$cur"; fi
+  done
+  # the clock floor is a pin too, and the only one that goes stale by itself:
+  # no upstream moves it, the calendar does. it sat outside this list once, and
+  # the first anyone heard of it was every build failing G30.
+  local fday fage; fday=$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y-%m-%d); fage=$(floor_age_days)
+  if [ "$fage" -gt "$FLOOR_MAX_DAYS" ]; then
+    printf '  \033[1;31m%-12s %-13s  EXPIRED\033[0m %d days ago -- every build is refused (G30)   \033[1mfix: ./build.sh bump epoch\033[0m\n' 'clock floor' "$fday" "$((fage - FLOOR_MAX_DAYS))"
+    behind=$((behind + 1))
+  elif [ "$fage" -ge "$FLOOR_WARN_DAYS" ]; then
+    printf '  \033[1;33m%-12s %-13s  DUE\033[0m -- %d days until builds are refused   \033[1mfix: ./build.sh bump epoch\033[0m\n' 'clock floor' "$fday" "$((FLOOR_MAX_DAYS - fage))"
+    behind=$((behind + 1))
+  else
+    printf '  %-12s %-13s  fresh -- %d days left\n' 'clock floor' "$fday" "$((FLOOR_MAX_DAYS - fage))"
+  fi
   # odd version style (a date suffix) or a deliberately quiet project -- the
   # tag filter cannot judge these, so name them for a human. sources: SOURCES.md.
   printf '  \033[2mby hand (odd version or a quiet project): bearssl %s  popt %s  json-c %s  ii %s  abduco %s\033[0m\n' \
@@ -355,6 +388,7 @@ outdated() {
     printf '  \033[1;32meverything checkable is current -- nothing to do.\033[0m\n'
   else
     printf '  \033[1;33m%d behind.\033[0m to update one: run its \033[1mfix:\033[0m line, then \033[1m./build.sh all\033[0m, then flash the stick.\n' "$behind"
+    printf '  or take every signature-checked one at once: \033[1m./build.sh bump all\033[0m\n'
   fi
   printf '  \033[2mxos never updates itself. nothing changed just now.\033[0m\n'
   return 0
@@ -368,6 +402,8 @@ outdated() {
 # or tampered version is refused before it can be pinned. an unsigned (TOFU) dep
 # is pinned from what TLS delivered, said out loud. after this, `./build.sh all`
 # rebuilds. usage: ./build.sh bump <name> <version>   e.g. bump cryptsetup 2.8.8
+#        ./build.sh bump epoch   the clock floor, to today
+#        ./build.sh bump all     every signature-checked pin that is behind
 # the reversible, network-free heart of bump: retarget the version pin and the
 # sources.sha256 hash line, and NOTHING else. factored out so G66 can prove, on a
 # scratch copy, that a bump edits exactly those two lines and that bumping back to
@@ -385,18 +421,84 @@ _bump_apply() { # $1=const $2=old $3=new $4=pre $5=newhash $6=tb
   printf '%s  %s\n' "$newhash" "$tb" >> "$S"
 }
 
+# the clock floor's own surgery, same contract as _bump_apply: one line of
+# build.sh and nothing else. the whole line is a function of the number (the
+# date in its comment is derived, never typed), so moving it back restores the
+# file byte-for-byte -- which G66 proves on a scratch copy.
+_bump_epoch_apply() { # $1=new epoch, seconds
+  local new=$1 B=${BUMP_BUILD:-build.sh} day
+  case "$new" in ''|*[!0-9]*) return 1 ;; esac
+  day=$(date -u -d "@$new" '+%Y-%m-%d %H:%M') || return 1
+  sed -i "s|^export SOURCE_DATE_EPOCH=[0-9][0-9]*.*|export SOURCE_DATE_EPOCH=$new  # $day UTC -- move it: ./build.sh bump epoch|" "$B"
+  grep -q "^export SOURCE_DATE_EPOCH=$new  # " "$B"
+}
+
+# bump epoch -- the floor moves to TODAY (00:00 UTC) and nowhere else. never
+# backwards: that re-opens the window the floor exists to close. never a typed
+# date: the only honest value is the day the image is rebuilt, and a date from
+# the future would floor every stick's clock into it.
+bump_epoch() {
+  [ -z "${1:-}" ] || { echo "bump: epoch takes no version -- it moves to today.  ./build.sh bump epoch" >&2; return 1; }
+  local old new
+  old=$(sed -n 's/^export SOURCE_DATE_EPOCH=\([0-9][0-9]*\).*/\1/p' build.sh | head -1)
+  [ -n "$old" ] || { echo "bump: could not find SOURCE_DATE_EPOCH in build.sh" >&2; return 1; }
+  new=$(date -u -d "$(date -u +%Y-%m-%d) 00:00:00" +%s) || return 1
+  [ "$new" -ne "$old" ] || { echo "the clock floor is already today -- nothing to do."; return 0; }
+  [ "$new" -gt "$old" ] || { echo "bump: the floor ($(date -u -d "@$old" +%Y-%m-%d)) is ahead of this machine's clock -- fix the clock, the floor never moves back" >&2; return 1; }
+  _bump_epoch_apply "$new" || { echo "bump: could not rewrite SOURCE_DATE_EPOCH -- nothing committed" >&2; return 1; }
+  echo "  pinned: clock floor $(date -u -d "@$old" +%Y-%m-%d) -> $(date -u -d "@$new" +%Y-%m-%d), good for $FLOOR_MAX_DAYS days"
+  echo "next:  ./build.sh all   (it stops at G13: the image changed)   then ./build.sh pin   then flash the stick."
+}
+
+# bump all -- everything `outdated` calls behind that a maintainer signature can
+# vouch for, and the floor once it is due. what a machine may take without a
+# human: each one is refused by bump itself unless its signature verifies. the
+# rest are named and left -- lvm2 signs with a dead key and needs a second
+# opinion taken by hand (LVM_SHA512), wireguard-tools publishes no signature.
+bump_all() {
+  say "bump all  -- every signature-checked pin that is behind, and a due clock floor"
+  local n cur latest moved="" held=""
+  for n in kernel busybox cryptsetup util-linux dropbear; do
+    cur=$(_pinned "$n"); latest=$(_latest "$n")
+    [ -n "$latest" ] || { held="$held $n(upstream-unreachable)"; continue; }
+    _older "$cur" "$latest" || continue
+    bump "$n" "$latest" || { echo "bump all: $n $latest was refused -- stopped there; nothing after it was touched" >&2; return 1; }
+    moved="$moved $n:$cur->$latest"
+  done
+  for n in lvm2 wireguard; do
+    cur=$(_pinned "$n"); latest=$(_latest "$n")
+    [ -n "$latest" ] && _older "$cur" "$latest" && held="$held $n:$cur->$latest(by-hand)"
+  done
+  if [ "$(floor_age_days)" -ge "$FLOOR_WARN_DAYS" ]; then
+    bump_epoch || return 1
+    moved="$moved epoch"
+  fi
+  echo
+  [ -z "$moved" ] && echo "bump all: nothing to take." || echo "bump all: moved$moved"
+  [ -z "$held" ] || echo "bump all: left for a human$held"
+  return 0
+}
+
 bump() {
-  local name=$1 new=$2 const old signed=0 url key fpr tb pre
+  local name=${1:-} new=${2:-} const old signed=0 url key fpr tb pre waive=""
+  case "$name" in
+    epoch) bump_epoch "$new"; return ;;
+    all)   bump_all; return ;;
+  esac
   # per-dep: constant, tarball URL, whether/where its maintainer signs. the three
-  # kernel.org-signed ones + busybox are verified; the rest are trust-on-first-use
-  # (SOURCES.md says which), pinned from TLS with a warning.
+  # kernel.org-signed ones, busybox, dropbear and lvm2 are verified against the
+  # committed key; the rest are trust-on-first-use (SOURCES.md says which),
+  # pinned from TLS with a warning.
   case "$name" in
     kernel)     const=KVER;   pre=linux;         url="https://cdn.kernel.org/pub/linux/kernel/v${new%%.*}.x/linux-$new.tar.xz";                        key=sigs/linux-release-key.asc;      fpr=$LNX_FPR; signed=xz ;;
     cryptsetup) const=CSVER;  pre=cryptsetup;    url="https://cdn.kernel.org/pub/linux/utils/cryptsetup/v${new%.*}/cryptsetup-$new.tar.xz";   key=sigs/cryptsetup-release-key.asc; fpr=$CS_FPR;  signed=xz ;;
     util-linux) const=UTLVER; pre=util-linux;    url="https://cdn.kernel.org/pub/linux/utils/util-linux/v${new%.*}/util-linux-$new.tar.xz";   key=sigs/util-linux-release-key.asc; fpr=$UTL_FPR; signed=xz ;;
     busybox)    const=BBVER;  pre=busybox;       url="https://busybox.net/downloads/busybox-$new.tar.bz2";                                    key=sigs/busybox-release-key.asc;    fpr=$BB_FPR;  signed=raw ;;
-    lvm2)       const=LVMVER; pre=LVM2;          url="https://sourceware.org/pub/lvm2/LVM2.$new.tgz";       signed=0 ;;
-    dropbear)   const=DBVER;  pre=dropbear;      url="https://matt.ucc.asn.au/dropbear/releases/dropbear-$new.tar.bz2"; signed=0 ;;
+    # lvm2's key is expired: the waiver and its date live in fetch(), read from
+    # there so bump can never be more lenient than the build is.
+    lvm2)       const=LVMVER; pre=LVM2;          url="https://sourceware.org/pub/lvm2/LVM2.$new.tgz";       key=sigs/lvm2-release-key.asc;     fpr=$LVM_FPR; signed=asc
+                waive=$(fnbody fetch | sed -n 's/.*sigver "LVM2.*\(expired-ok:[0-9-]*\).*/\1/p') ;;
+    dropbear)   const=DBVER;  pre=dropbear;      url="https://matt.ucc.asn.au/dropbear/releases/dropbear-$new.tar.bz2"; key=sigs/dropbear-release-key.asc; fpr=$DB_FPR; signed=asc ;;
     wireguard|wireguard-tools) const=WGTVER; pre=wireguard-tools; url="https://git.zx2c4.com/wireguard-tools/snapshot/wireguard-tools-$new.tar.gz"; signed=0 ;;
     json-c)     const=JSONCVER; pre=json-c;      url="https://github.com/json-c/json-c/archive/refs/tags/json-c-$new.tar.gz"; signed=0 ;;
     popt)       const=POPTVER;  pre=popt;        url="https://github.com/rpm-software-management/popt/releases/download/popt-$new-release/popt-$new.tar.gz"; signed=0 ;;
@@ -418,14 +520,21 @@ bump() {
 
   if [ "$signed" != 0 ]; then
     # the maintainer signs the UNCOMPRESSED tar (kernel.org) or the archive as
-    # published (busybox). fetch the signature and verify with the SAME committed
-    # key + fingerprint the build uses -- reusing sigver, so this is exactly the
-    # build's own check, run early. nothing is pinned unless it returns clean.
-    local signurl="${url%.tar.xz}.tar.sign"; [ "$signed" = raw ] && signurl="$url.sig"
-    local signdst="sigs/$tb.NEW"; [ "$signed" = xz ] && signdst="sigs/${tb%.xz}.sign.NEW"
+    # published (busybox .sig, dropbear and lvm2 .asc). fetch the signature and
+    # verify with the SAME committed key + fingerprint the build uses -- reusing
+    # sigver, so this is exactly the build's own check, run early. nothing is
+    # pinned unless it returns clean. dropbear and lvm2 used to be pinned here
+    # with no signature fetched at all, while fetch() demanded one: the bump
+    # "worked" and the next build died on a missing file in sigs/.
+    local signurl="${url%.tar.xz}.tar.sign" signdst="sigs/$tb.NEW"
+    case "$signed" in
+      raw) signurl="$url.sig" ;;
+      asc) signurl="$url.asc"; signdst="sigs/$tb.asc.NEW" ;;
+      xz)  signdst="sigs/${tb%.xz}.sign.NEW" ;;
+    esac
     echo "  downloading + verifying the maintainer signature ..."
     curl -fsSL --retry 2 -o "$signdst" "$signurl" || { rm -f "$XOS_CACHE/$tb" "$signdst"; echo "bump: could not download the signature ($signurl) -- NOT pinned" >&2; return 1; }
-    if ! XOS_STRICT=1 sigver "$tb" "$signdst" "$key" "$fpr" "$([ "$signed" = xz ] && echo xz)"; then
+    if ! XOS_STRICT=1 sigver "$tb" "$signdst" "$key" "$fpr" "$([ "$signed" = xz ] && echo xz)" "$waive"; then
       rm -f "$XOS_CACHE/$tb" "$signdst"
       echo "bump: signature did NOT verify -- $name $new is refused, nothing changed" >&2; return 1
     fi
@@ -446,7 +555,12 @@ bump() {
     rm -f "sigs/${pre}-$old.tar.sign"; mv "sigs/${tb%.xz}.sign.NEW" "sigs/${tb%.xz}.sign"
   elif [ "$signed" = raw ]; then
     rm -f "sigs/${pre}-$old.tar.bz2.sig"; mv "sigs/$tb.NEW" "sigs/$tb.sig"
+  elif [ "$signed" = asc ]; then
+    rm -f "sigs/${tb/"$new"/"$old"}.asc"; mv "sigs/$tb.asc.NEW" "sigs/$tb.asc"
   fi
+  # lvm2's second anchor is a digest someone else publishes for the OLD bytes.
+  # it cannot be moved from here -- that is its point -- so say what is owed.
+  [ "$name" != lvm2 ] || printf '  \033[1;33mlvm2: LVM_SHA512 in build.sh still names the old tarball. take the sha512 fedora rawhide\n  publishes for LVM2.%s.tgz and put it there -- the build refuses until you do, on purpose.\033[0m\n' "$new"
   echo "  pinned: $const=$new, sources.sha256 ($newhash), $([ "$signed" != 0 ] && echo 'signature stored' || echo 'no sig (TOFU)')"
   echo "next:  ./build.sh all   then flash the stick.   to undo:  ./build.sh bump $name $old"
 }

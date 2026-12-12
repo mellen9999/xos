@@ -1433,11 +1433,14 @@ G51
   # refuses to boot before. it is a pinned literal (never build-time `date
   # +%s` -- that would break G13 reproducibility), so nothing else stops it
   # going stale and quietly re-opening the window to roll a clock back onto
-  # an expired or revoked cert. 90 days is tunable; it just has to be shorter
-  # than "nobody noticed".
-  local floor_age floor_max=7776000
+  # an expired or revoked cert. FLOOR_MAX_DAYS is tunable; it just has to be
+  # shorter than "nobody noticed" -- and since it once was not (red for a week,
+  # no fix on screen), a FAIL names the three commands that clear it.
+  local floor_age floor_max=$((FLOOR_MAX_DAYS * 86400))
   floor_age=$(( $(date +%s) - SOURCE_DATE_EPOCH ))
-  g "G30 clock floor fresh (epoch $((floor_age / 86400)) days old, max $((floor_max / 86400)))" \
+  [ "$floor_age" -le "$floor_max" ] \
+    || printf '    the clock floor is past its limit. move it to today, rebuild, re-pin:\n      ./build.sh bump epoch\n      ./build.sh all     # stops at G13 -- the image changed\n      ./build.sh pin\n' >&2
+  g "G30 clock floor fresh (epoch $((floor_age / 86400)) days old, max $FLOOR_MAX_DAYS)" \
     "$([ "$floor_age" -le "$floor_max" ] && echo ok || echo FAIL)"
 
   # G31 -- a leaked test build must never pass as production. XOS_TEST=1
@@ -1696,6 +1699,22 @@ G51
     local sline aline; sline=$(fnbody bump | awk '/sigver / && !s { s = NR } END { print s }')
     aline=$(fnbody bump | awk '/_bump_apply / && !s { s = NR } END { print s }')
     { [ -n "$sline" ] && [ -n "$aline" ] && [ "$sline" -lt "$aline" ]; }       || { g66=FAIL; printf "    G66: bump does not verify the signature before committing pins\n" >&2; }
+    # the clock floor rides the same contract: one line of build.sh, nothing
+    # else, and moving it back restores the file byte-for-byte.
+    cp build.sh "$bd/e"
+    BUMP_BUILD="$bd/e" _bump_epoch_apply $((SOURCE_DATE_EPOCH + 86400)) >/dev/null 2>&1 \
+      || { g66=FAIL; printf "    G66: forward _bump_epoch_apply failed\n" >&2; }
+    local ediff; ediff=$(diff build.sh "$bd/e" | grep -c '^[<>]' || true)
+    [ "$ediff" = 2 ] || { g66=FAIL; printf "    G66: bump epoch changed %s build.sh line-halves, want 2 (the one literal)\n" "$ediff" >&2; }
+    grep -q "^export SOURCE_DATE_EPOCH=$((SOURCE_DATE_EPOCH + 86400))  # " "$bd/e" \
+      || { g66=FAIL; printf "    G66: the clock floor was not retargeted\n" >&2; }
+    BUMP_BUILD="$bd/e" _bump_epoch_apply "$SOURCE_DATE_EPOCH" >/dev/null 2>&1 \
+      || { g66=FAIL; printf "    G66: reverse _bump_epoch_apply failed\n" >&2; }
+    cmp -s build.sh "$bd/e" || { g66=FAIL; printf "    G66: bump epoch then back did NOT restore build.sh byte-for-byte\n" >&2; }
+    # and it refuses what is not a number, touching nothing
+    if BUMP_BUILD="$bd/e" _bump_epoch_apply "tomorrow" >/dev/null 2>&1 || ! cmp -s build.sh "$bd/e"; then
+      g66=FAIL; printf "    G66: _bump_epoch_apply accepted a non-number\n" >&2
+    fi
     rm -rf "$bd"
   fi
   g "G66 bump edits exactly the pins and reverses clean" "$g66"

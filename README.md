@@ -231,6 +231,16 @@ if the rebuild stops on a signature or hash that does not match, that version is
 not trusted -- do not ship it (put the old number back the same way). nothing
 changes until you run these.
 
+one pin goes stale with no upstream release at all: the **clock floor**, the build
+date the stick refuses to run its clock behind. it may be at most 90 days old --
+past that every build fails G30, on purpose. `outdated` lists it with the days
+left and calls it DUE from day 60:
+
+    ./build.sh bump epoch            # the floor moves to today; then all, pin, flash
+
+    ./build.sh bump all              # or: the floor if due, plus every pin that is
+                                     # behind and whose maintainer signature verifies
+
 ## checking it yourself
 
 none of this asks you to trust whoever built the stick. five rungs, cheapest

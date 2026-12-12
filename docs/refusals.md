@@ -78,6 +78,14 @@ build is the one you meant. `G13 reproducible (needs the pinned toolchain) SKIP`
 (yellow, not a failure) means this gcc/binutils/squashfs-tools isn't the one the pin was taken with,
 so reproducibility couldn't be checked here.
 
+**`G30 clock floor fresh (epoch N days old, max 90) FAIL`.** nothing is broken --
+the calendar moved. the image carries a build date the stick refuses to run its
+clock behind, and that date is only allowed to be 90 days old, so a stale one
+can't quietly let an expired certificate look valid again. move it to today and
+rebuild: `./build.sh bump epoch`, `./build.sh all` (it stops at G13 -- the image
+changed), `./build.sh pin`, then flash. `./build.sh outdated` shows the days left,
+and calls it DUE from day 60 so this is never a surprise.
+
 **the self-test prints `RESTORE FAILED -- the tree may still hold a TEST
 uki/stick`.** a `selftest.sh` run was interrupted before it put the production
 artifacts back, leaving test-flavoured signed images in the tree. rebuild before

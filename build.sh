@@ -169,9 +169,13 @@ STATE_START_S=$(( ROOT_START_S + ROOT_SIZE_S + 2048 ))
 # fixed build clock: the same commit must yield the same image, so the
 # artifact can be checked against its source instead of trusted. this is also
 # xos.epoch, the security floor init refuses to boot before -- so it is a
-# PINNED LITERAL, never `date +%s`, and gets bumped + repinned periodically
-# (G30 fails the build once it goes stale). 2026-09-06 00:00:00 UTC.
-export SOURCE_DATE_EPOCH=1788652800
+# PINNED LITERAL, never `date +%s`. it has to move: past FLOOR_MAX_DAYS G30
+# fails every build, and from FLOOR_WARN_DAYS on `outdated` and xos-ci-status
+# say so with the fix. `./build.sh bump epoch` rewrites this one line (its
+# comment is derived from the number), then the image needs a new pin.
+export SOURCE_DATE_EPOCH=1788652800  # 2026-09-06 00:00 UTC -- move it: ./build.sh bump epoch
+FLOOR_MAX_DAYS=90
+FLOOR_WARN_DAYS=60
 # busybox renders its banner timestamp in LOCAL time, so without a pinned TZ
 # the same source builds differently in a different timezone.
 export TZ=UTC
@@ -563,6 +567,7 @@ usage: ./build.sh <verb> [args]      (no verb prints this; `all` is the build)
   pins -- what the tree trusts
     pin / cpin            record the built image's digests (host / pinned container)
     bump NAME VER         move one upstream pin to a new release, signature-checked
+    bump epoch            move the clock floor to today (due every 90 days)
     blobpin PKGVER        re-derive the efi stub pin from the arch archive
     toolpin               regenerate the container toolchain pin
 

@@ -9,14 +9,30 @@
 #
 #   repro   FAIL  2026-10-03 07:42Z  crepro rebuild, at 341815252de4
 #   full    PASS  2026-09-20 18:11Z  7f3a1c2
+#   refresh READY 2026-12-12 07:10Z  kernel:6.18.60->6.18.67 epoch -- see ci/README.md
+#   floor   2026-09-06, 21 days left -- ./build.sh bump epoch
 #   kernel  6.18.54 pinned -- 6.18.55 is out: ./build.sh bump kernel 6.18.55
 #
 # the kernel line appears only inside an xos tree and only when kernel.org
 # answers within five seconds; XOS_CI_NOKERNEL=1 skips it (ci() does, it is
-# offline by contract). exit 1 when any tier's last run did not pass.
+# offline by contract). exit 1 when any tier's last run did not pass, or the
+# clock floor has expired.
+#
+# the floor line is the pinned build clock against its 90-day limit. it exists
+# because that limit once passed with nobody told: every build failed G30 and
+# the only alarm went to a desktop nobody sat at. inside a tree it reads
+# build.sh; anywhere else it reads the note the runners leave about main.
+#
+# -q is for a hook that runs in EVERY session, xos or not: silent while both
+# tiers pass, the floor is not due and no refresh waits -- and the whole
+# report the moment one of those stops being true. never touches the network.
 set -uo pipefail
 LOGDIR=${XOS_CI_LOGDIR:-$HOME/.local/state/xos-ci}
 rc=0
+quiet=0 loud=0
+[ "${1:-}" = -q ] && quiet=1
+out=""
+say() { out="$out$1"$'\n'; }
 
 fmt() { # 2026-10-03T07:42:39Z -> 2026-10-03 07:42Z
 	local t=$1 hm=${1#*T}
@@ -40,24 +56,50 @@ moved() {
 
 tier() { # $1 runner name  $2 label
 	local f="$LOGDIR/$1.log" run when verdict
-	[ -f "$f" ] || { printf '%-7s ----  never ran on this machine\n' "$2"; rc=1; return; }
+	[ -f "$f" ] || { say "$(printf '%-7s ----  never ran on this machine' "$2")"; rc=1; loud=1; return; }
 	# the last run is everything after the last header lib.sh wrote for it
 	run=$(awk -v n="$1" '$1=="---" && $2==n {buf=""} {buf=buf $0 "\n"} END{printf "%s", buf}' "$f")
 	when=$(printf '%s' "$run" | awk '$1=="---" {print $3; exit}')
-	verdict=$(printf '%s' "$run" | grep -E "^$1: (PASS|FAIL)" | tail -1)
+	verdict=$(printf '%s' "$run" | grep -E "^$1: (PASS|FAIL|READY)" | tail -1)
 	case "$verdict" in
-		"$1: PASS"*) printf '%-7s PASS  %s  %s%s\n' "$2" "$(fmt "$when")" "${verdict#"$1: PASS "}" "$(moved "$verdict")" ;;
-		"$1: FAIL"*) printf '%-7s FAIL  %s  %s%s\n' "$2" "$(fmt "$when")" "${verdict#"$1: FAIL "}" "$(moved "$verdict")"; rc=1 ;;
-		*)           printf '%-7s ????  %s  no verdict -- still running, or killed before it could say\n' "$2" "$(fmt "$when")"; rc=1 ;;
+		"$1: PASS"*)  say "$(printf '%-7s PASS  %s  %s%s' "$2" "$(fmt "$when")" "${verdict#"$1: PASS "}" "$(moved "$verdict")")" ;;
+		"$1: FAIL"*)  say "$(printf '%-7s FAIL  %s  %s%s' "$2" "$(fmt "$when")" "${verdict#"$1: FAIL "}" "$(moved "$verdict")")"; rc=1; loud=1 ;;
+		# only the refresh tier says READY: a candidate is built, proven and
+		# waiting for a signature. not a failure, and not something to sit on.
+		"$1: READY"*) say "$(printf '%-7s READY %s  %s' "$2" "$(fmt "$when")" "${verdict#"$1: READY "}")"; loud=1 ;;
+		*)            say "$(printf '%-7s ????  %s  no verdict -- still running, or killed before it could say' "$2" "$(fmt "$when")")"; rc=1; loud=1 ;;
 	esac
 }
 
 tier xos-repro   repro
 tier xos-ci-full full
+tier xos-refresh refresh
+
+# the clock floor: "EPOCH MAX_DAYS WARN_DAYS", from this tree or the runners' note
+floor=""
+if [ -f build.sh ] && [ -f kernel.config ]; then
+	floor="$(sed -n 's/^export SOURCE_DATE_EPOCH=\([0-9][0-9]*\).*/\1/p' build.sh | head -1) $(sed -n 's/^FLOOR_MAX_DAYS=\([0-9][0-9]*\)$/\1/p' build.sh | head -1) $(sed -n 's/^FLOOR_WARN_DAYS=\([0-9][0-9]*\)$/\1/p' build.sh | head -1)"
+elif [ -f "$LOGDIR/floor" ]; then
+	floor=$(head -1 "$LOGDIR/floor")
+fi
+case "$floor" in
+	[0-9]*\ [0-9]*\ [0-9]*)
+		# shellcheck disable=SC2086  # three numbers, split on purpose
+		set -- $floor
+		fday=$(date -u -d "@$1" +%Y-%m-%d 2>/dev/null) || fday="epoch $1"
+		fage=$(( ($(date +%s) - $1) / 86400 ))
+		if [ "$fage" -gt "$2" ]; then
+			say "$(printf '%-7s %s, EXPIRED %d days ago -- every build is refused: ./build.sh bump epoch' floor "$fday" "$((fage - $2))")"; rc=1; loud=1
+		elif [ "$fage" -ge "$3" ]; then
+			say "$(printf '%-7s %s, %d days left -- ./build.sh bump epoch' floor "$fday" "$(($2 - fage))")"; loud=1
+		else
+			say "$(printf '%-7s %s, %d days left' floor "$fday" "$(($2 - fage))")"
+		fi ;;
+esac
 
 # the kernel pin against its series' newest release, from kernel.org's one
 # machine-readable list. offline or slow must make this silent, never red.
-if [ -z "${XOS_CI_NOKERNEL:-}" ] && [ -f build.sh ] && [ -f kernel.config ]; then
+if [ "$quiet" -eq 0 ] && [ -z "${XOS_CI_NOKERNEL:-}" ] && [ -f build.sh ] && [ -f kernel.config ]; then
 	# the ${KVER:-...} below is sed's pattern, not an expansion of ours
 	# shellcheck disable=SC2016
 	kver=$(sed -n 's/^KVER="${KVER:-\(.*\)}"$/\1/p' build.sh | head -1)
@@ -66,9 +108,10 @@ if [ -z "${XOS_CI_NOKERNEL:-}" ] && [ -f build.sh ] && [ -f kernel.config ]; the
 			| python3 -c 'import json,sys
 s=sys.argv[1]+"."
 print(next((r["version"] for r in json.load(sys.stdin)["releases"] if r["version"].startswith(s)), ""))' "${kver%.*}" 2>/dev/null)
-		if [ -z "$latest" ]; then printf '%-7s %s pinned\n' kernel "$kver"
-		elif [ "$latest" = "$kver" ]; then printf '%-7s %s pinned -- newest %s release\n' kernel "$kver" "${kver%.*}"
-		else printf '%-7s %s pinned -- %s is out: ./build.sh bump kernel %s\n' kernel "$kver" "$latest" "$latest"; fi
+		if [ -z "$latest" ]; then say "$(printf '%-7s %s pinned' kernel "$kver")"
+		elif [ "$latest" = "$kver" ]; then say "$(printf '%-7s %s pinned -- newest %s release' kernel "$kver" "${kver%.*}")"
+		else say "$(printf '%-7s %s pinned -- %s is out: ./build.sh bump kernel %s' kernel "$kver" "$latest" "$latest")"; fi
 	fi
 fi
+if [ "$quiet" -eq 0 ] || [ "$loud" -eq 1 ]; then printf '%s' "$out"; fi
 exit $rc

@@ -71,3 +71,18 @@ ci_workdir() {
 	fi
 	mktemp -d "$base/$1.XXXXXX"
 }
+
+# ci_floor_note -- run inside the clone: leave main's clock floor and its two
+# limits where xos-ci-status can read them from ANY directory. the status line
+# for the floor has to work in a session that is not in an xos tree at all --
+# that is the whole reason it exists -- and outside a tree there is no build.sh
+# to read. a per-machine fact about what main says, so it lives with the logs.
+# best-effort: a failed note must never turn a passing run red.
+ci_floor_note() {
+	local e m w
+	e=$(sed -n 's/^export SOURCE_DATE_EPOCH=\([0-9][0-9]*\).*/\1/p' build.sh 2>/dev/null | head -1)
+	m=$(sed -n 's/^FLOOR_MAX_DAYS=\([0-9][0-9]*\)$/\1/p' build.sh 2>/dev/null | head -1)
+	w=$(sed -n 's/^FLOOR_WARN_DAYS=\([0-9][0-9]*\)$/\1/p' build.sh 2>/dev/null | head -1)
+	[ -n "$e" ] && [ -n "$m" ] && [ -n "$w" ] || return 0
+	printf '%s %s %s\n' "$e" "$m" "$w" > "${CI_LOGDIR:-$HOME/.local/state/xos-ci}/floor" 2>/dev/null || true
+}

@@ -46,6 +46,7 @@ git clone -q --branch "$BRANCH" "$REPO" "$d/tree" \
   || { ci_shout "clone of $BRANCH from $REPO failed"; exit 1; }
 cd "$d/tree" || { ci_shout "cannot enter the clone"; exit 1; }
 ci_selfcheck || exit 1
+ci_floor_note
 
 # whose tree is this. cheapest check here and the only one that answers "who".
 # CI only ever VERIFIES signatures and never makes one -- no signing key of any

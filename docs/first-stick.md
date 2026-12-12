@@ -196,6 +196,15 @@ to bake the ssh key into the image instead, so it is there before any unlock:
 the sectors are fixed in every version, so an update rewrites the image and
 stops exactly where your files begin.
 
+do this at least every 90 days even if nothing upstream moved. the image carries
+its build date as a floor the stick's clock may not go below, and a floor older
+than 90 days fails the build (gate G30) until you move it:
+
+    ./build.sh bump epoch            # the floor moves to today
+    ./build.sh all                   # rebuild; then pin and install as above
+
+`outdated` shows how many days are left, so you see it coming.
+
 ## when something refuses
 
 every refusal is deliberate and every one is in `docs/refusals.md`, worst

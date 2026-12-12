@@ -26,6 +26,7 @@ git clone -q --branch "$BRANCH" "$REPO" "$d/tree" \
   || { ci_shout "clone of $BRANCH from $REPO failed"; exit 1; }
 cd "$d/tree" || { ci_shout "cannot enter the clone"; exit 1; }
 ci_selfcheck || exit 1
+ci_floor_note
 # throwaway, this run only. assigned and checked separately: the export would
 # have masked a failing head, and an empty XOS_KEYPASS seals the per-run keyset
 # with no passphrase at all -- a signed path that passed while testing nothing.
