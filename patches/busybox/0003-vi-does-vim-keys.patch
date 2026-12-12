@@ -1,0 +1,1671 @@
+vi answers the keys vim answers, the way vim answers them.
+
+The stick teaches vi and carries a game that drills it, and this vi stopped
+short of what both teach: no `iw` or `i(` after an operator, no ctrl-R, no "0
+or "1, no S. Where it had a key it often did something near vim and not the
+same: `e` stopped on an empty line, `db` at the start of a line joined it to
+the one above, `u` left the cursor somewhere else. A habit learned here did
+not hold in vim, nor one from vim here. This closes both gaps.
+
+Added:
+  text objects after d c y < >, with counts: iw aw iW aW; i( a( and the ) b
+    [ ] { } B < > forms; i" a" i' a' i` a`; ip ap
+  ctrl-R redoes what u took back (ctrl-L still redraws)
+  "0 holds the last yank, "1 to "9 the last deletes of a line or more, and
+    "1pu.u. walks back through them
+  S, which is cc
+
+Now as vim:
+  w b e W B E, after vim's own fwd_word, bck_word and end_word: a run of
+    punctuation is a word, so is an empty line, and they stop at the last
+    char of the text
+  what d c y take of a move (vim's :help exclusive): cw is ce; dw on the
+    last word of a line leaves the line break; a move that ends in column 0
+    takes up to the end of the line before, and that line whole when the
+    move began in its indent; d over lines that leaves only blanks takes
+    the lines whole; c with nowhere to go still starts to insert
+  a command and the text typed after it are one step for u, in Insert and in
+    Replace mode; u and ctrl-R leave the cursor where vim leaves it
+  J: a count is the number of lines joined, no space goes before a ")" or
+    after a blank, and the cursor stays where the lines met
+  ~ on a char with no case is still a step for u; ; and , after t or T move
+    on; j k with a count too big go as far as there is; { } with one stay
+  p of text from inside a line leaves the cursor on its last char; a plain
+    p puts what was last yanked or deleted, into a lettered register too
+  . repeats with the register its command named
+
+Stock slips fixed on the way:
+  "bp with nothing in b, then . never came back: the put left the recorder
+    for . running, the . went into its own command, and repeating that
+    repeated itself without end. b also stayed named for the next command,
+    so a dd after it deleted into b
+  X on the first char of the text read the byte before the buffer
+  u after cc, S or cG had taken every line lost the text's last newline
+  j and k aimed for a column noted only when the screen was redrawn, so keys
+    that came faster than the redraw (a paste) went to a stale one
+
+Left as they were, each a place vim does more:
+  a word object does not reach into the next line; where vim's would
+    (`daw` on the blanks that end a line, `d3aw` with two words left) this
+    one takes nothing
+  a count before i a o does not repeat the text; U; R typed past the end of
+    a line
+
+How it was checked: the same keys typed at a terminal into this vi and into
+vim 9.1, from every column of a set of texts. 17060 cases; in 16834 the
+two left the same bytes behind, cursor mark and all, and the other 226 are
+word objects at the end of a line, one counted insert and one U. Then 3000
+runs of random keys, and every case again, with the address and undefined-
+behaviour sanitizers compiled in: nothing read or wrote outside the text.
+(One report is stock and stays: a left shift of -1 where a search picks its
+direction.) 0003-vi-does-vim-keys.table is a sample of vim's answers:
+vitable.py types it into a vim to show that, and gate G70 types it into the
+vi of every build.
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -262,7 +262,7 @@
+ 
+ #if ENABLE_FEATURE_VI_DOT_CMD
+ // cmds modifying text[]
+-static const char modifying_cmds[] ALIGN1 = "aAcCdDiIJoOpPrRs""xX<>~";
++static const char modifying_cmds[] ALIGN1 = "aAcCdDiIJoOpPrRsS""xX<>~";
+ #endif
+ 
+ enum {
+@@ -275,12 +275,7 @@
+ 	PARTIAL = 0,	// buffer contains partial line
+ 	WHOLE = 1,	// buffer contains whole lines
+ 	MULTI = 2,	// buffer may include newlines
+-
+-	S_BEFORE_WS = 1,	// used in skip_thing() for moving "dot"
+-	S_TO_WS = 2,		// used in skip_thing() for moving "dot"
+-	S_OVER_WS = 3,		// used in skip_thing() for moving "dot"
+-	S_END_PUNCT = 4,	// used in skip_thing() for moving "dot"
+-	S_END_ALNUM = 5,	// used in skip_thing() for moving "dot"
++	EMPTY_OBJ = -2,	// find_range(): a range with nothing in it, "di(" in "()"
+ 
+ 	C_END = -1,	// cursor is at end of line due to '$' command
+ };
+@@ -397,8 +392,11 @@
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 	smalluint YDreg;//,Ureg;// default delete register and orig line for "U"
+ #define Ureg 27
+-	char *reg[28];          // named register a-z, "D", and "U" 0-25,26,27
+-	char regtype[28];       // buffer type: WHOLE, MULTI or PARTIAL
++#define NUMREG 28		// "0: the last yank. "1-"9: the latest deletes of a line or more
++	char *reg[38];          // named register a-z, "D", "U", "0-"9 0-25,26,27,28-37
++	char regtype[38];       // buffer type: WHOLE, MULTI or PARTIAL
++	smallint use_reg_one;   // this delete lands in "1 at any size: "d%"
++	smalluint dotreg;       // the register the last modifying command named
+ 	char *mark[28];         // user marks points somewhere in text[]-  a-z and previous context ''
+ #endif
+ #if ENABLE_FEATURE_VI_USE_SIGNALS
+@@ -453,8 +451,11 @@
+ 		int start;		// Offset where the data should be restored/deleted
+ 		int length;		// total data size
+ 		uint8_t u_type;		// 0=deleted, 1=inserted, 2=swapped
++		int cur;		// where the cursor was when its command began, or -1
+ 		char undo_text[1];	// text that was deleted (if deletion)
+-	} *undo_stack_tail;
++	} *undo_stack_tail, *redo_stack_tail;
++	smallint undo_group;	// this command already has a change on the undo stack
++	int undo_cur;		// offset of the cursor when this command began, or -1
+ # if ENABLE_FEATURE_VI_UNDO_QUEUE
+ #define UNDO_USE_SPOS   32
+ #define UNDO_EMPTY      64
+@@ -518,6 +519,8 @@
+ #define format_edit_status__tot (G.format_edit_status__tot)
+ 
+ #define YDreg          (G.YDreg         )
++#define use_reg_one    (G.use_reg_one   )
++#define dotreg         (G.dotreg        )
+ //#define Ureg           (G.Ureg          )
+ #define regtype        (G.regtype       )
+ #define mark           (G.mark          )
+@@ -533,6 +536,9 @@
+ 
+ #if ENABLE_FEATURE_VI_UNDO
+ #define undo_stack_tail  (G.undo_stack_tail )
++#define redo_stack_tail  (G.redo_stack_tail )
++#define undo_group       (G.undo_group      )
++#define undo_cur         (G.undo_cur        )
+ # if ENABLE_FEATURE_VI_UNDO_QUEUE
+ #define undo_queue_state (G.undo_queue_state)
+ #define undo_q           (G.undo_q          )
+@@ -1433,11 +1439,39 @@
+ 	return p;
+ }
+ 
++// The registers vim fills beside the one a command names. A plain "p" puts
++// what was last yanked or deleted, into a lettered register too. "0 holds
++// the last yank that named no register. A delete of a line or more moves
++// "1-"8 up into "2-"9 and lands in "1, whatever register it named; a delete
++// inside one line touches none of them, unless its motion is one that vi
++// always sent there (use_reg_one).
++static void number_yank(char *p, char *q, int buftype, int yf)
++{
++	int i;
++
++	if (YDreg != 26)
++		text_yank(p, q, 26, buftype);
++	if (yf == YANKONLY) {
++		if (YDreg == 26)
++			text_yank(p, q, NUMREG, buftype);
++	} else if (buftype == WHOLE || use_reg_one || memchr(p, '\n', q - p + 1)) {
++		free(reg[NUMREG + 9]);
++		for (i = NUMREG + 9; i > NUMREG + 1; i--) {
++			reg[i] = reg[i - 1];
++			regtype[i] = regtype[i - 1];
++		}
++		reg[NUMREG + 1] = NULL;
++		text_yank(p, q, NUMREG + 1, buftype);
++	}
++}
++
+ static char what_reg(void)
+ {
+ 	char c;
+ 
+ 	c = 'D';			// default to D-reg
++	if (YDreg >= NUMREG)
++		c = '0' + (char) (YDreg - NUMREG);
+ 	if (YDreg <= 25)
+ 		c = 'a' + (char) YDreg;
+ 	if (YDreg == 26)
+@@ -1603,17 +1637,23 @@
+ #  define undo_queue_commit() ((void)0)
+ # endif
+ 
+-static void flush_undo_data(void)
++static void flush_undo_stack(struct undo_object **tail)
+ {
+ 	struct undo_object *undo_entry;
+ 
+-	while (undo_stack_tail) {
+-		undo_entry = undo_stack_tail;
+-		undo_stack_tail = undo_entry->prev;
++	while (*tail) {
++		undo_entry = *tail;
++		*tail = undo_entry->prev;
+ 		free(undo_entry);
+ 	}
+ }
+ 
++static void flush_undo_data(void)
++{
++	flush_undo_stack(&undo_stack_tail);
++	flush_undo_stack(&redo_stack_tail);
++}
++
+ // Undo functions and hooks added by Jody Bruchon (jody@jodybruchon.com)
+ // Add to the undo stack
+ static void undo_push(char *src, unsigned length, int u_type)
+@@ -1623,6 +1663,9 @@
+ 	int use_spos = u_type & UNDO_USE_SPOS;
+ # endif
+ 
++	// a new change: what "u" took back can no longer be done again
++	flush_undo_stack(&redo_stack_tail);
++
+ 	// "u_type" values
+ 	// UNDO_INS: insertion, undo will remove from buffer
+ 	// UNDO_DEL: deleted text, undo will restore to buffer
+@@ -1687,6 +1730,12 @@
+ 	u_type &= ~UNDO_USE_SPOS;
+ # endif
+ 
++	// A command and the text typed after it are one step for "u", as in
++	// vim: its first change opens the step and the rest are chained to it,
++	// whatever the caller asked for.
++	u_type = (u_type & UNDO_DEL) | (undo_group ? UNDO_INS_CHAIN : 0);
++	undo_group = 1;
++
+ 	// Allocate a new undo object
+ 	if (u_type == UNDO_DEL || u_type == UNDO_DEL_CHAIN) {
+ 		// For UNDO_DEL objects, save deleted text
+@@ -1710,6 +1759,7 @@
+ 	undo_entry->start = src - text;
+ # endif
+ 	undo_entry->u_type = u_type;
++	undo_entry->cur = undo_cur;
+ 
+ 	// Push it on undo stack
+ 	undo_entry->prev = undo_stack_tail;
+@@ -1734,72 +1784,188 @@
+ 	}
+ }
+ 
+-// Undo the last operation
+-static void undo_pop(void)
++// newlines in [p, q)
++static int count_nl(const char *p, const char *q)
+ {
+-	int repeat;
+-	char *u_start, *u_end;
+-	struct undo_object *undo_entry;
++	int n = 0;
++
++	while (p < q)
++		if (*p++ == '\n')
++			n++;
++	return n;
++}
++
++// Take the newest step off one stack, reverse it in text[] and put what
++// would reverse that on the other stack: "u" moves a step from the undo
++// stack to the redo stack and ctrl-R moves it back. A step is the chained
++// entries on top and the unchained one that opened it. With keep == 0 it
++// is the backspace of Replace mode: that takes back one typed char, the
++// newest insert and the delete under it, and remembers nothing.
++static void undo_redo(int redo, int keep)
++{
++	struct undo_object **from = redo ? &redo_stack_tail : &undo_stack_tail;
++	struct undo_object **to = redo ? &undo_stack_tail : &redo_stack_tail;
++	struct undo_object *entry, *inv;
++	char *u_start, *p, *q;
++	int chain, del, first = 1;
++	int lo = 0, hi = -1, net = 0, cur = -1;
++	int top, size, lnum, cl = 0, cc = 0;
++	smallint was_lines, was_nl;
+ 
+ 	// Commit pending undo queue before popping (should be unnecessary)
+ 	undo_queue_commit();
+ 
+-	undo_entry = undo_stack_tail;
+-	// Check for an empty undo stack
+-	if (!undo_entry) {
+-		status_line("Already at oldest change");
++	// Check for an empty stack
++	if (!*from) {
++		status_line("Already at %sest change", redo ? "new" : "old");
+ 		return;
+ 	}
+ 
+-	switch (undo_entry->u_type) {
+-	case UNDO_DEL:
+-	case UNDO_DEL_CHAIN:
+-		// make hole and put in text that was deleted; deallocate text
+-		u_start = text + undo_entry->start;
+-		text_hole_make(u_start, undo_entry->length);
+-		memcpy(u_start, undo_entry->undo_text, undo_entry->length);
+-# if ENABLE_FEATURE_VI_VERBOSE_STATUS
+-		status_line("Undo [%d] %s %d chars at position %d",
+-			modified_count, "restored",
+-			undo_entry->length, undo_entry->start
+-		);
+-# endif
+-		break;
+-	case UNDO_INS:
+-	case UNDO_INS_CHAIN:
+-		// delete what was inserted
+-		u_start = undo_entry->start + text;
+-		u_end = u_start - 1 + undo_entry->length;
+-		text_hole_delete(u_start, u_end, NO_UNDO);
++	// Where will this step have worked? text[lo..hi) once it is done,
++	// net bytes longer than the stretch it stands in for.
++	for (entry = *from; entry; entry = entry->prev) {
++		int s = entry->start, k = entry->length;
++
++		if (entry->cur >= 0)
++			cur = entry->cur;
++		if (hi < lo)
++			lo = hi = s;
++		if (s < lo)
++			lo = s;
++		if (entry->u_type & UNDO_DEL) {	// k bytes come back at s
++			hi = (s < hi ? hi : s) + k;
++			net += k;
++		} else {			// k bytes at s go
++			hi = (s + k > hi ? s + k : hi) - k;
++			net -= k;
++		}
++		if (!(entry->u_type & UNDO_INS_CHAIN))
++			break;
++	}
++	// what it stands in for: does it end a line, does it begin with one?
++	p = text + lo;
++	q = p + (hi - lo - net);
++	if (q > end)
++		q = end;
++	was_lines = (q <= p || q[-1] == '\n');
++	was_nl = (q <= p || *p == '\n');
++	if (cur < 0)
++		cur = lo;	// typed text: the cursor was where it begins
++	if (redo) {
++		p = text + (cur < end - text ? cur : end - text);
++		cl = count_nl(text, p) + 1;
++		cc = p - begin_line(p);
++	}
++
++	do {
++		entry = *from;
++		chain = entry->u_type & UNDO_INS_CHAIN;
++		del = entry->u_type & UNDO_DEL;
++		inv = NULL;
++		u_start = text + entry->start;
++		if (del) {
++			// make hole and put in text that was deleted
++			u_start += text_hole_make(u_start, entry->length);
++			memcpy(u_start, entry->undo_text, entry->length);
++			if (keep)
++				inv = xzalloc(sizeof(*inv));
++		} else {
++			// delete what was inserted, keeping it for the way back
++			if (keep) {
++				inv = xzalloc(offsetof(struct undo_object, undo_text) + entry->length);
++				memcpy(inv->undo_text, u_start, entry->length);
++				inv->u_type = UNDO_DEL;
++			}
++			if (entry->length > 0)
++				text_hole_delete(u_start, u_start + entry->length - 1, NO_UNDO);
++		}
+ # if ENABLE_FEATURE_VI_VERBOSE_STATUS
+-		status_line("Undo [%d] %s %d chars at position %d",
+-			modified_count, "deleted",
+-			undo_entry->length, undo_entry->start
++		status_line("%s [%d] %s %d chars at position %d",
++			redo ? "Redo" : "Undo", modified_count,
++			del ? "restored" : "deleted",
++			entry->length, entry->start
+ 		);
+ # endif
+-		break;
++		if (inv) {
++			inv->start = entry->start;
++			inv->length = entry->length;
++			inv->cur = entry->cur;
++			if (!first)
++				inv->u_type |= UNDO_INS_CHAIN;
++			inv->prev = *to;
++			*to = inv;
++		}
++		first = 0;
++		// Deallocate the object we just processed
++		*from = entry->prev;
++		free(entry);
++		modified_count += redo ? 1 : -1;
++		if (!keep && del) {
++			// the delete under the typed char ends it. if it also
++			// opened the step, the next change opens a new one
++			if (!chain)
++				undo_group = 0;
++			break;
++		}
++		// For chained operations, continue all the way down the chain.
++	} while (chain && *from);
++
++	// Where the cursor goes, by vim's rule. vim keeps a change as a block
++	// of whole lines, with the cursor from before it (line cl, column cc).
++	// The cursor returns there when that line is in the block or touches
++	// it, and else goes to the first line of the block.
++	if (end <= text) {
++		dot = text;
++		goto done;
+ 	}
+-	repeat = 0;
+-	switch (undo_entry->u_type) {
+-	// If this is the end of a chain, lower modification count and refresh display
+-	case UNDO_DEL:
+-	case UNDO_INS:
+-		dot = (text + undo_entry->start);
+-		refresh(FALSE);
+-		break;
+-	case UNDO_DEL_CHAIN:
+-	case UNDO_INS_CHAIN:
+-		repeat = 1;
+-		break;
++	if (lo > end - text)
++		lo = end - text;
++	if (hi > end - text)
++		hi = end - text;
++	if (!redo) {
++		p = text + (cur < end - text ? cur : end - text);
++		cl = count_nl(text, p) + 1;
++		cc = p - begin_line(p);
++	}
++	p = text + lo;
++	q = text + (hi > lo ? hi : lo);
++	top = count_nl(text, p);	// the line above the block
++	size = count_nl(p, q);		// the lines the block holds now
++	if ((lo == 0 || p[-1] == '\n') && was_lines && (q == p || q[-1] == '\n')) {
++		// whole lines came or went
++	} else if (lo > 0 && p[-1] != '\n' && q < end && *q == '\n'
++	 && was_nl && (q == p || *p == '\n') && (q > p || net)
++	) {
++		// "o": a newline and text, put where a line ends, is a line
++		// put after it
++		top++;
++	} else {
++		size++;		// the block is the lines it touches
+ 	}
+-	// Deallocate the undo object we just processed
+-	undo_stack_tail = undo_entry->prev;
+-	free(undo_entry);
+-	modified_count--;
+-	// For chained operations, continue popping all the way down the chain.
+-	if (repeat) {
+-		undo_pop();	// Follow the undo chain if one exists
++	lnum = (cl >= top && cl <= top + size + 1) ? cl : top + 1;
++	if (cl + 1 == lnum && lnum > 1)
++		lnum--;
++	top = count_nl(text, end);	// lines in all
++	if (lnum > top) {
++		lnum = top;
++		cl = 0;
++	}
++	dot = find_line(lnum);
++	q = end_line(dot);
++	if (cl == lnum) {
++		dot = (cc < q - dot) ? dot + cc : q;
++	} else {
++		while (dot < q && isblank(*dot))
++			dot++;
+ 	}
++ done:
++	refresh(FALSE);
++}
++
++// Undo the last operation
++static void undo_pop(void)
++{
++	undo_redo(0, 1);
+ }
+ 
+ #else
+@@ -1867,22 +2033,31 @@
+ 		dot++;
+ }
+ 
+-static void dot_to_char(int cmd)
++static void dot_to_char(int cmd, int again)
+ {
+ 	char *q = dot;
+ 	int dir = islower(cmd) ? FORWARD : BACK;
++	// ";" and "," after "t" or "T" look past the char the cursor is
++	// already beside, as vim: else they would never move
++	int stop = !(again && (cmd | 0x20) == 't' && cmdcnt <= 1);
+ 
+ 	if (last_search_char == 0)
+ 		return;
+ 
+ 	do {
+-		do {
+-			q += dir;
+-			if ((dir == FORWARD ? q > end - 1 : q < text) || *q == '\n') {
++		for (;;) {
++			// an empty line holds nothing to find: do not walk off
++			// it, nor off either end of the text
++			if ((dir == FORWARD ? q >= end - 1 || *q == '\n' : q <= text)
++			 || *(q += dir) == '\n'
++			) {
+ 				indicate_error();
+ 				return;
+ 			}
+-		} while (*q != last_search_char);
++			if (*q == last_search_char && stop)
++				break;
++			stop = 1;
++		}
+ 	} while (--cmdcnt > 0);
+ 
+ 	dot = q;
+@@ -1940,6 +2115,9 @@
+ 	last_modifying_cmd[0] = c;
+ 	lmc_len = 1;
+ 	adding2q = 1;
++# if ENABLE_FEATURE_VI_YANKMARK
++	dotreg = YDreg;		// "." goes to the register this command named
++# endif
+ }
+ static void end_cmd_q(void)
+ {
+@@ -1973,6 +2151,7 @@
+ 	p = start;
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 	text_yank(start, stop, YDreg, buftype);
++	number_yank(start, stop, buftype, yf);
+ #endif
+ 	if (yf == YANKDEL) {
+ 		p = text_hole_delete(start, stop, undo);
+@@ -2192,7 +2371,7 @@
+ 			if (p > rstart) {
+ 				p--;
+ #if ENABLE_FEATURE_VI_UNDO
+-				undo_pop();
++				undo_redo(0, 0);
+ #endif
+ 			}
+ 		} else if (p > text) {
+@@ -3426,6 +3605,7 @@
+ 			r = end_line(dot);
+ 		}
+ 		text_yank(q, r, YDreg, WHOLE);
++		number_yank(q, r, WHOLE, YANKONLY);
+ 		lines = count_lines(q, r);
+ 		status_line("Yank %d lines (%d chars) into [%c]",
+ 				lines, strlen(reg[YDreg]), what_reg());
+@@ -3445,66 +3625,6 @@
+ #endif /* FEATURE_VI_COLON */
+ }
+ 
+-//----- Char Routines --------------------------------------------
+-// Chars that are part of a word-
+-//    0123456789_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
+-// Chars that are Not part of a word (stoppers)
+-//    !"#$%&'()*+,-./:;<=>?@[\]^`{|}~
+-// Chars that are WhiteSpace
+-//    TAB NEWLINE VT FF RETURN SPACE
+-// DO NOT COUNT NEWLINE AS WHITESPACE
+-
+-static int st_test(char *p, int type, int dir, char *tested)
+-{
+-	char c, c0, ci;
+-	int test, inc;
+-
+-	inc = dir;
+-	c = c0 = p[0];
+-	ci = p[inc];
+-	test = 0;
+-
+-	if (type == S_BEFORE_WS) {
+-		c = ci;
+-		test = (!isspace(c) || c == '\n');
+-	}
+-	if (type == S_TO_WS) {
+-		c = c0;
+-		test = (!isspace(c) || c == '\n');
+-	}
+-	if (type == S_OVER_WS) {
+-		c = c0;
+-		test = isspace(c);
+-	}
+-	if (type == S_END_PUNCT) {
+-		c = ci;
+-		test = ispunct(c);
+-	}
+-	if (type == S_END_ALNUM) {
+-		c = ci;
+-		test = (isalnum(c) || c == '_');
+-	}
+-	*tested = c;
+-	return test;
+-}
+-
+-static char *skip_thing(char *p, int linecnt, int dir, int type)
+-{
+-	char c;
+-
+-	while (st_test(p, type, dir, &c)) {
+-		// make sure we limit search to correct number of lines
+-		if (c == '\n' && --linecnt < 1)
+-			break;
+-		if (dir >= 0 && p >= end - 1)
+-			break;
+-		if (dir < 0 && p <= text)
+-			break;
+-		p += dir;		// move to next char
+-	}
+-	return p;
+-}
+-
+ #if ENABLE_FEATURE_VI_USE_SIGNALS
+ static void winch_handler(int sig UNUSED_PARAM)
+ {
+@@ -3549,10 +3669,485 @@
+ 
+ static void do_cmd(int c);
+ 
+-static int at_eof(const char *s)
++//----- Text objects ---------------------------------------------
++// vim's "iw", "a(", "ip" and friends, taken after d c y < >. Each finds a
++// range around the cursor the way vim does and never looks past the
++// current line for a word or a quoted string.
++
++// vim's character classes: 0 blank, 1 punctuation, 2 word
++static int obj_class(const char *p, int big)
++{
++	unsigned char ch = *p;
++
++	if (ch == ' ' || ch == '\t' || ch == '\n')
++		return 0;
++	if (big)
++		return 1;
++	return (isalnum(ch) || ch == '_' || ch >= 0x80) ? 2 : 1;
++}
++
++// last char of the run of one class that p is in, on this line
++static char *obj_run_end(char *p, char *eol, int big)
++{
++	int cl = obj_class(p, big);
++
++	while (p + 1 < eol && obj_class(p + 1, big) == cl)
++		p++;
++	return p;
++}
++
++// "iw" "aw" "iW" "aW": the run of one class under the cursor. "aw" takes
++// the blanks after the word too, or the ones before it when there are none
++// after. On blanks "aw" takes them and the word that follows. A count takes
++// that many: for "iw" every run counts, the blank ones too. A word object
++// stays on its line: where vim would run on into the next one, this fails.
++static int word_object(char **start, char **stop, int around, int big)
++{
++	char *bol = begin_line(dot);
++	char *eol = end_line(dot);
++	char *s, *e, *t;
++	int cl, white = 0;
++	int cnt = cmdcnt ?: 1;
++
++	s = e = dot;
++	if (bol == eol)		// an empty line has nothing to take
++		goto done;
++	cl = obj_class(dot, big);
++	while (s > bol && obj_class(s - 1, big) == cl)
++		s--;
++	white = (around && cl != 0);
++	t = s;		// each one taken starts at t
++	for (;;) {
++		cl = obj_class(t, big);
++		e = obj_run_end(t, eol, big);
++		if (around && cl == 0) {
++			// blanks, and the word after them
++			if (e + 1 >= eol)
++				return -1;
++			e = obj_run_end(e + 1, eol, big);
++		} else if (around && e + 1 < eol && obj_class(e + 1, big) == 0) {
++			// a word, and the blanks after it
++			e = obj_run_end(e + 1, eol, big);
++		}
++		if (--cnt <= 0)
++			break;
++		t = e + 1;
++		if (t >= eol)
++			return -1;	// the line has no more to take
++	}
++	if (white && obj_class(e, big) != 0) {
++		// no blanks after it: take the ones before, unless they are the indent
++		t = s;
++		while (t > bol && obj_class(t - 1, big) == 0)
++			t--;
++		if (t > bol)
++			s = t;
++	}
++ done:
++	*start = s;
++	*stop = e;
++	return PARTIAL;
++}
++
++// "i(" "a(" and the other pairs: the pair around the cursor, or with a
++// count the count'th one out; with no pair around it, the next one ahead.
++// Inside means without the brackets; when the closing one starts its line
++// the lines between are taken whole.
++static int pair_object(char **start, char **stop, int around,
++		char opn, char cls)
++{
++	char *o, *c, *s, *e, *t, *b;
++	int level, found = 0;
++	int cnt = cmdcnt ?: 1;
++
++	level = 0;
++	for (o = dot; ; o--) {
++		if (*o == opn) {
++			if (level > 0) {
++				level--;
++			} else {
++				found = 1;
++				if (--cnt <= 0)
++					break;
++			}
++		} else if (*o == cls && o != dot) {
++			level++;
++		}
++		if (o == text) {
++			// not inside a pair: vim takes the next one ahead, or
++			// with a count the count'th
++			if (found)
++				return -1;
++			for (o = dot + 1; o < end; o++)
++				if (*o == opn && --cnt <= 0)
++					break;
++			if (o >= end)
++				return -1;
++			break;
++		}
++	}
++	level = 0;
++	for (c = o + 1; ; c++) {
++		if (c >= end)
++			return -1;
++		if (*c == opn) {
++			level++;
++		} else if (*c == cls) {
++			if (level == 0)
++				break;
++			level--;
++		}
++	}
++
++	b = begin_line(c);
++	if (around) {
++		*start = o;
++		*stop = c;
++		return b <= o ? PARTIAL : MULTI;
++	}
++
++	s = o + 1;
++	if (*s == '\n')		// the bracket ends its line: start on the next
++		s++;
++	e = c - 1;
++	t = c;
++	while (t > b && isblank(t[-1]))
++		t--;
++	if (t == b && b > o) {
++		// the closing bracket starts its line: stop at the line before
++		if (s >= b)
++			goto empty;
++		t = s;
++		while (t > text && isblank(t[-1]))
++			t--;
++		*start = s;
++		if (t == begin_line(s)) {
++			*stop = b - 1;	// whole lines
++			return WHOLE;
++		}
++		e = b - 2;	// to the end of the line before, without its newline
++	}
++	if (s > e)
++		goto empty;
++	*start = s;
++	*stop = e;
++	return memchr(s, '\n', e - s + 1) ? MULTI : PARTIAL;
++ empty:
++	dot = c;
++	return EMPTY_OBJ;
++}
++
++// the next quote at or after p on this line. with esc, a backslash hides
++// the char after it
++static char *next_quote(char *p, char quote, int esc)
++{
++	for (; p < end && *p != '\n'; p++) {
++		if (esc && *p == '\\' && p + 1 < end && p[1] != '\n')
++			p++;
++		else if (*p == quote)
++			return p;
++	}
++	return NULL;
++}
++
++// "i"" "a"" and the same for ' and `: a quoted string on this line. The
++// quote behind the cursor opens it; with none behind, the first one ahead.
++static int quote_object(char **start, char **stop, int around, char quote)
++{
++	char *bol = begin_line(dot);
++	char *s, *e, *t;
++	int n;
++
++	if (*dot == quote) {
++		// is the cursor on an opening or a closing quote? pair them off
++		// from the start of the line to find out
++		for (t = bol; ; t = e + 1) {
++			s = next_quote(t, quote, 0);
++			if (!s || s > dot)
++				return -1;
++			e = next_quote(s + 1, quote, 1);
++			if (!e)
++				return -1;
++			if (dot <= e)
++				break;
++		}
++	} else {
++		for (s = dot; s > bol; ) {
++			s--;
++			for (n = 0; s - n > bol && s[-n - 1] == '\\'; n++)
++				continue;
++			if (n & 1)
++				s -= n;		// an escaped char, step over it
++			else if (*s == quote)
++				break;
++		}
++		if (*s != quote) {
++			s = next_quote(s, quote, 0);
++			if (!s)
++				return -1;
++		}
++		e = next_quote(s + 1, quote, 1);
++		if (!e)
++			return -1;
++	}
++
++	if (around) {
++		// with the blanks after it, or else the ones before it
++		if (e + 1 < end && isblank(e[1])) {
++			while (e + 1 < end && isblank(e[1]))
++				e++;
++		} else {
++			while (s > bol && isblank(s[-1]))
++				s--;
++		}
++	} else if (cmdcnt < 2) {	// 2i" keeps the quotes
++		s++;
++		e--;
++		if (s > e) {
++			dot = s;
++			return EMPTY_OBJ;
++		}
++	}
++	*start = s;
++	*stop = e;
++	return PARTIAL;
++}
++
++// is the line holding p empty or all blanks?
++static int blank_line(char *p)
++{
++	p = begin_line(p);
++	while (p < end && isblank(*p))
++		p++;
++	return p >= end || *p == '\n';
++}
++
++// first char of the line after the one holding p, NULL on the last line
++static char *line_after(char *p)
+ {
+-	// does 's' point to end of file, even with no terminating newline?
+-	return ((s == end - 2 && s[1] == '\n') || s == end - 1);
++	p = end_line(p);
++	return p >= end - 1 ? NULL : p + 1;
++}
++
++// "ip" "ap": the lines of this paragraph, or the blank lines the cursor is
++// among. "ap" takes the blank lines after it too, or the ones before it
++// when there are none after.
++static int para_object(char **start, char **stop, int around)
++{
++	char *s, *e, *t;
++	int white, do_white = 0;
++	int cnt = cmdcnt ?: 1;
++
++	s = begin_line(dot);
++	white = blank_line(s);
++	while (s > text) {
++		t = prev_line(s);
++		if (blank_line(t) != white)
++			break;
++		s = t;
++	}
++	// e is the last line taken so far, NULL while there is none
++	e = NULL;
++	for (t = s; t && blank_line(t); t = line_after(t))
++		e = t;
++	if (!around && white)
++		cnt--;
++	while (cnt-- > 0) {
++		t = e ? line_after(e) : s;
++		if (!t)
++			return -1;
++		if (!around)
++			do_white = blank_line(t);
++		if (around || !do_white) {
++			// to the end of the paragraph
++			e = t;
++			while ((t = line_after(e)) != NULL && !blank_line(t))
++				e = t;
++		}
++		if (cnt == 0 && white && around)
++			break;
++		// and past the blank lines after it
++		if (around || do_white) {
++			while ((t = e ? line_after(e) : s) != NULL && blank_line(t))
++				e = t;
++		}
++	}
++	// no blank lines after it: take the ones before
++	if (around && !white && !blank_line(e)) {
++		while (s > text && blank_line(prev_line(s)))
++			s = prev_line(s);
++	}
++	*start = s;
++	*stop = e;
++	return WHOLE;
++}
++
++// range of the text object named by the char after "i" or "a"
++static int find_object(char **start, char **stop, int around, int obj)
++{
++	if (dot >= end)		// nothing under the cursor
++		return -1;
++	switch (obj) {
++	case 'w':
++	case 'W':
++		return word_object(start, stop, around, obj == 'W');
++	case 'p':
++		return para_object(start, stop, around);
++	case '"':
++	case '\'':
++	case '`':
++		return quote_object(start, stop, around, obj);
++	case '(':
++	case ')':
++	case 'b':
++		return pair_object(start, stop, around, '(', ')');
++	case '[':
++	case ']':
++		return pair_object(start, stop, around, '[', ']');
++	case '{':
++	case '}':
++	case 'B':
++		return pair_object(start, stop, around, '{', '}');
++	case '<':
++	case '>':
++		return pair_object(start, stop, around, '<', '>');
++	}
++	return -1;
++}
++
++//----- Word motions ---------------------------------------------
++// "w" "b" "e" and "W" "B" "E", walked the way vim walks them: over runs
++// of one class (obj_class), across line ends, "w" and "b" stopping on an
++// empty line and "e" not. The '\n' that ends a line stands for the NUL
++// that ends one in vim, which the cursor may step onto on its way.
++
++// one byte on. 0: inside the line, 2: onto its end, 1: over the end to
++// the next line, -1: the buffer ends here
++static int word_inc(char **pp)
++{
++	char *p = *pp;
++
++	if (p >= end - 1)
++		return -1;
++	*pp = p + 1;
++	if (*p == '\n')
++		return 1;
++	return p[1] == '\n' ? 2 : 0;
++}
++
++static int on_empty_line(const char *p)
++{
++	return *p == '\n' && (p == text || p[-1] == '\n');
++}
++
++// how: 0 a plain move; 1 under an operator, where the last "w" of a count
++// does not leave its line ("dw" on the last word of one does not join the
++// next); 2 the "e" that "cw" stands for, which at the end of a word takes
++// that one char.
++static void word_move(int c, int how)
++{
++	int big = isupper(c);
++	char *p = dot;
++	int cl, i, last;
++
++	c |= 0x20;
++	do {
++		cl = obj_class(p, big);
++		if (c == 'w') {
++			// off this word, then over blanks to the next one
++			last = (end_line(p) == end - 1);
++			i = word_inc(&p);
++			if (i == -1 || (i >= 1 && last))
++				goto fail;
++			if (i >= 1 && how && cmdcnt <= 1)
++				break;
++			if (cl != 0) {
++				while (obj_class(p, big) == cl) {
++					i = word_inc(&p);
++					if (i == -1 || (i >= 1 && how && cmdcnt <= 1))
++						goto done;
++				}
++			}
++			while (obj_class(p, big) == 0) {
++				if (on_empty_line(p))
++					break;
++				i = word_inc(&p);
++				if (i == -1 || (i >= 1 && (last || (how && cmdcnt <= 1))))
++					goto done;
++			}
++		} else if (c == 'b') {
++			// back over blanks, then to the start of that word
++			if (p <= text)
++				goto fail;
++			p--;
++			while (obj_class(p, big) == 0) {
++				if (on_empty_line(p))
++					goto next;
++				if (p <= text)
++					goto done;
++				p--;
++			}
++			cl = obj_class(p, big);
++			while (obj_class(p, big) == cl) {
++				if (p <= text)
++					goto done;
++				p--;
++			}
++			p++;	// one too far
++		} else {
++			// to the end of this word, or of the next when at an end
++			if (word_inc(&p) == -1)
++				goto fail;
++			if (cl != 0 && obj_class(p, big) == cl) {
++				// inside a word
++			} else if (how != 2 || cl == 0) {
++				while (obj_class(p, big) == 0)
++					if (word_inc(&p) == -1)
++						goto fail;
++				cl = obj_class(p, big);
++			} else {
++				cl = -1;	// "cw" at the end of a word
++			}
++			while (obj_class(p, big) == cl)
++				if (word_inc(&p) == -1)
++					goto fail;
++			p--;	// one too far
++			how = (how != 0);
++		}
++ next:
++		continue;
++	} while (--cmdcnt > 0);
++	goto done;
++ fail:
++	// vim beeps here, and an operator goes on with what was reached
++	// ("dw" on the last word); only "b" at the top stops one
++	if (!how)
++		indicate_error();
++ done:
++	dot = p;
++}
++
++// "w W e E" after an operator, as vim's nv_wordcmd() has them. Returns
++// whether the char the move ends on is taken too.
++static int word_op(int c, int cmd)
++{
++	char *from = dot;
++	int incl = ((c | 0x20) == 'e');
++	int how = 1;
++
++	if (!incl && cmd == 'c' && !isspace(*dot)) {
++		// "cw" on a word is "ce": it leaves the blanks after it
++		c ^= 'w' ^ 'e';
++		incl = 1;
++		how = 2;
++	}
++	word_move(c, how);
++	// off the end of the line, onto its last char
++	if (dot > from && *dot == '\n' && dot[-1] != '\n') {
++		dot--;
++		incl = 1;
++	}
++	return incl;
+ }
+ 
+ static int find_range(char **start, char **stop, int cmd)
+@@ -3568,14 +4163,35 @@
+ 		c = 'y';
+ 	} else
+ #endif
+-	{
++	if (cmd == 'S') {
++		c = 'c';	// S is cc
++	} else {
+ 		c = get_motion_char();
+ 	}
++#if ENABLE_FEATURE_VI_YANKMARK
++	// vi's rule, kept by vim: a delete by one of these motions lands in "1
++	// even when it stays inside one line
++	use_reg_one = (c && strchr("%{}/?nN", c) != NULL);
++#endif
++
++	if (c == 'i' || c == 'a') {
++		// a text object: "iw", "a(", "ip"
++		int obj = get_one_char();
++		buftype = find_object(start, stop, c == 'a', obj);
++		if (buftype == -1 && obj != 27)
++			indicate_error();
++#if ENABLE_FEATURE_VI_UNDO
++		// "u" brings the cursor back to where the object began
++		if (buftype != -1)
++			undo_cur = (buftype == EMPTY_OBJ ? dot : *start) - text;
++#endif
++		return buftype;
++	}
+ 
+ #if ENABLE_FEATURE_VI_YANKMARK
+-	if ((cmd == 'Y' || cmd == c) && strchr("cdy><", c)) {
++	if ((cmd == 'Y' || cmd == 'S' || cmd == c) && strchr("cdy><", c)) {
+ #else
+-	if (cmd == c && strchr("cd><", c)) {
++	if ((cmd == 'S' || cmd == c) && strchr("cd><", c)) {
+ #endif
+ 		// these cmds operate on whole lines
+ 		buftype = WHOLE;
+@@ -3584,31 +4200,61 @@
+ 			if (cmd_error)
+ 				buftype = -1;
+ 		}
+-	} else if (strchr("^%$0bBeEfFtThnN/?|{}\b\177", c)) {
+-		// Most operate on char positions within a line.  Of those that
+-		// don't '%' needs no special treatment, search commands are
+-		// marked as MULTI and  "{}" are handled below.
+-		buftype = strchr("nN/?", c) ? MULTI : PARTIAL;
+-		do_cmd(c);		// execute movement cmd
+-		if (p == dot)	// no movement is an error
+-			buftype = -1;
+-	} else if (strchr("wW", c)) {
+-		buftype = MULTI;
+-		do_cmd(c);		// execute movement cmd
+-		// step back one char, but not if we're at end of file,
+-		// or if we are at EOF and search was for 'w' and we're at
+-		// the start of a 'W' word.
+-		if (dot > p && (!at_eof(dot) || (c == 'w' && ispunct(*dot))))
+-			dot--;
+-		t = dot;
+-		// don't include trailing WS as part of word
+-		while (dot > p && isspace(*dot)) {
+-			if (*dot-- == '\n')
+-				t = dot;
+-		}
+-		// for non-change operations WS after NL is not part of word
+-		if (cmd != 'c' && dot != t && *dot != '\n')
+-			dot = t;
++	} else if (c && strchr("^%$0bBeEfFtThnN/?|{}\b\177wW", c)) {
++		// A move by chars, and what an operator takes of it: vim's
++		// rules (":help exclusive"). "$ e E f t %" take the char they
++		// land on, the rest stop short of it.
++		int incl = strchr("%$eEft", c) != NULL;
++
++		if (strchr("wWeE", c))
++			incl = word_op(c, cmd);
++		else
++			do_cmd(c);		// execute movement cmd
++		// a move that failed, or a search that found nothing new
++		if (cmd_error || (p == dot && strchr("nN/?", c))) {
++			if (!cmd_error)
++				indicate_error();
++			return -1;
++		}
++		// "}" that ran to the end of the text takes its last char
++		if (c == '}' && *dot != '\n' && end_line(dot) == end - 1)
++			incl = 1;
++		q = dot;
++		if (q < p) {
++			t = q;
++			q = p;
++			p = t;
++		}
++		// the end of a line is no char to take
++		if (incl && *q == '\n')
++			incl = 0;
++		buftype = PARTIAL;
++		if (!incl) {
++			if (q == p) {
++				// nowhere to go, "c0" in column 0: nothing is
++				// taken, and "c" still starts to insert
++				buftype = EMPTY_OBJ;
++			} else if (q[-1] == '\n') {
++				// it stops at the start of a later line: the line
++				// before is the last one taken, whole when the
++				// range begins in the indent too
++				for (t = begin_line(p); t < p && isblank(*t); t++)
++					continue;
++				if (t == p) {
++					buftype = WHOLE;
++					q--;
++				} else {
++					q -= 2;
++				}
++			} else {
++				q--;
++			}
++			if (q < p)
++				q = p;
++		}
++		if (buftype == PARTIAL && memchr(p, '\n', q - p + 1))
++			buftype = MULTI;
++		goto done;
+ 	} else if (strchr("GHL+-gjk'\r\n", c)) {
+ 		// these operate on whole lines
+ 		buftype = WHOLE;
+@@ -3639,21 +4285,18 @@
+ 		p = t;
+ 	}
+ 
+-	// movements which don't include end of range
+-	if (q > p) {
+-		if (strchr("^0bBFThnN/?|\b\177", c)) {
+-			q--;
+-		} else if (strchr("{}", c)) {
+-			buftype = (p == begin_line(p) && (*q == '\n' || at_eof(q))) ?
+-							WHOLE : MULTI;
+-			if (!at_eof(q)) {
+-				q--;
+-				if (q > p && p != begin_line(p))
+-					q--;
+-			}
+-		}
++ done:
++#if ENABLE_FEATURE_VI_UNDO
++	// "u" brings the cursor back to where the range began, as vim. for
++	// "dd" on one line that is the first non-blank, if the cursor was
++	// beyond it.
++	undo_cur = p - text;
++	if (p == q && buftype == WHOLE) {
++		for (t = begin_line(p); t < p && isblank(*t); t++)
++			continue;
++		undo_cur = t - text;
+ 	}
+-
++#endif
+ 	*start = p;
+ 	*stop = q;
+ 	return buftype;
+@@ -3827,6 +4470,10 @@
+ 		do {
+ 			p = next_line(q);
+ 			if (p == end_line(q)) {
++				// a count too big goes as far as there is, as
++				// vim; only the last line itself is an error
++				if (q != dot)
++					break;
+ 				indicate_error();
+ 				goto dc1;
+ 			}
+@@ -3842,7 +4489,9 @@
+ 		}
+ 		break;
+ 	case 12:			// ctrl-L  force redraw whole screen
++#if !ENABLE_FEATURE_VI_UNDO
+ 	case 18:			// ctrl-R  force redraw
++#endif
+ 		redraw(TRUE);	// this will redraw the entire display
+ 		break;
+ 	case 21:			// ctrl-U  scroll up half screen
+@@ -3868,7 +4517,12 @@
+ 		break;
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 	case '"':			// "- name a register to use for Delete/Yank
+-		c1 = (get_one_char() | 0x20) - 'a'; // | 0x20 is tolower()
++		c1 = get_one_char();
++		if ((unsigned)(c1 - '0') <= 9) { // 0-9?
++			YDreg = NUMREG + (c1 - '0');
++			break;
++		}
++		c1 = (c1 | 0x20) - 'a'; // | 0x20 is tolower()
+ 		if ((unsigned)c1 <= 25) { // a-z?
+ 			YDreg = c1;
+ 		} else {
+@@ -3917,6 +4571,7 @@
+ 		p = reg[YDreg];
+ 		if (p == NULL) {
+ 			status_line_bold("Nothing in register %c", what_reg());
++			end_cmd_q();	// the register was for this command only
+ 			break;
+ 		}
+ 		cnt = 0;
+@@ -3949,7 +4604,10 @@
+ # endif
+ 		} while (--cmdcnt > 0);
+ 		dot += cnt;
+-		dot_skip_over_ws();
++		// lines go to their first non-blank; text put inside a line
++		// keeps the cursor on it even when it ends in a blank ("yaw")
++		if (regtype[YDreg] == WHOLE)
++			dot_skip_over_ws();
+ # if ENABLE_FEATURE_VI_YANKMARK && ENABLE_FEATURE_VI_VERBOSE_STATUS
+ 		yank_status("Put", p, i);
+ # endif
+@@ -3973,6 +4631,9 @@
+ 	case 'u':	// u- undo last operation
+ 		undo_pop();
+ 		break;
++	case 18:	// ctrl-R- redo what "u" took back, as vim (ctrl-L redraws)
++		undo_redo(1, 1);
++		break;
+ #endif
+ 	case '$':			// $- goto end of line
+ 	case KEYCODE_END:		// Cursor Key End
+@@ -4010,7 +4671,8 @@
+ 		// fall through
+ 	case ';':			// ;- look at rest of line for last search char
+ 	case ',':           // ,- repeat latest search in opposite direction
+-		dot_to_char(c != ',' ? last_search_cmd : last_search_cmd ^ 0x20);
++		dot_to_char(c != ',' ? last_search_cmd : last_search_cmd ^ 0x20,
++				c == ';' || c == ',');
+ 		break;
+ #if ENABLE_FEATURE_VI_DOT_CMD
+ 	case '.':			// .- repeat the last modifying command
+@@ -4021,6 +4683,16 @@
+ 				dotcnt = cmdcnt;
+ 			last_modifying_cmd[lmc_len] = '\0';
+ 			ioq = ioq_start = xasprintf("%u%s", dotcnt, last_modifying_cmd);
++# if ENABLE_FEATURE_VI_YANKMARK
++			// with the register that command named, as vim,
++			// unless this "." names one of its own. "1 to "8
++			// step up one each time: "1pu.u. walks back
++			// through the deletes
++			if (dotreg > NUMREG && dotreg < NUMREG + 9)
++				dotreg++;
++			if (YDreg == 26)
++				YDreg = dotreg;
++# endif
+ 		}
+ 		break;
+ #endif
+@@ -4081,6 +4753,7 @@
+ 	case '{':			// {- move backward paragraph
+ 	case '}':			// }- move forward paragraph
+ 		dir = c == '}' ? FORWARD : BACK;
++		save_dot = dot;
+ 		do {
+ 			int skip = TRUE; // initially skip consecutive empty lines
+ 			while (dir == FORWARD ? dot < end - 1 : dot > text) {
+@@ -4096,7 +4769,13 @@
+ 				}
+ 				dot += dir;
+ 			}
+-			goto dc6; // end of file
++			// end of file. with more of the count to go, vim
++			// stays where it was
++			if (cmdcnt > 1) {
++				dot = save_dot;
++				indicate_error();
++			}
++			goto dc6;
+  dc2:		continue;
+ 		} while (--cmdcnt > 0);
+ 		break;
+@@ -4124,8 +4803,14 @@
+ 	case '<':			// <- Left  shift something
+ 	case '>':			// >- Right shift something
+ 		cnt = count_lines(text, dot);	// remember what line we are on
+-		if (find_range(&p, &q, c) == -1)
++		save_dot = dot;
++		i = find_range(&p, &q, c);
++		if (i == -1)
+ 			goto dc6;
++		if (i == EMPTY_OBJ)
++			p = q = dot;	// nothing inside the pair: the line that closes it
++		if (dot == save_dot || i == EMPTY_OBJ)
++			cnt = count_lines(text, p);	// a text object: go to its first line
+ 		i = count_lines(p, q);	// # of lines we are shifting
+ 		for (p = begin_line(p); i > 0; i--, p = next_line(p)) {
+ 			if (c == '<') {
+@@ -4165,17 +4850,7 @@
+ 	case 'B':			// B- back a blank-delimited Word
+ 	case 'E':			// E- end of a blank-delimited word
+ 	case 'W':			// W- forward a blank-delimited word
+-		dir = FORWARD;
+-		if (c == 'B')
+-			dir = BACK;
+-		do {
+-			if (c == 'W' || isspace(dot[dir])) {
+-				dot = skip_thing(dot, 1, dir, S_TO_WS);
+-				dot = skip_thing(dot, 2, dir, S_OVER_WS);
+-			}
+-			if (c != 'W')
+-				dot = skip_thing(dot, 1, dir, S_BEFORE_WS);
+-		} while (--cmdcnt > 0);
++		word_move(c, 0);
+ 		break;
+ 	case 'C':			// C- Change to e-o-l
+ 	case 'D':			// D- delete to e-o-l
+@@ -4238,21 +4913,28 @@
+ 		undo_queue_commit();	// commit queue when cmd_mode changes
+ 		break;
+ 	case 'J':			// J- join current and next lines together
++		// as vim: a count is how many lines become one, so "3J" joins
++		// twice. the cursor stays where the lines met.
++		if (cmdcnt > 1)
++			cmdcnt--;
+ 		do {
+-			dot_end();		// move to NL
+-			if (dot < end - 1) {	// make sure not last char in text[]
++			q = end_line(dot);
++			if (q >= end - 1)	// no line below this one
++				break;
++			dot = q;		// move to NL
++			// the NL goes, and the blanks that begin the next line
++			for (p = dot + 1; p < end - 1 && isblank(*p); p++)
++				continue;
++			// one space joins them, unless there is nothing to
++			// join, a blank already ends this line, or a ")"
++			// begins the next
++			i = (dot > text && !isspace(dot[-1]) && *p != '\n' && *p != ')');
++			dot = text_hole_delete(dot, p - 1, allow_undo);
++			if (i)
++				string_insert(dot, " ", ALLOW_UNDO_CHAIN);
+ #if ENABLE_FEATURE_VI_UNDO
+-				undo_push(dot, 1, UNDO_DEL);
+-				*dot++ = ' ';	// replace NL with space
+-				undo_push((dot - 1), 1, UNDO_INS_CHAIN);
+-#else
+-				*dot++ = ' ';
+-				modified_count++;
++			allow_undo = ALLOW_UNDO_CHAIN;
+ #endif
+-				while (isblank(*dot)) {	// delete leading WS
+-					text_hole_delete(dot, dot, ALLOW_UNDO_CHAIN);
+-				}
+-			}
+ 		} while (--cmdcnt > 0);
+ 		end_cmd_q();	// stop adding to q
+ 		break;
+@@ -4307,10 +4989,19 @@
+ 	case 'x':			// x- delete the current char
+ 	case 's':			// s- substitute the current char
+ 		dir = 0;
+-		if (c == 'X')
++		if (c == 'X') {
+ 			dir = -1;
++#if ENABLE_FEATURE_VI_UNDO
++			// "u" goes back to where the cut began
++			p = dot - (cmdcnt ?: 1);
++			q = begin_line(dot);
++			undo_cur = (p < q ? q : p) - text;
++#endif
++		}
+ 		do {
+-			if (dot[dir] != '\n') {
++			// (at the first char of the text "X" has nothing before
++			// it to look at, let alone to cut)
++			if ((dir == 0 || dot > text) && dot[dir] != '\n') {
+ 				if (c == 'X')
+ 					dot--;	// delete prev char
+ 				dot = yank_delete(dot, dot, PARTIAL, YANKDEL, allow_undo);	// delete char
+@@ -4366,23 +5057,9 @@
+ 		break;
+ 	case 'b':			// b- back a word
+ 	case 'e':			// e- end of word
+-		dir = FORWARD;
+-		if (c == 'b')
+-			dir = BACK;
+-		do {
+-			if ((dot + dir) < text || (dot + dir) > end - 1)
+-				break;
+-			dot += dir;
+-			if (isspace(*dot)) {
+-				dot = skip_thing(dot, (c == 'e') ? 2 : 1, dir, S_OVER_WS);
+-			}
+-			if (isalnum(*dot) || *dot == '_') {
+-				dot = skip_thing(dot, 1, dir, S_END_ALNUM);
+-			} else if (ispunct(*dot)) {
+-				dot = skip_thing(dot, 1, dir, S_END_PUNCT);
+-			}
+-		} while (--cmdcnt > 0);
++		word_move(c, 0);
+ 		break;
++	case 'S':			// S- change the whole line, as cc
+ 	case 'c':			// c- change something
+ 	case 'd':			// d- delete something
+ #if ENABLE_FEATURE_VI_YANKMARK
+@@ -4401,8 +5078,29 @@
+ #endif
+ 		// determine range, and whether it spans lines
+ 		buftype = find_range(&p, &q, c);
+-		if (buftype == -1)	// invalid range
++		if (c == 'S')
++			c = 'c';
++		if (buftype == EMPTY_OBJ && c == 'c')
++			goto dc_i;	// nothing inside "()": write there
++		if (buftype < 0)	// invalid range
+ 			goto dc6;
++		if (c == 'd' && buftype == MULTI) {
++			// vim: a delete across lines that leaves only blanks
++			// before it and after it takes those lines whole
++			char *t = begin_line(p);
++			char *e = q + 1;
++
++			while (t < p && isblank(*t))
++				t++;
++			while (e < end - 1 && isblank(*e))
++				e++;
++			if (t == p && e < end && *e == '\n') {
++				buftype = WHOLE;
++				q = e;
++			}
++		}
++		j = 0;
++		save_dot = p;
+ 		if (buftype == WHOLE) {
+ 			save_dot = p;	// final cursor position is start of range
+ 			p = begin_line(p);
+@@ -4411,6 +5109,17 @@
+ 				newindent = get_column(p + indent_len(p));
+ #endif
+ 			q = end_line(q);
++			// does the change take the last line and leave one above it?
++			j = (q == end - 1 && p > text);
++#if ENABLE_FEATURE_VI_UNDO
++			// vim changes lines by deleting all but the first, with the
++			// cursor on the second: that is where its "u" returns
++			if (c == 'c' && end_line(p) < q) {
++				char *t = end_line(p) + 1;
++				i = save_dot - p;	// the column it was in
++				undo_cur = (end_line(t) - t < i ? end_line(t) : t + i) - text;
++			}
++#endif
+ 		}
+ 		dot = yank_delete(p, q, buftype, yf, ALLOW_UNDO);	// delete word
+ 		if (buftype == WHOLE) {
+@@ -4418,10 +5127,16 @@
+ #if ENABLE_FEATURE_VI_SETOPTS
+ 				cmd_mode = 1;	// switch to insert mode early
+ #endif
+-				dot = char_insert(dot, '\n', ALLOW_UNDO_CHAIN);
++				// a change that took every line is kept by undo_push()
++				// without its last newline, for the one that an empty
++				// buffer is given back. this is that one, so "u" must
++				// leave it be: it took the file's last newline away.
++				dot = char_insert(dot, '\n', end == text ? NO_UNDO : ALLOW_UNDO_CHAIN);
+ 				// on the last line of file don't move to prev line,
+-				// handled in char_insert() if autoindent is enabled
+-				if (dot != (end-1) && !autoindent) {
++				// handled in char_insert() if autoindent is enabled.
++				// (dot == end-1 is no test for that: it is also true
++				// when an empty last line follows the change)
++				if (!j && !autoindent) {
+ 					dot_prev();
+ 				}
+ 			} else if (c == 'd') {
+@@ -4451,6 +5166,8 @@
+ 		do {
+ 			p = prev_line(q);
+ 			if (p == begin_line(q)) {
++				if (q != dot)	// as "j": as far as there is
++					break;
+ 				indicate_error();
+ 				goto dc1;
+ 			}
+@@ -4484,18 +5201,7 @@
+ 		end_cmd_q();	// stop adding to q
+ 		break;
+ 	case 'w':			// w- forward a word
+-		do {
+-			if (isalnum(*dot) || *dot == '_') {	// we are on ALNUM
+-				dot = skip_thing(dot, 1, FORWARD, S_END_ALNUM);
+-			} else if (ispunct(*dot)) {	// we are on PUNCT
+-				dot = skip_thing(dot, 1, FORWARD, S_END_PUNCT);
+-			}
+-			if (dot < end - 1)
+-				dot++;		// move over word
+-			if (isspace(*dot)) {
+-				dot = skip_thing(dot, 2, FORWARD, S_OVER_WS);
+-			}
+-		} while (--cmdcnt > 0);
++		word_move(c, 0);
+ 		break;
+ 	case 'z':			// z-
+ 		c1 = get_one_char();	// get the replacement char
+@@ -4513,9 +5219,12 @@
+ 	case '~':			// ~- flip the case of letters   a-z -> A-Z
+ 		do {
+ #if ENABLE_FEATURE_VI_UNDO
+-			if (isalpha(*dot)) {
++			// a char with no case to flip is still a step for "u",
++			// as vim: "~" over "(" then "u" takes back the "~"
++			if (*dot != '\n') {
+ 				undo_push(dot, 1, undo_del);
+-				*dot = islower(*dot) ? toupper(*dot) : tolower(*dot);
++				if (isalpha(*dot))
++					*dot = islower(*dot) ? toupper(*dot) : tolower(*dot);
+ 				undo_push(dot, 1, UNDO_INS_CHAIN);
+ 				undo_del = UNDO_DEL_CHAIN;
+ 			}
+@@ -4575,6 +5284,13 @@
+ 	// Try to stay off of the Newline
+ 	if (*dot == '\n' && cnt > 0 && cmd_mode == 0)
+ 		dot--;
++	// The column "j" and "k" aim for is noted here, as refresh() notes
++	// it, and not only there: keys that come faster than the screen is
++	// redrawn (a paste, a slow line) skip the redraw, and "3lj" then
++	// aimed for the column from before the "3l".
++	if (!keep_index)
++		cindex = *dot == '\n' ? get_column(dot)
++				: next_column(*dot, get_column(dot)) - 1;
+ }
+ 
+ // NB!  the CRASHME code is unmaintained, and doesn't currently build
+@@ -4889,7 +5605,20 @@
+ #if ENABLE_FEATURE_VI_CRASHME
+ 		last_input_char = c;
+ #endif
++#if ENABLE_FEATURE_VI_UNDO
++		// a key typed in command mode starts a new step for "u", made
++		// from where the cursor is now. text typed with no change
++		// before it (after "i", "A") has no such place: its own start
++		// is where "u" goes.
++		if (cmd_mode == 0) {
++			undo_group = 0;
++			undo_cur = dot - text;
++		} else if (!undo_group) {
++			undo_cur = -1;
++		}
++#endif
+ #if ENABLE_FEATURE_VI_YANKMARK
++		use_reg_one = 0;
+ 		// save a copy of the current line- for the 'U" command
+ 		if (begin_line(dot) != cur_line) {
+ 			cur_line = begin_line(dot);
+@@ -4910,6 +5639,14 @@
+ 		}
+ #endif
+ 		do_cmd(c);		// execute the user command
++#if ENABLE_FEATURE_VI_DOT_CMD
++		// Back in command mode the command is over, and so is what "."
++		// remembers of it. One that left early and went on remembering
++		// took the next "." into its own text, and repeating that never
++		// ended: it repeated itself.
++		if (cmd_mode == 0)
++			adding2q = 0;
++#endif
+ 
+ 		// poll to see if there is input already waiting. if we are
+ 		// not able to display output fast enough to keep up, skip
+@@ -4963,6 +5700,7 @@
+ 	undo_queue_state = UNDO_EMPTY;
+ 	//undo_q = 0; - already is
+ # endif
++	undo_cur = -1;
+ #endif
+ 
+ #if ENABLE_FEATURE_VI_CRASHME

@@ -84,6 +84,7 @@
 #   G67 no private key in the shipped image (root/ = the squashfs, 1:1)
 #   G68 the README's applet count is the built busybox's
 #   G69 the first-boot tutorial waits on every page and exits clean
+#   G70 the built vi answers every key in its table the way vim does
 # ────────────────────────────────────────────────────────────────────────────
 # the gates -- every claim this repo makes, checked before it ships
 # ────────────────────────────────────────────────────────────────────────────
@@ -1475,7 +1476,23 @@ G51
   ./busybox fdisk --help 2>&1 | grep -q '^[[:space:]]*-t PARTTYPE' \
     && ! ./busybox fdisk --help 2>&1 | grep -q '^[[:space:]]*-T PARTTYPE' \
     || { g46=FAIL; printf '    built fdisk --help still names -T, a flag it rejects\n' >&2; }
+  # 0003: vi can redo -- its words for "nothing left to redo" are in there
+  strings busybox 2>/dev/null | has '^Already at %sest change$' \
+    || { g46=FAIL; printf '    built vi has no redo: the vi patch is not in the binary\n' >&2; }
   g "G46 carried patches applied and in effect" "$g46"
+
+  # G70 -- G46 says the vi patch is IN the binary; this says it is RIGHT. it
+  # is the largest change carried here and it sits in the one program that
+  # can lose a file, so it is held to an outside answer: each row of its
+  # table is a text, the keys typed into it, and what real vim left behind.
+  # vitable.py types every row into the built vi at a terminal, a key at a
+  # time as fingers do, and wants the same bytes back. a hunk that
+  # half-applied, or upstream moving the code under the patch at the next
+  # bump, is a row here. (run on vim, the same script checks the table.)
+  local g70=FAIL
+  python3 patches/busybox/vitable.py "$PWD/busybox" patches/busybox/0003-vi-does-vim-keys.table \
+    >/dev/null && g70=ok
+  g "G70 vi answers each key as vim does" "$g70"
 
   # G47 -- the arsenal is not the signed image, but README calls it "built and
   # pinned", and a pin is only a pin if it is checked BEFORE the build. the

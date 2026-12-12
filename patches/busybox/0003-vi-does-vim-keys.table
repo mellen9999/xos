@@ -1,0 +1,522 @@
+# what vi must do with its keys: real vim's answer, row by row.
+#
+# 0003-vi-does-vim-keys.patch makes the stick's vi answer as vim does, and
+# gate G70 holds it to this table at every build. a row is three fields with
+# one tab between them:
+#
+#   keys    typed at a terminal, one at a time, into a vi that opened the text
+#   text    the file before
+#   result  the file after, with an @ typed where the cursor came to rest
+#
+# \n is a newline, \t a tab, \e escape, \r enter, \\ a backslash and \xHH any
+# other byte. most rows first go to a line and a column (2G05l), so each
+# stands alone.
+#
+# every result here is what vim 9.1 left behind when the same keys were typed
+# into it; none was written by hand. vitable.py, beside this file, types the
+# table into a vim to show it (the command is in its first lines). the rows
+# are a sample of the cases the patch was checked with -- each key the stick
+# teaches, from several places, leaning to the ones the vi this replaces got
+# wrong.
+2G08ldiw	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\nfoo.bar(@) -- qux_1 9x\nbottom line\n
+2G012ldiw	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\nfoo.bar(baz)@-- qux_1 9x\nbottom line\n
+2G011ldaw	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta@.delta, (eps zeta)  end\nbottom line\n
+2G0daw	top line\nfoo\nbottom line\n	top line\n@\nbottom line\n
+2G024ldiW	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta  gamma.delta,@(eps zeta)  end\nbottom line\n
+2G010ldiW	top line\n  indented word here  \nbottom line\n	top line\n  indented@word here  \nbottom line\n
+2G09ldaW	top line\n  indented word here  \nbottom line\n	top line\n  @word here  \nbottom line\n
+2G020ldaW	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\nfoo.bar(baz) -- @9x\nbottom line\n
+2G021lciwQ	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta  gamma.@Q, (eps zeta)  end\nbottom line\n
+2G04lciwQ	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\nfoo.@Q(baz) -- qux_1 9x\nbottom line\n
+2G023lcawQ	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta  gamma.delta@Q(eps zeta)  end\nbottom line\n
+2G039lcawQ	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta  gamma.delta, (eps zeta)@Q\nbottom line\n
+2G09lciWQ	top line\n  indented word here  \nbottom line\n	top line\n  @Q word here  \nbottom line\n
+2G021lciWQ	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\nfoo.bar(baz) -- qux_1@Q9x\nbottom line\n
+2G04lyiwP	top line\n  indented word here  \nbottom line\n	top line\n  indente@dindented word here  \nbottom line\n
+2G0yiwP	top line\nfoo  \nbottom line\n	top line\nfo@ofoo  \nbottom line\n
+2G011lyawP	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta  gamm@a  gamma.delta, (eps zeta)  end\nbottom line\n
+2G011lyawP	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\nfoo.bar(baz)@ ) -- qux_1 9x\nbottom line\n
+2G09lyaWP	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta @ beta  gamma.delta, (eps zeta)  end\nbottom line\n
+2G02lyaWP	top line\n  indented word here  \nbottom line\n	top line\n  indented@ indented word here  \nbottom line\n
+2G024ld2iw	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta  gamma.delta,@eps zeta)  end\nbottom line\n
+2G0d2iw	top line\na b c\nbottom line\n	top line\n@b c\nbottom line\n
+2G030ld2aw	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta  gamma.delta, (eps @end\nbottom line\n
+2G014ld2aw	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\nfoo.bar(baz) @9x\nbottom line\n
+2G0d3iw	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\n@(baz) -- qux_1 9x\nbottom line\n
+2G012ld3iw	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\nfoo.bar(baz)@qux_1 9x\nbottom line\n
+2G023ld3aw	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta  gamma.delta@zeta)  end\nbottom line\n
+2G05ld3aw	top line\n  indented word here  \nbottom line\n	top line\n @ \nbottom line\n
+2G08l2daw	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\nfoo.bar(@-- qux_1 9x\nbottom line\n
+2G020l2daw	top line\nfoo.bar(baz) -- qux_1 9x\nbottom line\n	top line\nfoo.bar(baz) -@-\nbottom line\n
+2G014lc2iwQ	top line\n  indented word here  \nbottom line\n	top line\n  indented @Qhere  \nbottom line\n
+2G018lc2iwQ	top line\n  indented word here  \nbottom line\n	top line\n  indented word @Q\nbottom line\n
+2G07ld2aW	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha @(eps zeta)  end\nbottom line\n
+2G027ld2aW	top line\nalpha beta  gamma.delta, (eps zeta)  end\nbottom line\n	top line\nalpha beta  gamma.delta, @end\nbottom line\n
+2G029ldi(	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top (line\ncall(@) tail\nbottom) line\n
+2G01lda(	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top @ line\n
+2G020lci(X	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top (line\ncall(alpha, (@X), delta) tail\nbottom) line\n
+2G017lca(X	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top (line\ncall(alpha, @X, delta) tail\nbottom) line\n
+2G014lyi(P	top (line\nf() g[] h{} <> end\nbottom) line\n	top (@line\nf() g[] h{} <> end\nbottomline\nf() g[] h{} <> end\nbottom) line\n
+2G019lya(P	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top (line\ncall(alpha, (beta gamma@)(beta gamma), delta) tail\nbottom) line\n
+2G034ldib	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top (@) line\n
+2G032ldab	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top @ line\n
+2G028ldi)	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top (line\ncall(@) tail\nbottom) line\n
+2G034lda)	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top @ line\n
+2G021l2di(	top (line\n( spaced ( inner ) out )\nbottom) line\n	top (@) line\n
+2G09ld2a(	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top @ line\n
+2G028ld2i(	top (line\ncall(alpha, (beta gamma), delta) tail\nbottom) line\n	top (@) line\n
+2G0di[	top (line\nf() g[] h{} <> end\nbottom) line\n	top (line\nf() g[@] h{} <> end\nbottom) line\n
+2G04lda[	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr@ = {key: <val>} ;\nbottom) line\n
+2G012ldi]	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[@]] = {key: <val>} ;\nbottom) line\n
+2G021ldi{	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]] = {@} ;\nbottom) line\n
+2G015lda{	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]] = @ ;\nbottom) line\n
+2G021ldi}	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]] = {@} ;\nbottom) line\n
+2G016ldiB	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]] = {@} ;\nbottom) line\n
+2G01ldaB	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]] = @ ;\nbottom) line\n
+2G015ldi<	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]] = {key: <@>} ;\nbottom) line\n
+2G022lda<	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]] = {key: @} ;\nbottom) line\n
+2G012ldi>	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]] = {key: <@>} ;\nbottom) line\n
+2G02lci]X	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[@X] = {key: <val>} ;\nbottom) line\n
+2G0ci}X	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]] = {@X} ;\nbottom) line\n
+2G020lci>X	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]] = {key: <@X>} ;\nbottom) line\n
+2G05lya[P	top (line\narr[1 + idx[2]] = {key: <val>} ;\nbottom) line\n	top (line\narr[1 + idx[2]@][1 + idx[2]] = {key: <val>} ;\nbottom) line\n
+2G04lci[X	top (line\nf() g[] h{} <> end\nbottom) line\n	top (line\nf() g[@X] h{} <> end\nbottom) line\n
+2G07lci{X	top (line\nf() g[] h{} <> end\nbottom) line\n	top (line\nf() g[] h{@X} <> end\nbottom) line\n
+2G012lci<X	top (line\nf() g[] h{} <> end\nbottom) line\n	top (line\nf() g[] h{} <@X> end\nbottom) line\n
+7G0di{	a {\n\tb {\n\t\tc;\n\t}\n\td;\n}\nz\n	a {\n\tb {\n\t\tc;\n\t}\n\td;\n}\n@z\n
+3G08lda{	if (x) {\n    foo(1);\n    bar[2] = {3};\n}\nafter\n	if (x)@ \nafter\n
+3G02lci{X	x = [\n  1,\n  2 ]\nz\n	x = [\n  1,\n @2 ]\nz\n
+1G03lca{X	fn(a, {\n  k: 1,\n})\nz\n	fn(a, @X)\nz\n
+6G0yi{P	a {\n\tb {\n\t\tc;\n\t}\n\td;\n}\nz\n	a {\n\t@b {\n\t\tc;\n\t}\n\td;\n\tb {\n\t\tc;\n\t}\n\td;\n}\nz\n
+4G0ya{P	if (x) {\n    foo(1);\n    bar[2] = {3};\n}\nafter\n	if (x) @{\n    foo(1);\n    bar[2] = {3};\n}{\n    foo(1);\n    bar[2] = {3};\n}\nafter\n
+1G07ldi(	if (x) {\n    foo(1);\n    bar[2] = {3};\n}\nafter\n	if (x) {\n    foo(@);\n    bar[2] = {3};\n}\nafter\n
+2G03lda(	f(\n  a, b)\nz\n	@f\nz\n
+2G05lci(X	if (x) {\n    foo(1);\n    bar[2] = {3};\n}\nafter\n	if (x) {\n    foo(@X);\n    bar[2] = {3};\n}\nafter\n
+1G02ldi[	x = [\n  1,\n  2 ]\nz\n	x = [\n@]\nz\n
+2G05lda[	if (x) {\n    foo(1);\n    bar[2] = {3};\n}\nafter\n	if (x) {\n    foo(1);\n    bar@ = {3};\n}\nafter\n
+1G0di<	<a\n b>\nz\n	<@>\nz\n
+1G01lda<	<a\n b>\nz\n	@z\n
+1G02l>i{	f(a,\n  b)\nz\n	f(@a,\n  b)\nz\n
+1G0<i{	a {\n\tb {\n\t\tc;\n\t}\n\td;\n}\nz\n	a {\n@b {\n\tc;\n}\nd;\n}\nz\n
+3G016l>a{	if (x) {\n    foo(1);\n    bar[2] = {3};\n}\nafter\n	\t@if (x) {\n\t    foo(1);\n\t    bar[2] = {3};\n\t}\nafter\n
+1G02l2di{	{ a;\n  b;\n  }\nz\n	{ @a;\n  b;\n  }\nz\n
+2G03lyi(P	f(\n  a, b)\nz\n	f(\n  a, @b  a, b)\nz\n
+2G03ldi"	top "line\nesc "a \\" b" end\nbottom" line\n	top "line\nesc "@" end\nbottom" line\n
+2G013ldi"	top "line\nesc "a \\" b" end\nbottom" line\n	top "line\nesc "a \\" b" @end\nbottom" line\n
+2G014lda"	top "line\nsay "hello there" and "bye" now\nbottom" line\n	top "line\nsay @and "bye" now\nbottom" line\n
+2G027lda"	top "line\nsay "hello there" and "bye" now\nbottom" line\n	top "line\nsay "hello there" and "bye"@ now\nbottom" line\n
+2G0ci"X	top "line\none " quote\nbottom" line\n	top "line\n@one " quote\nbottom" line\n
+2G06lci"X	top "line\n"lead" mid "trail"\nbottom" line\n	top "line\n"lead"@X"trail"\nbottom" line\n
+2G04lca"X	top "line\nsay "hello there" and "bye" now\nbottom" line\n	top "line\nsay @Xand "bye" now\nbottom" line\n
+2G021lca"X	top "line\nsay "hello there" and "bye" now\nbottom" line\n	top "line\nsay "hello there@Xbye" now\nbottom" line\n
+2G02lyi"P	top "line\nsay "hello there" and "bye" now\nbottom" line\n	top "line\nsay "hello ther@ehello there" and "bye" now\nbottom" line\n
+2G03lyi"P	top "line\nx "" y\nbottom" line\n	top "line\nx "@" y\nbottom" line\n
+2G024lya"P	top "line\nsay "hello there" and "bye" now\nbottom" line\n	top "line\nsay "hello there" and "bye"@ "bye" now\nbottom" line\n
+2G028lya"P	top "line\nsay "hello there" and "bye" now\nbottom" line\n	top "line\nsay "hello there" and "bye" @now\nbottom" line\n
+2G017l2di"	top "line\nsay "hello there" and "bye" now\nbottom" line\n	top "line\nsay "hello there@bye" now\nbottom" line\n
+2G028l2di"	top "line\nsay "hello there" and "bye" now\nbottom" line\n	top "line\nsay "hello there" and "bye" @now\nbottom" line\n
+2G09ldi'	top "line\nsay "hello there" and "bye" now\nbottom" line\n	top "line\nsay "hell@o there" and "bye" now\nbottom" line\n
+2G011ldi'	top "line\na 'b c' d  'e'\nbottom" line\n	top "line\na 'b c' d  '@'\nbottom" line\n
+2G0da'	top "line\na 'b c' d  'e'\nbottom" line\n	top "line\na @d  'e'\nbottom" line\n
+2G09lda'	top "line\na 'b c' d  'e'\nbottom" line\n	top "line\na 'b c@e'\nbottom" line\n
+2G09lci'X	top "line\na 'b c' d  'e'\nbottom" line\n	top "line\na 'b c'@X'e'\nbottom" line\n
+2G010lci'X	top "line\na 'b c' d  'e'\nbottom" line\n	top "line\na 'b c'@X'e'\nbottom" line\n
+2G06lya'P	top "line\na 'b c' d  'e'\nbottom" line\n	top "line\na 'b c'@ 'b c' d  'e'\nbottom" line\n
+2G07lya'P	top "line\na 'b c' d  'e'\nbottom" line\n	top "line\na 'b c' d  @'' d  'e'\nbottom" line\n
+2G0di`	top "line\nrun `cmd arg` now\nbottom" line\n	top "line\nrun `@` now\nbottom" line\n
+2G013ldi`	top "line\nrun `cmd arg` now\nbottom" line\n	top "line\nrun `cmd arg`@ now\nbottom" line\n
+2G08lda`	top "line\nrun `cmd arg` now\nbottom" line\n	top "line\nrun @now\nbottom" line\n
+2G015lda`	top "line\nrun `cmd arg` now\nbottom" line\n	top "line\nrun `cmd arg` n@ow\nbottom" line\n
+2G09lci`X	top "line\nrun `cmd arg` now\nbottom" line\n	top "line\nrun `@X` now\nbottom" line\n
+2G014lci`X	top "line\nrun `cmd arg` now\nbottom" line\n	top "line\nrun `cmd arg`@now\nbottom" line\n
+5G01ldip	a1\na2\n\nb1\nb2\n\n\nc1\n	a1\na2\n\n@\n\nc1\n
+5G01ldap	a1\na2\n\nb1\nb2\n\n\nc1\n	a1\na2\n\n@c1\n
+7G0cipX	a1\na2\n\nb1\nb2\n\n\nc1\n	a1\na2\n\nb1\nb2\n@X\nc1\n
+2G01lcapX	a1\na2\n	@X\n
+1G0yipP	only\n	@only\nonly\n
+2G03lyapP	  a1\n  a2\n\n  b1\n	  @a1\n  a2\n\n  a1\n  a2\n\n  b1\n
+8G01lyipGp	a1\na2\n\nb1\nb2\n\n\nc1\n	a1\na2\n\nb1\nb2\n\n\nc1\n@c1\n
+2G01ld2ip	a1\n  \nb1\n\t\n\nc1\nc2\n	a1\n@\t\n\nc1\nc2\n
+4G01ld2ap	a1\na2\n\nb1\nb2\n\n\nc1\n	a1\n@a2\n
+1G0d3ip	a1\na2\n\nb1\nb2\n\n\nc1\n	@\n\nc1\n
+1G0d3ap	a1\n  \nb1\n\t\n\nc1\nc2\n	@\n
+2G01l>ip	a1\n  \nb1\n\t\n\nc1\nc2\n	a1\n\t @ \nb1\n\t\n\nc1\nc2\n
+8G0<ap	a1\na2\n\nb1\nb2\n\n\nc1\n	a1\na2\n\nb1\nb2\n@\n\nc1\n
+4G01l2dap	a1\na2\n\nb1\nb2\n\n\nc1\n	a1\n@a2\n
+dwdwuu\x12	alpha beta gamma\nsecond line\nthird\n	@beta gamma\nsecond line\nthird\n
+dwdwuu\x12\x12	alpha beta gamma\nsecond line\nthird\n	@gamma\nsecond line\nthird\n
+cwNEW\eu	alpha beta gamma\nsecond line\nthird\n	@alpha beta gamma\nsecond line\nthird\n
+cwNEW\eu\x12u	alpha beta gamma\nsecond line\nthird\n	@alpha beta gamma\nsecond line\nthird\n
+ddpu\x12	alpha beta gamma\nsecond line\nthird\n	@second line\nalpha beta gamma\nthird\n
+Ju\x12	alpha beta gamma\nsecond line\nthird\n	@alpha beta gamma second line\nthird\n
+3Ju\x12	alpha beta gamma\nsecond line\nthird\n	@alpha beta gamma second line third\n
+ccNEW\eu	alpha beta gamma\nsecond line\nthird\n	@alpha beta gamma\nsecond line\nthird\n
+ccNEW\eu\x12	alpha beta gamma\nsecond line\nthird\n	@NEW\nsecond line\nthird\n
+ANEW\ejAZ\euu\x12	alpha beta gamma\nsecond line\nthird\n	alpha beta gamma@NEW\nsecond line\nthird\n
+rXu\x12	alpha beta gamma\nsecond line\nthird\n	@Xlpha beta gamma\nsecond line\nthird\n
+3rXu\x12	alpha beta gamma\nsecond line\nthird\n	@XXXha beta gamma\nsecond line\nthird\n
+3~u\x12	alpha beta gamma\nsecond line\nthird\n	@ALPha beta gamma\nsecond line\nthird\n
+sX\eu	alpha beta gamma\nsecond line\nthird\n	@alpha beta gamma\nsecond line\nthird\n
+sX\eu\x12	alpha beta gamma\nsecond line\nthird\n	@Xlpha beta gamma\nsecond line\nthird\n
+SNEW\eu\x12	alpha beta gamma\nsecond line\nthird\n	@NEW\nsecond line\nthird\n
+yyPu\x12	alpha beta gamma\nsecond line\nthird\n	@alpha beta gamma\nalpha beta gamma\nsecond line\nthird\n
+xxxuuu\x12\x12\x12	alpha beta gamma\nsecond line\nthird\n	@ha beta gamma\nsecond line\nthird\n
+xxxuuu\x12\x12	alpha beta gamma\nsecond line\nthird\n	@pha beta gamma\nsecond line\nthird\n
+iabc\x08\x08x\eu	alpha beta gamma\nsecond line\nthird\n	@alpha beta gamma\nsecond line\nthird\n
+>>u\x12	alpha beta gamma\nsecond line\nthird\n	@\talpha beta gamma\nsecond line\nthird\n
+dwwdwwdwuuu\x12\x12\x12uu\x12	alpha beta gamma\nsecond line\nthird\n	beta@ \nsecond line\nthird\n
+wciwNEW\eu\x12	alpha beta gamma\nsecond line\nthird\n	alpha @NEW gamma\nsecond line\nthird\n
+jdipu\x12	alpha beta gamma\nsecond line\nthird\n	@\n
+A (x)\ehci(Y\eu\x12	alpha beta gamma\nsecond line\nthird\n	alpha beta gamma (@Y)\nsecond line\nthird\n
+cwNEW\ewcwTWO\euu\x12	alpha beta gamma\nsecond line\nthird\n	@NEW beta gamma\nsecond line\nthird\n
+IX\ejIY\ejIZ\euuu\x12\x12\x12	alpha beta gamma\nsecond line\nthird\n	Xalpha beta gamma\nYsecond line\n@Zthird\n
+IX\ejIY\ejIZ\euuu\x12\x12	alpha beta gamma\nsecond line\nthird\n	Xalpha beta gamma\n@Ysecond line\nthird\n
+ix\e..uu\x12	alpha beta gamma\nsecond line\nthird\n	@xxalpha beta gamma\nsecond line\nthird\n
+A!\ej.j.uu\x12	alpha beta gamma\nsecond line\nthird\n	alpha beta gamma!\nsecond line@!\nthird\n
+dddd"1p"2p	one\ntwo words here\nthree\nfour\nfive\nsix\n	three\ntwo words here\n@one\nfour\nfive\nsix\n
+yyjdw"0p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\nwords here\n@one\nthree\nfour\nfive\nsix\n
+"ayyjdd"0p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\n@three\nfour\nfive\nsix\n
+yyj"add"1p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\nthree\n@two words here\nfour\nfive\nsix\n
+jyiwjdiw"0P	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\ntwo words here\ntw@o\nfour\nfive\nsix\n
+jdw"1p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\n@words here\nthree\nfour\nfive\nsix\n
+yyjyyjdd"0p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\ntwo words here\nfour\n@two words here\nfive\nsix\n
+ddjdw"1p	one\ntwo words here\nthree\nfour\nfive\nsix\n	two words here\n\n@one\nfour\nfive\nsix\n
+yyjdd"0pj"1p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\nthree\none\nfour\n@two words here\nfive\nsix\n
+jyiwwciwX\e"0p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\ntwo Xtw@o here\nthree\nfour\nfive\nsix\n
+yyjdd"0p"0p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\nthree\none\n@one\nfour\nfive\nsix\n
+jD"1p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\n@\nthree\nfour\nfive\nsix\n
+jxxx"1p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\n@ words here\nthree\nfour\nfive\nsix\n
+yyjdd"1pu"0p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\nthree\n@one\nfour\nfive\nsix\n
+jyyjp"0P	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\ntwo words here\nthree\n@two words here\ntwo words here\nfour\nfive\nsix\n
+jdaw"1p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\n@words here\nthree\nfour\nfive\nsix\n
+jdip"1p	one\ntwo words here\nthree\nfour\nfive\nsix\n	\n@one\ntwo words here\nthree\nfour\nfive\nsix\n
+jyip"0P	one\ntwo words here\nthree\nfour\nfive\nsix\n	@one\ntwo words here\nthree\nfour\nfive\nsix\none\ntwo words here\nthree\nfour\nfive\nsix\n
+jcwX\e"1p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\n@X words here\nthree\nfour\nfive\nsix\n
+jSX\e"1p	one\ntwo words here\nthree\nfour\nfive\nsix\n	one\nX\n@two words here\nthree\nfour\nfive\nsix\n
+SNEW\e	alpha (beta) gamma\n  second 'line' here\nthird one\n	NE@W\n  second 'line' here\nthird one\n
+2SNEW\e	alpha (beta) gamma\n  second 'line' here\nthird one\n	NE@W\nthird one\n
+SX\ej.	alpha (beta) gamma\n  second 'line' here\nthird one\n	X\n@X\nthird one\n
+SX\ej.j.	alpha (beta) gamma\n  second 'line' here\nthird one\n	X\nX\n@X\n
+jSX\ek.	alpha (beta) gamma\n  second 'line' here\nthird one\n	@X\nX\nthird one\n
+S\e	alpha (beta) gamma\n  second 'line' here\nthird one\n	@\n  second 'line' here\nthird one\n
+daw.	alpha (beta) gamma\n  second 'line' here\nthird one\n	@beta) gamma\n  second 'line' here\nthird one\n
+daw..	alpha (beta) gamma\n  second 'line' here\nthird one\n	@) gamma\n  second 'line' here\nthird one\n
+wdi(j.	alpha (beta) gamma\n  second 'line' here\nthird one\n	alpha () gamma\n  secon@d 'line' here\nthird one\n
+jwwdi'k.	alpha (beta) gamma\n  second 'line' here\nthird one\n	alpha (bet@a) gamma\n  second '' here\nthird one\n
+diwj.	alpha (beta) gamma\n  second 'line' here\nthird one\n	 (beta) gamma\n@second 'line' here\nthird one\n
+wci(Y\ej0.	alpha (beta) gamma\n  second 'line' here\nthird one\n	alpha (Y) gamma\n@  second 'line' here\nthird one\n
+dapp	alpha (beta) gamma\n  second 'line' here\nthird one\n	\n@alpha (beta) gamma\n  second 'line' here\nthird one\n
+cc\e	alpha (beta) gamma\n  second 'line' here\nthird one\n	@\n  second 'line' here\nthird one\n
+dip	alpha (beta) gamma\n  second 'line' here\nthird one\n	@\n
+jyapGp	alpha (beta) gamma\n  second 'line' here\nthird one\n	alpha (beta) gamma\n  second 'line' here\nthird one\n@alpha (beta) gamma\n  second 'line' here\nthird one\n
+dw	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	@beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+ccX\e	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	@X\n  second (line) here\nthird, one. two\n\nlast line\n
+J	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha beta gamma@ second (line) here\nthird, one. two\n\nlast line\n
+yyp	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha beta gamma\n@alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+ywP	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha@ alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+dwP	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha@ beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+OX\e	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	@X\nalpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+ddj.	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	  second (line) here\n@\nlast line\n
+wdw	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha @gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+wwdb	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha @gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+wde	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha @ gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+jwwd^	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha beta gamma\n  @(line) here\nthird, one. two\n\nlast line\n
+jd{	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	  @second (line) here\nthird, one. two\n\nlast line\n
+dwwP	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	beta alpha@ gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+j<<	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha beta gamma\n@second (line) here\nthird, one. two\n\nlast line\n
+j>>.	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha beta gamma\n\t\t  @second (line) here\nthird, one. two\n\nlast line\n
+0	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	@alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+w	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha @beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+B	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	@alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+j$Tl	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha beta gamma\n  second (l@ine) here\nthird, one. two\n\nlast line\n
+ddddu	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	  @second (line) here\nthird, one. two\n\nlast line\n
+ddP	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	@alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+ywwP	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha alpha@ beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n
+jcc\e	alpha beta gamma\n  second (line) here\nthird, one. two\n\nlast line\n	alpha beta gamma\n@\nthird, one. two\n\nlast line\n
+f(d%jdd"2p	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	call tail\n(alpha, (beta gamma), delta@)\nlast\n
+f(d%x"1P	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	call(alpha, (beta gamma), delta@)tail\nsecond line here\n\nlast\n
+jddggf(>%x"1P	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	@second line here\n\tall(alpha, (beta gamma), delta) tail\n\nlast\n
+jddggdw"1P	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	@second line here\n(alpha, (beta gamma), delta) tail\n\nlast\n
+jddggf(di("1P	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	@second line here\ncall() tail\n\nlast\n
+jddggf(da("1P	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	@second line here\ncall tail\n\nlast\n
+f(y%"1P	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	call@(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n
+xxxUu\x12	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	@call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n
+Rxyz\eu	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	@call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n
+Rxyz\eu\x12	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	@xyzl(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n
+Rxyz\euu	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	@call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n
+Rab\x08c\e	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	a@cll(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n
+f("ada(G"aP	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	call tail\nsecond line here\n\n(alpha, (beta gamma), delta@)last\n
+wciwX\eu.	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	call@Xalpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n
+jSX\eu\x12j.	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	call(alpha, (beta gamma), delta) tail\nX\n@X\nlast\n
+jddggSQ\e"1p"2p	call(alpha, (beta gamma), delta) tail\nsecond line here\n\nlast\n	Q\ncall(alpha, (beta gamma), delta) tail\n@second line here\n\nlast\n
+wwSX\eu\x12u	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	@alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n
+wwDu\x12	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta@ \n  second (line here) x\nthird line\n\nlast one\n
+wwdTau	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta@ gamma delta\n  second (line here) x\nthird line\n\nlast one\n
+wwdawu\x12	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta @delta\n  second (line here) x\nthird line\n\nlast one\n
+wwd%u\x12u	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta @gamma delta\n  second (line here) x\nthird line\n\nlast one\n
+wwPu\x12	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta @gamma delta\n  second (line here) x\nthird line\n\nlast one\n
+wwPu\x12u	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta @gamma delta\n  second (line here) x\nthird line\n\nlast one\n
+jwwDu\x12u	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second @(line here) x\nthird line\n\nlast one\n
+jwwdTau	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second @(line here) x\nthird line\n\nlast one\n
+jwwcipX\eu	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n@  second (line here) x\nthird line\n\nlast one\n
+jf(yypu	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second @(line here) x\nthird line\n\nlast one\n
+jf(2dbu	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma @delta\n  second (line here) x\nthird line\n\nlast one\n
+jf(dku\x12	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	third lin@e\n\nlast one\n
+jf(dawu	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second@ (line here) x\nthird line\n\nlast one\n
+jf(dapu\x12u	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	@alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n
+jf(Pu\x12u	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second @(line here) x\nthird line\n\nlast one\n
+jf(cwX\eu	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second @(line here) x\nthird line\n\nlast one\n
+jf)d^u\x12	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  @) x\nthird line\n\nlast one\n
+jf)dipu\x12	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	@\nlast one\n
+jf)cwX\eu\x12	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second (line here@X x\nthird line\n\nlast one\n
+$3Xu\x12	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma d@a\n  second (line here) x\nthird line\n\nlast one\n
+$3Xu\x12u	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma d@elta\n  second (line here) x\nthird line\n\nlast one\n
+j$iX\eu	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second (line here) @x\nthird line\n\nlast one\n
+j$dGu\x12u	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second (line here) @x\nthird line\n\nlast one\n
+j$ci(X\eu	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second (line here)@ x\nthird line\n\nlast one\n
+j$d$u\x12	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second (line here)@ \nthird line\n\nlast one\n
+jjwd%u\x12	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second (line here) x\nthird @line\n\nlast one\n
+jjw>ju\x12u	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second (line here) x\nthird @line\n\nlast one\n
+G$d$u\x12u	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast on@e\n
+G$dhu	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast one\n	alpha beta gamma delta\n  second (line here) x\nthird line\n\nlast o@ne\n
+5G014lw	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \n@last line.\n
+5G0b	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 @9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G022le	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafte@r-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G09lW	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \n@last line.\n
+3G0B	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; @here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G0E	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blan@k x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G010l2w	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \n@last line.\n
+5G011l3w	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast @line.\n
+6G02l2b	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {@word}\n   \nlast line.\n
+7G03b	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed @{word}\n   \nlast line.\n
+2G018l2e	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafte@r-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G013l3e	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast lin@e.\n
+5G02l2W	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \n@last line.\n
+4G05l2B	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G018l2E	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blan@k x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+7G07l0	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \n@last line.\n
+6G02l^	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n  @ \nlast line.\n
+5G03l$	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word@}\n   \nlast line.\n
+5G03l{	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G09l}	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G01l2}	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t@\ttabbed {word}\n   \nlast line.\n
+2G019l2{	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; h@ere \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G06l%	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-@blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G021lgg	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	@alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G03lG	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \n@last line.\n
+2G020l2G	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  @indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G03lh	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  @indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G013ll	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gam@ma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G013lj	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G016lk	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma@  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G013l3l	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word@}\n   \nlast line.\n
+4G017l3h	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_@1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+6G02j	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \n@last line.\n
+2G01l2k	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	a@lpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+3G0fe	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+3G0te	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G03lFe	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\naft@er-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G013lTe	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbe@d {word}\n   \nlast line.\n
+3G0fe;	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+3G0fe;;	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+3G0fe;,	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G09lFa;	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	@alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+3G0Fa,	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+7G04l2fe	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast@ line.\n
+1G09lta;	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gam@ma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G018lTa;	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.ga@mma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G013lf(	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  @(delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G05lt)	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttab@bed {word}\n   \nlast line.\n
+7G01ldw	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nl@line.\n
+5G02ldb	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 @tabbed {word}\n   \nlast line.\n
+5G014lde	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word@ line.\n
+1G013ldW	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.ga@(delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G0dB	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1@ \n\t\ttabbed {word}\n   \nlast line.\n
+3G0dE	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@ x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+7G06ld2w	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast @l\n
+4G0d3b	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, lin@e\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+7G09ld2e	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast lin@e\n
+4G09ld0	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\n@nk x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G012ld^	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	@amma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G024ld$	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delt@a\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G0d{	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	  @indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+6G02ld}	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\t@tabbed {word}\n
+1G019ld%	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  @elta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G020ldgg	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	  @indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G018ldG	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	@alpha beta.gamma  (delta)\n
+2G07ldj	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n@after-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G013ldk	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.ga@mma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+6G02ld2j	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\t@tabbed {word}\n
+1G017ldl	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma @(delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G04ldh	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alp@a beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G010ld3l	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blan@_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G022ldfe	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here@ \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G07ldte	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  inden@ed, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+7G01ldFe	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nl@ast line.\n
+5G05ldTe	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttab@bed {word}\n   \nlast line.\n
+5G09ld2fe	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed @{word}\n   \nlast line.\n
+5G09lcwX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed @Xword}\n   \nlast line.\n
+4G012lywP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1@ x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G09lcbX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha @Xa.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G09lybP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed@ tabbed {word}\n   \nlast line.\n
+4G09lceX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-bla@X x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+6G0yeP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n@   \nlast   \nlast line.\n
+4G03lcWX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\naft@X x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G09lyWP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank@ nk x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G06lcBX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\n@Xblank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G012lyBP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented,@ indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+3G0cEX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@X x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+7G09lyEP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line@..\n
+5G03lc2wX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\tt@Xword}\n   \nlast line.\n
+4G09ly2wP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1@ nk x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G06lc3bX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@Xblank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+6G0y3bP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word@}{word}\n   \nlast line.\n
+2G015lc2eX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, lin@X \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+3G0y2eP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G0c0X	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\n@Xafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G06ly0P	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha@ alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G018lc^X	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	@X(delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G06ly^P	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha@ alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G09lc$X	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha bet@X\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+7G09ly$P	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line@..\n
+1G06lc{X	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	@Xbeta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G018ly{P	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma @ alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G021lc}X	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; her@X\n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G018ly}P	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here@ here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G09lc%X	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-bl@nk x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+5G06ly%P	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word@}ed {word}\n   \nlast line.\n
+2G03lcggX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	@X\n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+6G0yggP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	@alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nalpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G09lcGX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n@X\n
+7G06lyGP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \n@last line.\nlast line.\n
+2G03lcjX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n@X\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+3G0yjP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G021lckX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	@X\n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G06lykP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	@alpha beta.gamma  (delta)\n  indented, line; here \nalpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G012lc2jX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\n@X\nlast line.\n
+6G0y2jP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n  @ \nlast line.\n   \nlast line.\n
+2G0clX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n@X indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G0ylP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n@   indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G06lchX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter@Xblank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G012lyhP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank@  x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+7G0c3lX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \n@Xt line.\n
+5G06ly3lP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed@ ed {word}\n   \nlast line.\n
+1G024lcfeX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delt@)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+4G015lyfeP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1@ 9z\n\t\ttabbed {word}\n   \nlast line.\n
+3G0cteX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n@\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G018lyteP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; @hhere \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G024lcFeX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (d@X)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G012lyFeP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented,@ ed, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G015lcTeX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indente@Xe; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+2G018lyTeP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line;@ ; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+1G024lc2feX	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delt@)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n
+6G0y2feP	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n   \nlast line.\n	alpha beta.gamma  (delta)\n  indented, line; here \n\nafter-blank x_1 9z\n\t\ttabbed {word}\n@   \nlast line.\n
+gg0"ayyj"ap.	a1 b1 c1\na2 b2\na3\n	a1 b1 c1\na2 b2\na1 b1 c1\n@a1 b1 c1\na3\n
+gg0"add"aP.	a1 b1 c1\na2 b2\na3\n	@a1 b1 c1\na1 b1 c1\na2 b2\na3\n
+gg0"ayiww"aP.	a1 b1 c1\na2 b2\na3\n	a1 aa@11b1 c1\na2 b2\na3\n
+gg0"bp.	a1 b1 c1\na2 b2\na3\n	@a1 b1 c1\na2 b2\na3\n
+gg0yy"bpj.	a1 b1 c1\na2 b2\na3\n	a1 b1 c1\n@a2 b2\na3\n
+gg0dw"bp.	a1 b1 c1\na2 b2\na3\n	@b1 c1\na2 b2\na3\n
+gg0"ayyjdd"ap.	a1 b1 c1\na2 b2\na3\n	a1 b1 c1\na3\na1 b1 c1\n@a1 b1 c1\n
+gg0"ayyj"byyG"ap"bp.	a1 b1 c1\na2 b2\na3\n	a1 b1 c1\na2 b2\na3\na1 b1 c1\na2 b2\n@a2 b2\n
+gg0"1p.	a1 b1 c1\na2 b2\na3\n	@a1 b1 c1\na2 b2\na3\n
+gg0dd"1p.	a1 b1 c1\na2 b2\na3\n	a2 b2\n@a1 b1 c1\na3\n
+gg0"adwj0"bdw"aP.	a1 b1 c1\na2 b2\na3\n	b1 c1\na1a1@  b2\na3\n
+gg0"adww.	a1 b1 c1\na2 b2\na3\n	b1@ \na2 b2\na3\n
+gg0"adww."ap	a1 b1 c1\na2 b2\na3\n	b1 c@1\na2 b2\na3\n
+gg0"ayy"bdwj"b.	a1 b1 c1\na2 b2\na3\n	b1 c1\n@b2\na3\n
+gg0"ayyjp"a.	a1 b1 c1\na2 b2\na3\n	a1 b1 c1\na2 b2\na1 b1 c1\n@a1 b1 c1\na3\n
+gg0"bpx.	a1 b1 c1\na2 b2\na3\n	@ b1 c1\na2 b2\na3\n
+gg0"bpdd"bp	a1 b1 c1\na2 b2\na3\n	@a2 b2\na3\n
+gg0x"bpj.	a1 b1 c1\na2 b2\na3\n	1 b1 c1\n@a2 b2\na3\n
+gg0"acwZ\ew."ap	a1 b1 c1\na2 b2\na3\n	Z Zb@1 c1\na2 b2\na3\n
+gg0"ayyjPj"bp.	a1 b1 c1\na2 b2\na3\n	a1 b1 c1\na1 b1 c1\n@a2 b2\na3\n
+gg0ywP.	a1 b1 c1\na2 b2\na3\n	a1a1@  a1 b1 c1\na2 b2\na3\n
+gg0"axj.j."aP	a1 b1 c1\na2 b2\na3\n	1 b1 c1\n2 b2\n@a3\n
+gg0dd"1pu.	a1 b1 c1\na2 b2\na3\n	@a2 b2\na3\n
+gg0ddjdd"1pu.u.	a1 b1 c1\na2 b2\na3\n	@a2 b2\n
+gg0ddjddjdd"1p..	a1 b1 c1\na2 b2\na3\n	\na2 b2\na3\n@a1 b1 c1\n
+gg0"adwp	a1 b1 c1\na2 b2\na3\n	ba1@ 1 c1\na2 b2\na3\n
+gg0"ayiwwP	a1 b1 c1\na2 b2\na3\n	a1 a@1b1 c1\na2 b2\na3\n
+gg0"byyjdd"bp""p	a1 b1 c1\na2 b2\na3\n	a1 b1 c1\na3\na1 b1 c1\n@a2 b2\n
+gg0"adwj"bdd"ap"bpp	a1 b1 c1\na2 b2\na3\n	b1 c1\naa1 3\na2 b2\n@a2 b2\n
+gg0"ayy"1p	a1 b1 c1\na2 b2\na3\n	@a1 b1 c1\na2 b2\na3\n
+gg0yyj"byyp"0p	a1 b1 c1\na2 b2\na3\n	a1 b1 c1\na2 b2\na2 b2\n@a1 b1 c1\na3\n
+gg0"cx"cp.	a1 b1 c1\na2 b2\na3\n	1a@a b1 c1\na2 b2\na3\n
+gg0dd"1dd"1p"2p	a1 b1 c1\na2 b2\na3\n	a3\na2 b2\n@a2 b2\n
+gg0"ayyjx"ap.kp	a1 b1 c1\na2 b2\na3\n	a1 b1 c1\n2 b2\na@a1 b1 c1\na1 b1 c1\na3\n
+gg0"add"bddu"ap.	a1 b1 c1\na2 b2\na3\n	a2 b2\na1 b1 c1\n@a1 b1 c1\na3\n
+gg0onew\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\nne@w\n  seven "eight" nine\nten\n
+gg0Onew\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	ne@w\none (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0jOx\ejoy\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\nx\n  seven "eight" nine\n@y\nten\n
+gg0wC!\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one @!\n  seven "eight" nine\nten\n
+gg04wD	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two @[\n  seven "eight" nine\nten\n
+gg0f[da]	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two @ {four} <five>) six\n  seven "eight" nine\nten\n
+gg0f[ci]X\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [@X] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0f{da}	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] @ <five>) six\n  seven "eight" nine\nten\n
+gg0f{ya}P	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four@}{four} <five>) six\n  seven "eight" nine\nten\n
+gg0f<da>	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} @) six\n  seven "eight" nine\nten\n
+gg0f<ci>X\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <@X>) six\n  seven "eight" nine\nten\n
+gg0f<ya>$p	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six<five@>\n  seven "eight" nine\nten\n
+gg0ix\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@xone (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0ax\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	o@xne (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0wIx\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@xone (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0Ax\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six@x\n  seven "eight" nine\nten\n
+gg0rZ	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@Zne (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg03rZ	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	ZZ@Z (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0~	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	O@ne (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg04~	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	ONE @(two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0J	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six@ seven "eight" nine\nten\n
+gg03J	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six seven "eight" nine@ ten\n
+ggYGp	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n@one (two [three] {four} <five>) six\n
+gg0Yjp	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n  seven "eight" nine\n@one (two [three] {four} <five>) six\nten\n
+gg0sX\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@Xne (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg02sX\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@Xe (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0x	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@ne (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg03x	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@ (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0$X	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) s@x\n  seven "eight" nine\nten\n
+gg0$3X	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>)@x\n  seven "eight" nine\nten\n
+gg0wSnew\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	ne@w\n  seven "eight" nine\nten\n
+gg0SX\eu	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0SX\eu\x12	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@X\n  seven "eight" nine\nten\n
+gg0dwu\x12u\x12	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@(two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0oa\eu\x12	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@one (two [three] {four} <five>) six\na\n  seven "eight" nine\nten\n
+gg0Oa\eu	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0wcwX\ew.	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one Xtwo @Xthree] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0A!\ej.	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six!\n  seven "eight" nine@!\nten\n
+gg0f(%	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>@) six\n  seven "eight" nine\nten\n
+gg0f(d%	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one @ six\n  seven "eight" nine\nten\n
+gg0f[y%$p	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six[three@]\n  seven "eight" nine\nten\n
+gg0fe;	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [thr@ee] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0fe;,	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	on@e (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0te;	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [th@ree] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0$Fe;	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [thre@e] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0$Te,	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five@>) six\n  seven "eight" nine\nten\n
+gg0jci"X\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n  seven "@X" nine\nten\n
+gg0jda"	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n  seven @nine\nten\n
+gg0jyi"P	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n  seven "eigh@teight" nine\nten\n
+gg0dapP	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n\n
+gg0yipGp	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n@one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0w"ayiwj"byiw"aP"bp	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n  (seve@nseven "eight" nine\nten\n
+gg0ddp"1P	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	  seven "eight" nine\n@one (two [three] {four} <five>) six\none (two [three] {four} <five>) six\nten\n
+gg0yyjdd"0p	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\nten\n@one (two [three] {four} <five>) six\n
+gg02dd"1p"2p	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	ten\n@one (two [three] {four} <five>) six\n  seven "eight" nine\n
+gg0ddjdd"1p"2p	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	  seven "eight" nine\nten\n@one (two [three] {four} <five>) six\n
+gg0xu\x12.	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@e (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0f(ci(X\eu\x12	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (@X) six\n  seven "eight" nine\nten\n
+gg0f(di(u	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (@two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0wdiw.	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one @ [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0wyiwP..	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one @((((two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0wciwX\ej0.	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one Xtwo [three] {four} <five>) six\n@Xseven "eight" nine\nten\n
+gg0>>	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	\t@one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0>j<<	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@one (two [three] {four} <five>) six\n\t  seven "eight" nine\nten\n
+gg0f{>i{	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	\t@one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+jwdaw	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n  @"eight" nine\nten\n
+jwyawP	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n  seven@ seven "eight" nine\nten\n
+gg0w3x.	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one @three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0cc\e	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@\n  seven "eight" nine\nten\n
+gg0jccX\eu	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n@  seven "eight" nine\nten\n
+G0C\eu	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one (two [three] {four} <five>) six\n  seven "eight" nine\n@ten\n
+gg0wdEu	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one @(two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg0wdBu	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	@one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n
+gg02wdbu\x12	one (two [three] {four} <five>) six\n  seven "eight" nine\nten\n	one @two [three] {four} <five>) six\n  seven "eight" nine\nten\n
