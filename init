@@ -1310,8 +1310,14 @@ done
 
 if cmdline_has xos.test; then
 	# the console loops set a health beacon when they start with a real device.
-	# with the old empty-$_dev bug it was never written.
-	printf 'console-device-ok: '; [ -s /tmp/console.up ] && echo yes || echo "no (BAD)"
+	# with the old empty-$_dev bug it was never written. the loops are children
+	# and one of them talks on this same line: give the first a moment to get
+	# there, and say the verdict in ONE write -- printed in two, a banner could
+	# land between the label and the yes, and A13 read a healthy console as a
+	# dead one.
+	_w=0
+	while [ ! -s /tmp/console.up ] && [ "$_w" -lt 10 ]; do sleep 1; _w=$((_w + 1)); done
+	[ -s /tmp/console.up ] && echo 'console-device-ok: yes' || echo 'console-device-ok: no (BAD)'
 	echo "ttys-spawned: $spawned"
 	# usb-serial proof (A20): which serial lines enumerated, and that the loop
 	# above set the first one to the vt320 baud. reported unconditionally -- the
@@ -1343,8 +1349,8 @@ if cmdline_has xos.test; then
 	# lost its 'built:' and 'tether:' lines though nothing was wrong. each loop
 	# says when its first banner is out; wait for all of them, but not forever.
 	# it is the last thing here on purpose: once a banner is out its shell is
-	# talking on the same line, and a probe line printed in two writes
-	# (console-device-ok, above) could be cut in half by it.
+	# talking on the same line as the probes above. each of those is one
+	# write for that reason -- a line cannot be cut in half, only follow a prompt.
 	_want=$((spawned + conloop)); _w=0
 	: >> /tmp/console.banner
 	while [ "$(( $(wc -l < /tmp/console.banner) ))" -lt "$_want" ] && [ "$_w" -lt 15 ]; do
