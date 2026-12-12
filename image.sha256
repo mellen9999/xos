@@ -2,11 +2,11 @@
 # G13 compares against this. a mismatch on the SAME toolchain means the
 # image no longer corresponds to the source; on a different toolchain it
 # only means you cannot independently verify this build.
-image     133ee92fc7a253c29f5935be273bf903cf5f9132b1ee8e8ea0e5c46993212f68
-squashfs  7e8160f36da306dd9f933673ac93518a742353fb46f46b1e6446f2118abb51b5
-roothash  64cfaf7709ab8ad4dc6887305b9d10c4d077304744bd7b4f7cc57b0cf7b403a0
-kernel    d266e810d377d13fd56488d186857297d776a0df5818d6786460bdeea4b3b391
-source    da579de7e7ca11455e3723f0238d260546c050641b7868ed425712c0f8ced467
+image     99c51162ae354af345b0387831219fcd39872aefe5ff1dd64b77557b3179261a
+squashfs  ffc67dc600aa5de9c3deaf57e292b97d53a04b1388912062c34a937e772ee1c3
+roothash  045a92ce84ded4c8e6434e0a0d75a9ff1a47302303d71ea3b850b186d93b3cef
+kernel    908b478e6cdec17c2961ec05d3cc0132a920dc86e0985f31b664c1a6d903e4ef
+source    7314a27cdcb9233794896ae33c30ea044976be46110dfa5124c86d76f733b6d5
 toolchain 9f2ab830ee529033db86879a2be899544498243d09325c94ee4f96336d3b315b
 # toolchain this pin was taken with -- install these to reproduce:
 #   gcc (GCC) 16.2.1 20260810
