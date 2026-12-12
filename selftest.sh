@@ -288,6 +288,14 @@ grep -qE '^  built: [0-9]{4}-[0-9]{2}-[0-9]{2} \(UTC\)' <<< "$out" \
 grep -qE '^  tether: (yes|no \(not usb\)|off \(xos\.notether\))' <<< "$out" \
 	&& ok "the banner states the tether" \
 	|| bad "no tether line in the banner"
+# and those two were a coin toss on a busy host: the console loops are children
+# of init, and a test boot used to power off under one mid-banner. it waits for
+# every loop's first banner now and says how many it saw -- all of them, or the
+# two lines above passed by luck.
+cb=$(grep -oP 'console-banners: \K[0-9]+/[0-9]+' <<< "$out" | head -1)
+[ -n "$cb" ] && [ "${cb%/*}" -ge 1 ] && [ "${cb%/*}" = "${cb#*/}" ] \
+	&& ok "every console loop had its banner out before the boot ended ($cb)" \
+	|| bad "the boot ended before every console banner was out (${cb:-no count})"
 grep -q 'busybox-runs: yes'      <<< "$out" && ok "userland actually executes"  || bad "userland did not run"
 grep -q 'rootfs-type: squashfs' <<< "$out" && ok "root is mounted as squashfs" || bad "root filesystem type is not squashfs"
 grep -q 'rootfs-flags: ro'      <<< "$out" && ok "root mount flags include ro" || bad "root not mounted ro"

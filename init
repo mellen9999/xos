@@ -1194,7 +1194,7 @@ console_loop() {
 	# this ran on every real boot and no test caught it, because test boots
 	# power off before the console is ever set up. the console-health probe
 	# below now exercises this path.
-	_dev=$1; _fail=0
+	_dev=$1; _fail=0; _said=
 	# the terminal type follows the device: a serial line reaches a real vt320,
 	# a virtual terminal is the linux fbcon. /dev/console is whichever the kernel
 	# made primary -- read the last name in its active list to tell which.
@@ -1230,6 +1230,9 @@ console_loop() {
 	while : ; do
 		_t0=$(date +%s 2>/dev/null || echo 0)
 		banner > "$_dev" 2>/dev/null
+		# said once, when this loop's first banner is out. a test boot waits on
+		# it before it powers off -- see the xos.test block at the end.
+		[ -n "$_said" ] || { _said=1; printf '%s\n' "$_dev" >> /tmp/console.banner 2>/dev/null; }
 		# $_dev is a tty, not a regular file: rx+tx on one line is the point, not a hazard
 		# shellcheck disable=SC2094
 		# no `|| /bin/sh` fallback: setsid execs the shell, so the status here
@@ -1277,7 +1280,8 @@ fi
 # TIOCSCTTY steals it, so a second shell fought tty1's own for every keystroke.
 _conact=$(cat /sys/class/tty/console/active 2>/dev/null); _conact=${_conact##* }
 case "$_conact" in tty[0-9]*) [ "$spawned" -gt 0 ] && _conact=held ;; esac
-[ "$_conact" = held ] || console_loop /dev/console &
+conloop=0
+[ "$_conact" = held ] || { console_loop /dev/console & conloop=1; }
 
 # serial terminals -- a usb-serial adapter (ttyUSB*, ttyACM*) reaching a real
 # terminal like a vt320. these enumerate on xhci during boot and are never the
@@ -1334,6 +1338,19 @@ if cmdline_has xos.test; then
 	# earlier home-mode probe runs before state_open and can only see the tmpfs.
 	printf 'home-final: %s %s\n' "$(stat -c %a "$HOME" 2>/dev/null || echo '?')" \
 		"$(stat -f -c %T "$HOME" 2>/dev/null || echo '?')"
+	# the console loops are children, and this block used to race them to the
+	# power button: on a busy host the poweroff below landed mid-banner, and A2
+	# lost its 'built:' and 'tether:' lines though nothing was wrong. each loop
+	# says when its first banner is out; wait for all of them, but not forever.
+	# it is the last thing here on purpose: once a banner is out its shell is
+	# talking on the same line, and a probe line printed in two writes
+	# (console-device-ok, above) could be cut in half by it.
+	_want=$((spawned + conloop)); _w=0
+	: >> /tmp/console.banner
+	while [ "$(( $(wc -l < /tmp/console.banner) ))" -lt "$_want" ] && [ "$_w" -lt 15 ]; do
+		sleep 1; _w=$((_w + 1))
+	done
+	echo "console-banners: $(( $(wc -l < /tmp/console.banner) ))/$_want"
 	echo "XOS-TEST-DONE"
 	sync
 	# PID 1 no longer exits, so a test boot would otherwise run until the
