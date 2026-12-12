@@ -28,6 +28,13 @@ Those pins protect against a *later* substitution, not against the tarball
 having been wrong when first fetched. That is a real gap and is recorded here
 rather than hidden behind a hash that looks as authoritative as the others.
 
+busybox is the one source not built exactly as signed. `patches/busybox/`
+holds what this tree changes on top of the verified tarball: the prompt shows
+its vi mode, fdisk's help names the flag it takes, and vi answers vim's keys
+(text objects, redo, numbered registers). each patch says why at its top, a
+patch that does not apply stops the build, and gates G46 and G70 look for
+them in the built binary.
+
 Note what dropping bash cost this table, and what refilled it. bash was the
 only entry anchored to a maintainer's PGP signature -- the strongest link here
 -- and losing it emptied the "best" tier. six entries now occupy it: linux,
