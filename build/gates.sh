@@ -1467,6 +1467,10 @@ G51
     pn=${p##*/}
     [ -f "src/busybox-$BBVER/.xos-patched/$pn" ] \
       || { g46=FAIL; printf '    busybox patch not applied: %s\n' "$pn" >&2; }
+    # the stamp names the text that was applied: not this text, not this patch
+    [ ! -s "src/busybox-$BBVER/.xos-patched/$pn" ] \
+      || [ "$(cat "src/busybox-$BBVER/.xos-patched/$pn")" = "$(sha256sum < "$p" | cut -d' ' -f1)" ] \
+      || { g46=FAIL; printf '    busybox was patched with another text of %s\n' "$pn" >&2; }
   done
   strings busybox 2>/dev/null | has '^PS1_CMD$' \
     || { g46=FAIL; printf '    built busybox does not look up PS1_CMD\n' >&2; }
@@ -1479,6 +1483,7 @@ G51
   # 0003: vi can redo -- its words for "nothing left to redo" are in there
   strings busybox 2>/dev/null | has '^Already at %sest change$' \
     || { g46=FAIL; printf '    built vi has no redo: the vi patch is not in the binary\n' >&2; }
+  # 0004 adds no words of its own to look for: G70 types its keys
   g "G46 carried patches applied and in effect" "$g46"
 
   # G70 -- G46 says the vi patch is IN the binary; this says it is RIGHT. it

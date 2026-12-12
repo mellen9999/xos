@@ -233,17 +233,29 @@ roster_of() {
 #
 # a patch that does not apply is fatal. upstream moved under a change we
 # carry, and the build stops there rather than quietly dropping it.
+#
+# a patch is never edited once it has landed: a change to it is the next
+# patch, on top. a stamp is a name, and a tree stamped with the old text of
+# a patch would skip the new text for good and build the old binary. so the
+# stamp holds the hash of the patch it stands for, and a patch that no longer
+# hashes to its stamp stops the build. (an empty stamp is from before stamps
+# held a hash, and is taken at its word.)
 patch_tree() {
-  local d=$1 pd=$2 p n
+  local d=$1 pd=$2 p n h
   [ -d "$pd" ] || return 0
   mkdir -p "$d/.xos-patched"
   for p in "$pd"/*.patch; do
     [ -f "$p" ] || continue
     n=${p##*/}
-    [ -f "$d/.xos-patched/$n" ] && continue
+    h=$(sha256sum < "$p" | cut -d' ' -f1)
+    if [ -f "$d/.xos-patched/$n" ]; then
+      [ ! -s "$d/.xos-patched/$n" ] || [ "$(cat "$d/.xos-patched/$n")" = "$h" ] \
+        || { echo "FAIL: $n was edited after $d was patched with it -- rm -rf $d, then ./build.sh fetch" >&2; return 1; }
+      continue
+    fi
     patch -d "$d" -p1 --batch --forward --silent < "$p" \
       || { echo "FAIL: $n does not apply to $d" >&2; return 1; }
-    : > "$d/.xos-patched/$n"
+    echo "$h" > "$d/.xos-patched/$n"
     echo "  patched: $n"
   done
 }
