@@ -30,7 +30,7 @@ ABDVER="${ABDVER:-0.6}"
 # trust surface it has ever taken -- recorded in SOURCES.md rather than waved
 # through. the kernel crypto backend (AF_ALG) is what avoids a fifth: no
 # openssl, no gcrypt, no nettle.
-CSVER="${CSVER:-2.8.8}"
+CSVER="${CSVER:-2.8.9}"
 LVMVER="${LVMVER:-2.03.42}"
 POPTVER="${POPTVER:-1.19}"
 JSONCVER="${JSONCVER:-0.19-20260627}"
@@ -39,7 +39,7 @@ UTLVER="${UTLVER:-2.42.4}"
 # kernel; wg only configures it. dropbear is the one listening service xos runs,
 # and only ever on the wireguard interface.
 WGTVER="${WGTVER:-1.0.20260223}"
-DBVER="${DBVER:-2026.94}"
+DBVER="${DBVER:-2026.95}"
 # maintainer key fingerprints for the six upstreams whose signed releases we
 # match (see SOURCES.md for how these were established -- each cross-checked
 # against at least two independent channels). the committed pubkeys in sigs/
@@ -173,7 +173,7 @@ STATE_START_S=$(( ROOT_START_S + ROOT_SIZE_S + 2048 ))
 # fails every build, and from FLOOR_WARN_DAYS on `outdated` and xos-ci-status
 # say so with the fix. `./build.sh bump epoch` rewrites this one line (its
 # comment is derived from the number), then the image needs a new pin.
-export SOURCE_DATE_EPOCH=1788652800  # 2026-09-06 00:00 UTC -- move it: ./build.sh bump epoch
+export SOURCE_DATE_EPOCH=1797033600  # 2026-12-12 00:00 UTC -- move it: ./build.sh bump epoch
 FLOOR_MAX_DAYS=90
 FLOOR_WARN_DAYS=60
 # busybox renders its banner timestamp in LOCAL time, so without a pinned TZ
