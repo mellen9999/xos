@@ -89,6 +89,16 @@ busybox() {
   [ -d sysroot/include/linux ] || headers
   local d="src/busybox-$BBVER"
   patch_tree "$d" patches/busybox || return 1
+  # the banner carries the build date, and kbuild does not rebuild an object
+  # because the date moved: a tree first built before the clock floor was
+  # bumped kept the old date for good -- a busybox four bytes off the one a
+  # fresh clone builds. the floor is stamped into the tree; when it is not this
+  # one, every object goes.
+  if [ "$(cat "$d/.xos-epoch" 2>/dev/null)" != "$SOURCE_DATE_EPOCH" ]; then
+    make -C "$d" clean >/dev/null 2>&1 \
+      || { echo "FAIL: cannot clean $d for the new clock floor" >&2; return 1; }
+    echo "$SOURCE_DATE_EPOCH" > "$d/.xos-epoch"
+  fi
   make -C "$d" defconfig >/dev/null
 
   # static-PIE: plain -static is an ASLR downgrade (fixed load address), so we
