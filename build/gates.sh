@@ -702,7 +702,7 @@ printf 'fail=%s' \"\$_fail\"" 2>&1)
   local g41=ok f41 free41 p3sz41 p2sz41 want41 dev41=$((1024 * 1024 * 1024 / 512))
   if [ -f stick.img ]; then
     want41=$(( dev41 - STATE_START_S - 2048 ))
-    f41=$(mktemp -u /tmp/xos-g41.XXXXXX.img)
+    f41=$(mktemp -u "${TMPDIR:-/tmp}/xos-g41.XXXXXX.img")
     truncate -s $((dev41 * 512)) "$f41" 2>/dev/null && dd if=stick.img of="$f41" bs=1M conv=notrunc status=none 2>/dev/null
     sfdisk --relocate gpt-bak-std "$f41" >/dev/null 2>&1
     free41=$(sfdisk -F "$f41" 2>/dev/null | awk '/^ *[0-9]+ /{print $3; exit}')
@@ -758,7 +758,7 @@ G41EOF
   local g43=ok f43 dev43=$((1024 * 1024 * 1024 / 512)) sz43 before43 after43 mark43 gone43
   if [ -f stick.img ]; then
     sz43=$(stat -c%s stick.img)
-    f43=$(mktemp -u /tmp/xos-g43.XXXXXX.img)
+    f43=$(mktemp -u "${TMPDIR:-/tmp}/xos-g43.XXXXXX.img")
     truncate -s $((dev43 * 512)) "$f43" 2>/dev/null \
       && dd if=stick.img of="$f43" bs=1M conv=notrunc status=none 2>/dev/null
     sfdisk --relocate gpt-bak-std "$f43" >/dev/null 2>&1
@@ -788,7 +788,7 @@ G43EOF
       || { g43=FAIL; printf '    the flash wrote over p3 data -- stick.img reaches past sector %s\n' "$STATE_START_S" >&2; }
     # the other direction: a stick from the OLD layout, p3 sitting where the
     # image now writes. usb() must SEE that, not discover it afterwards.
-    rm -f "$f43"; f43=$(mktemp -u /tmp/xos-g43b.XXXXXX.img)
+    rm -f "$f43"; f43=$(mktemp -u "${TMPDIR:-/tmp}/xos-g43b.XXXXXX.img")
     truncate -s $((dev43 * 512)) "$f43" 2>/dev/null \
       && dd if=stick.img of="$f43" bs=1M conv=notrunc status=none 2>/dev/null
     sfdisk --relocate gpt-bak-std "$f43" >/dev/null 2>&1

@@ -37,6 +37,7 @@ PATCH="$CI_LOGDIR/refresh.patch"
 SEEN="$CI_LOGDIR/refresh.seen"
 
 d=$(ci_workdir xos-refresh) || exit 1
+ci_own_tmp "$d" || exit 1
 trap 'rm -rf "$d" 2>/dev/null || true' EXIT
 git clone -q --branch "$BRANCH" "$REPO" "$d/tree" \
   || { ci_shout "clone of $BRANCH from $REPO failed"; exit 1; }

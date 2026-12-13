@@ -9,7 +9,7 @@ cd "$(dirname "$0")" || exit 1
 # a directory of its own. two selftests on one box (the ci timer and a hand
 # run, two worktrees) used to share /tmp/xos-a*.img, and restore() in the one
 # that finished first removed the other's images mid-round.
-XT=$(mktemp -d /tmp/xos-selftest.XXXXXX) || exit 1
+XT=$(mktemp -d "${TMPDIR:-/tmp}/xos-selftest.XXXXXX") || exit 1
 
 has() { local n; n=$(grep -c -- "$1" || true); [ "${n:-0}" -gt 0 ]; }
 

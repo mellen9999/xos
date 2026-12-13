@@ -72,6 +72,16 @@ ci_workdir() {
 	mktemp -d "$base/$1.XXXXXX"
 }
 
+# ci_own_tmp DIR -- every temp file of the run goes in DIR/tmp: the compiler's,
+# the gates' scratch sticks and the self-test's. /tmp is tmpfs here and holds a
+# per-user quota that any other program of this user can use up; on 2026-12-12
+# one did, and the full tier went red twice in a row as "gcc: unknown
+# assembler" and "the gate run died right after G40" -- the source was fine.
+ci_own_tmp() {
+	mkdir -p "$1/tmp" || { ci_shout "cannot create $1/tmp" >&2; return 1; }
+	export TMPDIR="$1/tmp"
+}
+
 # ci_floor_note -- run inside the clone: leave main's clock floor and its two
 # limits where xos-ci-status can read them from ANY directory. the status line
 # for the floor has to work in a session that is not in an xos tree at all --

@@ -140,7 +140,7 @@ repro() {
     printf '  (see G13, repro/Dockerfile, SOURCES.md). skipping the build.\n' >&2
     return 2
   fi
-  d=$(mktemp -d /tmp/xos-repro.XXXXXX) || return 1
+  d=$(mktemp -d "${TMPDIR:-/tmp}/xos-repro.XXXXXX") || return 1
   git clone -q --depth 1 "file://$PWD" "$d/tree" || { rm -rf "$d"; return 1; }
   if ! ( cd "$d/tree" && ./build.sh build_repro ) > "$d/build.log" 2>&1
   then
@@ -167,7 +167,7 @@ repro() {
 # clones only what is committed -- the same "committed source only" claim repro
 # and pin already rest on. caller removes the dir.
 snap() {
-  local s; s=$(mktemp -d /tmp/xos-snap.XXXXXX) || return 1
+  local s; s=$(mktemp -d "${TMPDIR:-/tmp}/xos-snap.XXXXXX") || return 1
   git clone -q "$PWD" "$s/tree" >/dev/null 2>&1 || { rm -rf "$s"; return 1; }
   printf '%s\n' "$s"
 }
@@ -209,7 +209,7 @@ in_toolchain() {
   # quiet when it works. when it does not, the end of the build is the reason,
   # and the reason is most often the arch archive being down -- which a
   # stranger cannot tell from a fault here unless the lines are shown.
-  local blog; blog=$(mktemp /tmp/xos-toolchain.XXXXXX) || return 1
+  local blog; blog=$(mktemp "${TMPDIR:-/tmp}/xos-toolchain.XXXXXX") || return 1
   docker build --network=host -t "$tag" -f "$src/repro/Dockerfile" "$src/repro" >"$blog" 2>&1 \
     || { tail -n 30 "$blog" >&2
          grep -Eqi 'archive\.archlinux\.org.*(timed out|could not resolve|failed to connect|connection refused)' "$blog" \
