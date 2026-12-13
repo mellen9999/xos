@@ -1483,7 +1483,7 @@ G51
   # 0003: vi can redo -- its words for "nothing left to redo" are in there
   strings busybox 2>/dev/null | has '^Already at %sest change$' \
     || { g46=FAIL; printf '    built vi has no redo: the vi patch is not in the binary\n' >&2; }
-  # 0004 and 0005 add no words of their own to look for: G70 types their keys
+  # 0004, 0005 and 0006 add no words of their own to look for: G70 types their keys
   g "G46 carried patches applied and in effect" "$g46"
 
   # G70 -- G46 says the vi patch is IN the binary; this says it is RIGHT. it

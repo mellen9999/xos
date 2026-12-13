@@ -1,0 +1,1096 @@
+vi: counts, registers, the screen and the insert-mode keys, as vim has them.
+
+What 0005 left named, and what a hand used to vim reaches for every day.
+
+Added:
+  a count before i a I A o O types the text that many times: 3ix puts in
+    xxx, 3ox opens three lines. One step for u, and . does it again with
+    the same count
+  in insert mode, as vim: ^R puts in the text of a register (a to z, 0 to
+    9, "); ^W cuts the word before the cursor and ^U the line before it,
+    stopping once where the insert began; ^E and ^Y put in the char below
+    or above; ^T puts the indent a stop on, ^D a stop back, and 0 or ^ then
+    ^D takes it away, the indent made again of tabs then spaces; . types
+    again the text ^R ^E ^Y put in, not the keys
+  "A to "Z add to a to z: lines stay lines, text runs on as one
+  zt zz zb, and z<Enter> z. z- which go to the first non-blank as well: the
+    line to the top, the middle or the bottom of the screen, a count first
+    names the line, and going there is a jump for ''. z and escape is
+    nothing (it was zt)
+
+Now as vim:
+  ^D ^U go half the screen, or the count last given to either (no more
+    than the screen), and the screen goes no further down than the last
+    line at the bottom; on the last line or the first, ^D or ^U puts the
+    cursor where j and k aim, or fails if it is there; ^F ^B go a screen
+    less two lines, a count that many screens at once, and once the last
+    line shows ^F puts it at the top.
+    The cursor goes to the first non-blank, and ^E ^Y keep its column
+  3D and 3C go to the end of the line two lines down; the count was let go
+  d$ with a count that ends on an empty line takes the lines whole, and
+    $ with a count on the last line is an error: 2D there cuts nothing
+  J puts two spaces after . ! and ? (vim's joinspaces), none after a tab or
+    a space that ends the line, and reads the line before as vim does when
+    one of those joined was empty
+  ^D in insert mode makes the indent again of tabs then spaces, as ^T does;
+    it cut what it could off the end of the indent
+  u after an insert puts the cursor where it stood at the first change,
+    which ^W ^T ^D make away from the cursor; u and ^R take a count; after
+    them j and k aim where the cursor shows, from vim's cached column (so
+    an undo at the last line that puts the cursor back on its byte aims
+    where it showed before: GI^T<esc>u9k goes to column 7)
+  | leaves j and k aiming at the column it asked for, not where it landed
+  a key with no meaning and . with nothing to repeat are errors, and j
+    and k aim where they did; a 2D that fails leaves . meaning the change
+    before, as a failed d$ does; a key that fails while . types the change
+    again drops the rest of it, as vim's beep does
+
+Fixed on the way: J did not take back what its space cost when the text
+had to grow to fit it, and went on with a stale place in the text. A count
+of ten digits ran past an int; it stops at 999999999, as vim. 999999999l,
+h, ~, X, $ and G stepped on the spot or past the end a billion times and
+seemed to hang; they stop where the line or the text does.
+
+Left as it was, and vim differs:
+  the digit marks, a big mark in another file, :marks (as in 0005)
+  q and @: there are no macros
+  ^A and ^X; in text emptied by dG, x and dd still fill the registers
+  backspace in insert mode goes on past where the insert began and over
+    the line break, and ^W ^U stop there once: vim with its defaults.vim
+    (backspace=indent,eol,start); vim -u NONE stops there
+  ^T and ^D with a count before the insert: the count types the text again,
+    not the indent; ^^D is 0^D, and the indent does not come back on the
+    next line; 0^D on a line indented by a tab at the foot of the screen
+    moves vim's screen a line, a slip in its redraw
+  ^F ^B with a count past 102261126: vim's sum runs over and it does nothing
+
+How it was checked: 994 more rows of keys typed at a terminal into vim 9.1
+and into this vi -- each insert-mode key at the start, middle and end of
+lines and of the text, counts on every insert, the screen keys with and
+without counts at 24 rows, u and ^R and the j and k after them, and each
+"now as vim" -- and the two left the same bytes behind in every one; they
+are in the table, which G70 types into each build, and the vi before this
+patch gets 482 of them wrong. 10,400 runs of random keys from the same
+commands ended the same in both, except in the cases named above. All of it
+again with the address and undefined-behaviour sanitizers compiled in:
+nothing read or wrote outside the text. vi.c was compiled with every
+optional feature off, every one on (regex search too) and each one off in
+turn, and warns of nothing it did not before.
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -340,6 +340,11 @@
+ 	int cmdline_filecnt;     // how many file names on cmd line
+ 	int cmdcnt;              // repetition count
+ 	char *rstart;            // start of text in Replace mode
++	int ins_rep;             // a count before i a I A o O: type the text that often
++	int scroll_n;            // the lines ^D and ^U go, once a count has set it
++	int ins_from;            // where in text[] the typed text began
++	char ins_last;           // the key typed before, for "0" then ^D
++	smallint ins_nl;         // it was o or O: each time is a line of its own
+ 	unsigned rows, columns;	 // the terminal screen is this size
+ #if ENABLE_FEATURE_VI_ASK_TERMINAL
+ 	int get_rowcol_error;
+@@ -399,6 +404,7 @@
+ 	char regtype[38];       // buffer type: WHOLE, MULTI or PARTIAL
+ 	smallint use_reg_one;   // this delete lands in "1 at any size: "d%"
+ 	smalluint dotreg;       // the register the last modifying command named
++	smallint yank_append;    // it was named "A to "Z: add to it
+ 	// a mark is a line and a column, as in vim, and no place in text[]:
+ 	// a-z, A-Z, where the last jump began ('' and ``), and the one before
+ 	struct vi_mark {
+@@ -421,6 +427,10 @@
+ 	struct termios term_orig; // remember what the cooked mode was
+ 	int cindex;               // saved character index for up/down motion
+ 	smallint keep_index;      // retain saved character index
++	smallint vstale;          // u left vim's cached column as it was
++	smallint uinval;          // a step of this u redid vim's cached column
++	int vcache;               // the cursor's screen column, as vim caches it
++	int ustep, uol, uoc;      // steps of this u, and where the cursor was
+ #if ENABLE_FEATURE_VI_COLON
+ 	llist_t *initial_cmds;
+ #endif
+@@ -504,6 +514,11 @@
+ #define cmdline_filecnt         (G.cmdline_filecnt    )
+ #define cmdcnt                  (G.cmdcnt             )
+ #define rstart                  (G.rstart             )
++#define ins_rep                 (G.ins_rep            )
++#define scroll_n                (G.scroll_n           )
++#define ins_from                (G.ins_from           )
++#define ins_last                (G.ins_last           )
++#define ins_nl                  (G.ins_nl             )
+ #define rows                    (G.rows               )
+ #define columns                 (G.columns            )
+ #define crow                    (G.crow               )
+@@ -546,6 +561,7 @@
+ #define YDreg          (G.YDreg         )
+ #define use_reg_one    (G.use_reg_one   )
+ #define dotreg         (G.dotreg        )
++#define yank_append    (G.yank_append   )
+ //#define Ureg           (G.Ureg          )
+ #define regtype        (G.regtype       )
+ #define mark           (G.mark          )
+@@ -558,6 +574,12 @@
+ #define term_orig      (G.term_orig     )
+ #define cindex         (G.cindex        )
+ #define keep_index     (G.keep_index    )
++#define vstale         (G.vstale        )
++#define uinval         (G.uinval        )
++#define vcache         (G.vcache        )
++#define ustep          (G.ustep         )
++#define uol            (G.uol           )
++#define uoc            (G.uoc           )
+ #define initial_cmds   (G.initial_cmds  )
+ #define readbuffer     (G.readbuffer    )
+ #define scr_out_buf    (G.scr_out_buf   )
+@@ -816,7 +838,11 @@
+ 	char *q;
+ 
+ 	for (q = text; li > 1; li--) {
+-		q = next_line(q);
++		char *r = next_line(q);
++
++		if (r == q)
++			break;
++		q = r;
+ 	}
+ 	return q;
+ }
+@@ -826,11 +852,6 @@
+ 	return col + ((tabstop - 1) - (col % tabstop));
+ }
+ 
+-static int prev_tabstop(int col)
+-{
+-	return col - ((col % tabstop) ?: tabstop);
+-}
+-
+ static int next_column(char c, int co)
+ {
+ 	if (c == '\t')
+@@ -1171,6 +1192,12 @@
+ 		return;
+ #endif
+ 	cmd_error = TRUE;
++#if ENABLE_FEATURE_VI_DOT_CMD
++	if (cmd_mode == 0 && ioq_start) {
++		free(ioq_start);
++		ioq_start = NULL;
++	}
++#endif
+ 	if (!err_method) {
+ 		write1(ESC_BELL);
+ 	} else {
+@@ -1235,6 +1262,28 @@
+ 	}
+ 	return c;
+ }
++
++// keys that put in text from elsewhere (^R ^E ^Y) are kept for "." as
++// that text, typed, from "at" on in the keys kept, as vim keeps them; a
++// byte typing would not put in goes behind a ^V
++static void lmc_put(int at, const char *s, int n, int tab_lit)
++{
++	if (!adding2q || at < 0)
++		return;
++	lmc_len = at;
++	while (n-- > 0) {
++		unsigned char ch = *s++;
++
++		if (lmc_len >= ARRAY_SIZE(last_modifying_cmd) - 3) {
++			adding2q = 0;	// too long to keep, as get_one_char
++			lmc_len = 0;
++			return;
++		}
++		if ((ch < ' ' && ch != '\n' && (ch != '\t' || tab_lit)) || ch == 0x7f)
++			last_modifying_cmd[lmc_len++] = 22;
++		last_modifying_cmd[lmc_len++] = ch;
++	}
++}
+ #else
+ # define get_one_char() readit()
+ #endif
+@@ -1249,8 +1298,10 @@
+ 		if (c != '0') {
+ 			// get any non-zero motion count
+ 			for (cnt = 0; isdigit(c); c = get_one_char())
+-				cnt = cnt * 10 + (c - '0');
+-			cmdcnt = (cmdcnt ?: 1) * cnt;
++				cnt = cnt >= 999999999 / 10 ? 999999999
++					: cnt * 10 + (c - '0');
++			cmdcnt = cnt >= 999999999 / (cmdcnt ?: 1) ? 999999999
++					: (cmdcnt ?: 1) * cnt;
+ 		} else {
+ 			// ensure standalone '0' works
+ 			cmdcnt = 0;
+@@ -1503,6 +1554,23 @@
+ 	// Don't free register yet.  This prevents the memory allocator
+ 	// from reusing the free block so we can detect if it's changed.
+ 	reg[dest] = xstrndup(p, cnt + 1);
++	if (yank_append && dest == YDreg && oldreg) {
++		// as vim: what a held, then this. lines when either is
++		// lines, else the two run on as one text
++		char *s = reg[dest];
++		int n = strlen(oldreg), k = strlen(s);
++
++		if (buftype == WHOLE || regtype[dest] == WHOLE) {
++			reg[dest] = xasprintf("%s%s%s%s", oldreg,
++				n && oldreg[n - 1] != '\n' ? "\n" : "", s,
++				k && s[k - 1] != '\n' ? "\n" : "");
++			buftype = WHOLE;
++		} else {
++			reg[dest] = xasprintf("%s%s", oldreg, s);
++			buftype = regtype[dest];
++		}
++		free(s);
++	}
+ 	regtype[dest] = buftype;
+ 	free(oldreg);
+ 	return p;
+@@ -1518,7 +1586,12 @@
+ {
+ 	int i;
+ 
+-	if (YDreg != 26)
++	if (YDreg != 26 && yank_append) {
++		// the unnamed register is what "A holds now, all of it
++		free(reg[26]);
++		reg[26] = xstrdup(reg[YDreg]);
++		regtype[26] = regtype[YDreg];
++	} else if (YDreg != 26)
+ 		text_yank(p, q, 26, buftype);
+ 	if (yf == YANKONLY) {
+ 		if (YDreg == 26)
+@@ -2050,7 +2123,7 @@
+ 	char *u_start, *p, *q;
+ 	int chain, del, first = 1;
+ 	int lo = 0, hi = -1, net = 0, cur = -1;
+-	int top, size, lnum, cl = 0, cc = 0;
++	int top, size, lnum, cl = 0, cc = 0, ol;
+ 	smallint was_lines, was_nl;
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 	struct vi_mark *was = NULL;	// a-z from before the step
+@@ -2065,8 +2138,16 @@
+ 	// Check for an empty stack
+ 	if (!*from) {
+ 		status_line("Already at %sest change", redo ? "new" : "old");
++		cindex = vcache;	// vim: the aim again, from its cached column
++		keep_index = TRUE;
+ 		return;
+ 	}
++	ol = count_lines(text, dot);	// this step's cursor line
++	if (!ustep++) {			// where the cursor was when the key came
++		uol = ol;
++		uoc = dot - begin_line(dot);
++		uinval = 0;
++	}
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 	now = mark_keep(mark);
+ 	nl_was = count_nl(text, end);
+@@ -2253,6 +2334,10 @@
+ 	} else {
+ 		size++;		// the block is the lines it touches
+ 	}
++	// vim's cursor line as the old lines go: on, or below, the first of them?
++	lnum = count_nl(text, end) - size;
++	if ((ol < lnum ? ol : lnum) > top)
++		uinval = 1;
+ 	lnum = (cl >= top && cl <= top + size + 1) ? cl : top + 1;
+ 	if (cl + 1 == lnum && lnum > 1)
+ 		lnum--;
+@@ -2263,12 +2348,19 @@
+ 	}
+ 	dot = find_line(lnum);
+ 	q = end_line(dot);
++	p = dot;
+ 	if (cl == lnum) {
+ 		dot = (cc < q - dot) ? dot + cc : q;
+ 	} else {
+ 		while (dot < q && isblank(*dot))
+ 			dot++;
+ 	}
++	// the byte the cursor will stand on: not the end of a line with text
++	vstale = !uinval && lnum == uol
++		&& dot - p - (*dot == '\n' && dot > p) == uoc;
++	keep_index = vstale;
++	if (vstale)
++		cindex = vcache;
+  done:
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 	free(was);
+@@ -2384,29 +2476,129 @@
+ 		dot_right();
+ }
+ 
+-static void dot_scroll(int cnt, int dir)
+-{
+-	char *q;
++// ^D ^U ^E ^Y ^F ^B, and z with t z b (or enter . -): the screen's top
++// line and the cursor's line where vim 9.1 puts them, with no scrolloff.
++// ^D and ^U go "scroll" lines, half the screen or the count last given
++// either, and ^D scrolls no further than the last line at the bottom. ^F
++// and ^B go a screen less the two lines kept, and ^F once the last line
++// shows puts it at the top. ^E ^Y and zt zz zb keep the column; the rest
++// go to the first non-blank. z+0x100 is z and the key after it
++static void scroll_cmd(int c, int cnt)
++{
++	int h = rows - 1, n = count_lines(text, end - 1);
++	int t = count_lines(text, screenbegin), l = count_lines(text, dot);
++	int k, sol = 1, bc = -1;
+ 
+ 	undo_queue_commit();
+-	for (; cnt > 0; cnt--) {
+-		if (dir < 0) {
+-			// scroll Backwards
+-			// ctrl-Y scroll up one line
+-			screenbegin = prev_line(screenbegin);
++	if (c & 0x100) {
++		c &= 0xff;
++		bc = dot - begin_line(dot);
++		if (!c || !strchr("tzb\r.-", c))
++			goto err;
++		if (cnt && cnt != l) {	// to another line: a jump, as vim
++			IF_FEATURE_VI_YANKMARK(mark_jump(1);)
++			l = cnt < n ? cnt : n;
++		}
++		sol = strchr("\r.-", c) != NULL;
++		t = l;
++		if (c == 'z' || c == '.')
++			t -= (h - 1) / 2;
++		if (c == 'b' || c == '-')
++			t -= h - 1;
++	} else if (c == 4 || c == 21) {		// ^D ^U
++		if (cnt)
++			scroll_n = cnt < h ? cnt : h;	// as vim: no more than the window
++		k = scroll_n ? scroll_n : h / 2;
++		if (l == (c == 4 ? n : 1)) {
++			// no line to go to, as vim 9.1 has it: the cursor still
++			// goes to the column j and k aim at, and if that moved
++			// it, on to the first non-blank; else it is an error
++			char *q = cindex == C_END ? end_line(dot) : move_to_col(dot, cindex);
++
++			if (*q == '\n' && q > begin_line(q))
++				q--;	// the cursor stands on the last char
++			if (q == dot)
++				goto err;
++			dot = begin_line(dot);
++			dot_skip_over_ws();
++			return;
++		}
++		if (c == 4) {
++			l += k;
++			if (k > n - h + 1 - t)
++				k = n - h + 1 - t;
++			if (k > 0)
++				t += k;
+ 		} else {
+-			// scroll Forwards
+-			// ctrl-E scroll down one line
+-			screenbegin = next_line(screenbegin);
++			l -= k;
++			t -= k;
+ 		}
++	} else if (c == 5 || c == 25) {		// ^E ^Y
++		k = cnt ? cnt : 1;
++		if (c == 5) {
++			if (t >= n)
++				goto err;
++			t = t + k < n ? t + k : n;
++			if (l < t)
++				l = t;
++		} else {
++			if (t <= 1)
++				goto err;
++			t -= k;
++			if (t < 1)
++				t = 1;
++			if (l > t + h - 1)
++				l = t + h - 1;
++		}
++		sol = 0;
++	} else if (c == 6) {			// ^F
++		if (t >= n)
++			goto err;
++		k = h > 2 ? h - 2 : 1;
++		if (t + h - 1 >= n || (cnt ? cnt : 1) > (n - t) / k)
++			t = n;
++		else
++			t += (cnt ? cnt : 1) * k;
++		l = t;
++	} else {				// ^B
++		if (t <= 1)
++			goto err;
++		// two lines are kept, of as many as show
++		k = h - (n - t < 2 ? n - t : 2);
++		if ((cnt ? cnt : 1) > (t - 1) / (k > 0 ? k : 1))
++			t = 1;
++		else
++			t -= (cnt ? cnt : 1) * k;
++		if (t < 1)
++			t = 1;
++		l = t + h - 1;
++	}
++	if (t < 1)
++		t = 1;
++	if (l < 1)
++		l = 1;
++	if (l > n)
++		l = n;
++	screenbegin = find_line(t);
++	if (sol) {
++		dot = find_line(l);
++		dot_skip_over_ws();
++	} else {
++		if (l != count_lines(text, dot)) {
++			dot = find_line(l);
++			if (bc >= 0) {	// z: the same byte of the line, as vim
++				char *e = end_line(dot);
++
++				dot = dot + bc < e ? dot + bc : (e > dot ? e - 1 : e);
++			} else {
++				dot = cindex == C_END ? end_line(dot) : move_to_col(dot, cindex);
++			}
++		}
++		keep_index = TRUE;
+ 	}
+-	// make sure "dot" stays on the screen so we dont scroll off
+-	if (dot < screenbegin)
+-		dot = screenbegin;
+-	q = end_screen();	// find new bottom line
+-	if (dot > q)
+-		dot = begin_line(q);	// is dot is below bottom line?
+-	dot_skip_over_ws();
++	return;
++ err:
++	indicate_error();
+ }
+ 
+ static char *bound_dot(char *p) // make sure  text[0] <= P < "end"
+@@ -2431,13 +2623,14 @@
+ 	lmc_len = 1;
+ 	adding2q = 1;
+ # if ENABLE_FEATURE_VI_YANKMARK
+-	dotreg = YDreg;		// "." goes to the register this command named
++	dotreg = YDreg | yank_append << 7;	// "." goes to the register this command named
+ # endif
+ }
+ static void end_cmd_q(void)
+ {
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 	YDreg = 26;			// go back to default Yank/Delete reg
++	yank_append = 0;
+ # endif
+ 	adding2q = 0;
+ }
+@@ -2614,6 +2807,10 @@
+ #if !ENABLE_FEATURE_VI_UNDO
+ #define char_insert(a,b,c) char_insert(a,b)
+ #endif
++#if !ENABLE_FEATURE_VI_UNDO
++# define string_insert(a,b,c) string_insert(a,b)
++#endif
++static uintptr_t string_insert(char *p, const char *s, int undo);
+ static char *char_insert(char *p, char c, int undo) // insert the char c at 'p'
+ {
+ #if ENABLE_FEATURE_VI_SETOPTS
+@@ -2622,7 +2819,15 @@
+ 	int col, ntab, nspc;
+ #endif
+ 	char *bol = begin_line(p);
++	char c_last = ins_last;
+ 
++	ins_last = c;
++#if ENABLE_FEATURE_VI_UNDO
++	// as vim: "u" puts the cursor back where it stood at the first
++	// change, which ^W ^T ^D make away from the cursor
++	if (undo_cur < 0 && !undo_group IF_FEATURE_VI_UNDO_QUEUE(&& !undo_q))
++		undo_cur = p - text;
++#endif
+ 	if (c == 22) {		// Is this an ctrl-V?
+ 		p += stupid_insert(p, '^');	// use ^ to indicate literal next
+ 		refresh(FALSE);	// show the ^
+@@ -2635,6 +2840,23 @@
+ #endif
+ 		p++;
+ 	} else if (c == 27) {	// Is this an ESC?
++		if (ins_rep > 1 && p >= text + ins_from) {
++			// as vim: "3ix" types x three times, and "3ox" opens three
++			// lines, all one step for "u"
++			char *t = xasprintf("%s%.*s", ins_nl ? "\n" : "",
++					(int)(p - text - ins_from), text + ins_from);
++			int n = strlen(t);
++
++			undo_queue_commit();
++			while (n && --ins_rep > 0) {
++				p += string_insert(p, t, ALLOW_UNDO_CHAIN);
++				p += n;
++			}
++			free(t);
++			dot = p;
++			bol = begin_line(p);
++		}
++		ins_rep = 0;
+ 		cmd_mode = 0;
+ 		undo_queue_commit();
+ 		cmdcnt = 0;
+@@ -2654,20 +2876,115 @@
+ 			}
+ 		}
+ #endif
+-	} else if (c == 4) {	// ctrl-D reduces indentation
+-		char *r = bol + indent_len(bol);
+-		int prev = prev_tabstop(get_column(r));
+-		while (r > bol && get_column(r) > prev) {
+-			if (p > bol)
+-				p--;
+-			r--;
+-			r = text_hole_delete(r, r, ALLOW_UNDO_QUEUED);
++#if ENABLE_FEATURE_VI_YANKMARK
++	} else if (c == 18) {	// ctrl-R: a register's text, as if typed
++		IF_FEATURE_VI_DOT_CMD(int at = lmc_len - 1;)
++		int r = get_one_char();
++		char *s = NULL;
++		IF_FEATURE_VI_DOT_CMD(char *s0;)
++
++		if (r == 18 || r == 15 || r == 16)	// ^R^R ^R^O ^R^P: the same, literally
++			r = get_one_char();
++
++		if (r == '"')
++			s = reg[26];
++		else if ((unsigned)((r | 0x20) - 'a') <= 25)
++			s = reg[(r | 0x20) - 'a'];
++		else if ((unsigned)(r - '0') <= 9)
++			s = reg[NUMREG + r - '0'];
++		else if (r != 27)
++			indicate_error();
++		IF_FEATURE_VI_DOT_CMD(s0 = s;)
++		while (s && *s) {
++			if (*s == '\n' || *s == '\t' || ((unsigned char)*s >= ' ' && *s != 0x7f)) {
++				p = char_insert(p, *s, undo);
++			} else {	// any other control byte goes in as itself
++				p += stupid_insert(p, *s);
++# if ENABLE_FEATURE_VI_UNDO
++				undo_push_insert(p, 1, undo);
++# else
++				modified_count++;
++# endif
++				p++;
++			}
++			s++;
++		}
++		IF_FEATURE_VI_DOT_CMD(lmc_put(at, s0, s0 ? strlen(s0) : 0, 0);)
++#endif
++	} else if (c == 4 || c == 20) {	// ctrl-D ctrl-T: the indent a stop back or on
++		// as vim: to the tabstop before or after, made again of tabs
++		// then spaces, and "0" or "^" typed just before ctrl-D takes
++		// it all away. The cursor keeps its place in the text, or in
++		// the indent its distance from the text
++		int bo = bol - text, from = ins_from - bo;
++		int n, ic, vc, off, want, i, co, all = 0;
++		char *r, *s;
++
++		if (c == 4 && p > bol && (c_last == '0' || c_last == '^')) {
++			p = text_hole_delete(p - 1, p - 1, ALLOW_UNDO_QUEUED);
++			all = 1;
++		}
++		// one step for "u" with what was typed: the queue goes first
++		undo_queue_commit();
++		r = bol + indent_len(bol);
++		n = r - bol;
++		ic = get_column(r);
++		vc = get_column(p);
++		off = p - r;
++		if (c == 20)
++			want = ic / tabstop * tabstop + tabstop;
++		else if (all || ic == 0)
++			want = 0;
++		else
++			want = (ic - 1) / tabstop * tabstop;
++		if (n)
++			text_hole_delete(bol, r - 1, ALLOW_UNDO_CHAIN);
++		else if (!want)
++			undo_nothing(0);	// vim's step all the same
++		i = expandtab ? 0 : want / tabstop;
++		if (want) {
++			s = xzalloc(want + 1);
++			memset(s, '\t', i);
++			memset(s + i, ' ', want - i * tabstop);
++			string_insert(text + bo, s, ALLOW_UNDO_CHAIN);
++			free(s);
++		}
++		bol = text + bo;
++		r = bol + indent_len(bol);
++		if (off >= 0) {
++			p = r + off;
++		} else {
++			// the place in the new indent as far from the text, with
++			// spaces put in before a tab if it falls inside one
++			int t = want - (ic - vc);
++
++			if (t < 0)
++				t = 0;
++			co = 0;
++			for (p = bol; *p != '\n'; p++) {
++				i = next_column(*p, co);
++				if (i > t)
++					break;
++				co = i;
++			}
++			if (co < t) {
++				s = xzalloc(t - co + 1);
++				memset(s, ' ', t - co);
++				p += string_insert(p, s, ALLOW_UNDO_CHAIN);
++				p += t - co;
++				free(s);
++			}
++		}
++		// the insert began on this line: it moves with the text, or
++		// to the line's start if the cursor was in the indent
++		if (from > 0) {
++			i = off > 0 ? n - (int)(r - bol) : INT_MAX;
++			ins_from = bo + (from <= i ? 0 : from - i);
+ 		}
+-
+ #if ENABLE_FEATURE_VI_SETOPTS
+-		if (autoindent && indentcol && r == end_line(p)) {
++		if (autoindent && indentcol && *r == '\n') {
+ 			// record changed size of autoindent
+-			indentcol = get_column(p);
++			indentcol = want;
+ 			return p;
+ 		}
+ #endif
+@@ -2684,6 +3001,70 @@
+ 			p += 1 + stupid_insert(p, ' ');
+ 		}
+ #endif
++	} else if ((c == 5 || c == 25) && cmd_mode == 1) {
++		// ctrl-E puts in the char below the cursor and ctrl-Y the one
++		// above, as vim: the one at the same place on the screen, or
++		// the tab that covers it
++		char *r = NULL;
++		int want = get_column(p), co = 0, nc;
++
++		if (c == 5 && end_line(p) + 1 < end)
++			r = end_line(p) + 1;
++		if (c == 25 && begin_line(p) > text)
++			r = begin_line(begin_line(p) - 1);
++		while (r && *r != '\n') {
++			nc = next_column(*r, co);
++			if (nc > want)
++				break;
++			co = nc;
++			r++;
++		}
++		// it goes in as itself, as after ^V, and "." types it again
++		IF_FEATURE_VI_DOT_CMD(lmc_put(lmc_len - 1, r, r && *r != '\n', 1);)
++		if (!r || *r == '\n') {
++			indicate_error();
++		} else {
++			p += stupid_insert(p, *r);
++# if ENABLE_FEATURE_VI_UNDO
++			undo_push_insert(p, 1, undo);
++# else
++			modified_count++;
++# endif
++			p++;
++		}
++	} else if ((c == 23 || c == 21) && cmd_mode == 1) {
++		// ctrl-W takes the word before the cursor and ctrl-U the
++		// line before it, as vim: blanks and then one run of word
++		// chars or of others. Where this insert began is a stop,
++		// once (backspace=start, as vim's defaults.vim sets it); at
++		// the start of a line either joins it to the line above
++		char *lim = begin_line(p), *q = p;
++
++		if (text + ins_from < p && text + ins_from > lim)
++			lim = text + ins_from;
++		if (p == begin_line(p)) {
++			if (p > text)
++				q = p - 1;	// the newline
++		} else if (c == 21) {
++			q = lim;
++		} else {
++			int w;
++
++			while (q > lim && isspace(q[-1]))
++				q--;
++			w = q > lim && (isalnum(q[-1]) || q[-1] == '_' || (unsigned char)q[-1] >= 0xc0);
++			while (q > lim && !isspace(q[-1])
++			 && (isalnum(q[-1]) || q[-1] == '_' || (unsigned char)q[-1] >= 0xc0) == w)
++				q--;
++		}
++		if (q == p)
++			indicate_error();
++		while (p > q) {		// a char at a time, as backspace
++			p--;
++			p = text_hole_delete(p, p, ALLOW_UNDO_QUEUED);
++		}
++		if (p < text + ins_from)
++			ins_from = p - text;
+ 	} else if (isbackspace(c)) {
+ 		if (cmd_mode == 2) {
+ 			// special treatment for backspace in Replace mode
+@@ -2840,9 +3221,6 @@
+ // might reallocate text[]! use p += string_insert(p, ...),
+ // and be careful to not use pointers into potentially freed text[]!
+ // ("J" puts its space in with this, so it is here in every config)
+-#if !ENABLE_FEATURE_VI_UNDO
+-# define string_insert(a,b,c) string_insert(a,b)
+-#endif
+ static uintptr_t string_insert(char *p, const char *s, int undo) // insert the string at 'p'
+ {
+ 	uintptr_t bias;
+@@ -4569,6 +4947,9 @@
+ #endif
+ 	if (cmd == 'S') {
+ 		c = 'c';	// S is cc
++	} else if (cmd == 'C' || cmd == 'D') {
++		c = '$';	// 3C is 3c$
++		cmd |= 0x20;
+ 	} else {
+ 		c = get_motion_char();
+ 	}
+@@ -4640,7 +5021,7 @@
+ 				// nowhere to go, "c0" in column 0: nothing is
+ 				// taken, and "c" still starts to insert
+ 				buftype = eol ? EMPTY_EOL : EMPTY_OBJ;
+-			} else if (q[-1] == '\n') {
++			} else if (q[-1] == '\n' && !eol) {
+ 				// it stops at the start of a later line: the line
+ 				// before is the last one taken, whole when the
+ 				// range begins in the indent too
+@@ -4739,6 +5120,7 @@
+ 	int cnt, i, j;
+ 	int c1;
+ 	char *orig_dot = dot;
++	int orig_mod = modified_count;
+ #if ENABLE_FEATURE_VI_UNDO
+ 	int allow_undo = ALLOW_UNDO;
+ 	int undo_del = UNDO_DEL;
+@@ -4749,6 +5131,8 @@
+ //	p = q = save_dot = buf; // quiet the compiler
+ 	memset(buf, '\0', sizeof(buf));
+ 	keep_index = FALSE;
++	vstale = FALSE;
++	ustep = 0;
+ 	cmd_error = FALSE;
+ 
+ 	show_status_line();
+@@ -4764,6 +5148,7 @@
+ 		case KEYCODE_PAGEUP:
+ 		case KEYCODE_PAGEDOWN:
+ 		case KEYCODE_DELETE:
++			ins_rep = 0;	// as vim: a key that moves forgets the count
+ 			goto key_cmd_mode;
+ 	}
+ 
+@@ -4842,22 +5227,23 @@
+ 		buf[0] = c;
+ 		buf[1] = '\0';
+ 		not_implemented(buf);
++		cmd_error = TRUE;	// as vim: it beeps, and moves nothing
+ 		end_cmd_q();	// stop adding to q
+ 	case 0x00:			// nul- ignore
+ 		break;
+-	case 2:			// ctrl-B  scroll up   full screen
+-	case KEYCODE_PAGEUP:	// Cursor Key Page Up
+-		dot_scroll(rows - 2, -1);
+-		break;
+-	case 4:			// ctrl-D  scroll down half screen
+-		dot_scroll((rows - 2) / 2, 1);
++	case 2:			// ctrl-B  back a screen
++	case 4:			// ctrl-D  down half a screen
++	case 5:			// ctrl-E  the text up a line
++	case 6:			// ctrl-F  on a screen
++	case 21:		// ctrl-U  up half a screen
++	case 25:		// ctrl-Y  the text down a line
++		scroll_cmd(c, cmdcnt);
+ 		break;
+-	case 5:			// ctrl-E  scroll down one line
+-		dot_scroll(1, 1);
++	case KEYCODE_PAGEUP:	// Cursor Key Page Up
++		scroll_cmd(2, cmdcnt);
+ 		break;
+-	case 6:			// ctrl-F  scroll down full screen
+ 	case KEYCODE_PAGEDOWN:	// Cursor Key Page Down
+-		dot_scroll(rows - 2, 1);
++		scroll_cmd(6, cmdcnt);
+ 		break;
+ 	case 7:			// ctrl-G  show current status
+ 		last_status_cksum = 0;	// force status update
+@@ -4868,7 +5254,7 @@
+ 	case 0x7f:	// DEL- move left   (This may be ERASE char)
+ 		do {
+ 			dot_left();
+-		} while (--cmdcnt > 0);
++		} while (--cmdcnt > 0 && dot > text && dot[-1] != '\n');
+ 		break;
+ 	case 10:			// Newline ^J
+ 	case 'j':			// j- goto next line, same col
+@@ -4903,12 +5289,6 @@
+ #endif
+ 		redraw(TRUE);	// this will redraw the entire display
+ 		break;
+-	case 21:			// ctrl-U  scroll up half screen
+-		dot_scroll((rows - 2) / 2, -1);
+-		break;
+-	case 25:			// ctrl-Y  scroll up one line
+-		dot_scroll(1, -1);
+-		break;
+ 	case 27:			// esc
+ 		if (cmd_mode == 0)
+ 			indicate_error();
+@@ -4922,7 +5302,7 @@
+ 	case KEYCODE_RIGHT:	// Cursor Key Right
+ 		do {
+ 			dot_right();
+-		} while (--cmdcnt > 0);
++		} while (--cmdcnt > 0 && dot < end - 1 && *dot != '\n');
+ 		break;
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 	case '"':			// "- name a register to use for Delete/Yank
+@@ -4931,6 +5311,7 @@
+ 			YDreg = NUMREG + (c1 - '0');
+ 			break;
+ 		}
++		yank_append = (unsigned)(c1 - 'A') <= 25;
+ 		c1 = (c1 | 0x20) - 'a'; // | 0x20 is tolower()
+ 		if ((unsigned)c1 <= 25) { // a-z?
+ 			YDreg = c1;
+@@ -5032,17 +5413,29 @@
+ #endif /* FEATURE_VI_YANKMARK */
+ #if ENABLE_FEATURE_VI_UNDO
+ 	case 'u':	// u- undo last operation
+-		undo_pop();
++		do	// as vim: a count undoes that many steps
++			undo_pop();
++		while (--cmdcnt > 0 && undo_stack_tail);
+ 		break;
+ 	case 18:	// ctrl-R- redo what "u" took back, as vim (ctrl-L redraws)
+-		undo_redo(1, 1);
++		do
++			undo_redo(1, 1);
++		while (--cmdcnt > 0 && redo_stack_tail);
+ 		break;
+ #endif
+ 	case '$':			// $- goto end of line
+ 	case KEYCODE_END:		// Cursor Key End
++		// as vim: a count runs out at the last line, but from the last
++		// line itself it is an error, so 2D there cuts nothing
++		if (cmdcnt > 1 && end_line(dot) >= end - 1) {
++			indicate_error();
++			cindex = C_END;	// j and k aim at the end all the same
++			keep_index = TRUE;
++			break;
++		}
+ 		for (;;) {
+ 			dot = end_line(dot);
+-			if (--cmdcnt <= 0)
++			if (--cmdcnt <= 0 || dot >= end - 1)
+ 				break;
+ 			dot_next();
+ 		}
+@@ -5095,9 +5488,13 @@
+ 			// through the deletes
+ 			if (dotreg > NUMREG && dotreg < NUMREG + 9)
+ 				dotreg++;
+-			if (YDreg == 26)
+-				YDreg = dotreg;
++			if (YDreg == 26) {
++				YDreg = dotreg & 0x7f;
++				yank_append = dotreg >> 7;
++			}
+ # endif
++		} else {
++			indicate_error();	// nothing to repeat, as vim
+ 		}
+ 		break;
+ #endif
+@@ -5225,7 +5622,8 @@
+ 		if (c == '0' && cmdcnt < 1) {
+ 			dot_begin();	// this was a standalone zero
+ 		} else {
+-			cmdcnt = cmdcnt * 10 + (c - '0');	// this 0 is part of a number
++			cmdcnt = cmdcnt >= 999999999 / 10 ? 999999999
++				: cmdcnt * 10 + (c - '0');	// this 0 is part of a number
+ 			keep_index = TRUE;	// and no move: "j" still aims where it did
+ 		}
+ 		break;
+@@ -5277,6 +5675,8 @@
+ 	case 'a':			// a- append after current char
+ 		if (*dot != '\n')
+ 			dot++;
++		ins_rep = cmdcnt;
++		ins_nl = 0;
+ 		goto dc_i;
+ 		break;
+ 	case 'B':			// B- back a blank-delimited Word
+@@ -5286,6 +5686,8 @@
+ 		break;
+ 	case 'C':			// C- Change to e-o-l
+ 	case 'D':			// D- delete to e-o-l
++		if (cmdcnt > 1)
++			goto dc_op;	// as vim: 3D is 3d$
+ 		save_dot = dot;
+ 		dot = dollar_line(dot);	// move to before NL
+ 		// copy text into a register and delete
+@@ -5339,7 +5741,10 @@
+ 		//**** fall through to ... 'i'
+ 	case 'i':			// i- insert before current char
+ 	case KEYCODE_INSERT:	// Cursor Key Insert
++		ins_rep = cmdcnt;
++		ins_nl = 0;
+  dc_i:
++		ins_from = dot - text;
+ #if ENABLE_FEATURE_VI_SETOPTS
+ 		newindent = -1;
+ #endif
+@@ -5355,6 +5760,7 @@
+ 			indicate_error();	// no line below this one
+ 			goto dc6;
+ 		}
++		cnt = begin_line(dot) - text;	// where the line before begins
+ 		do {
+ 			q = end_line(dot);
+ 			if (q >= end - 1)	// no more: "5J" joins what there is
+@@ -5363,10 +5769,21 @@
+ 			// the NL goes, and the blanks that begin the next line
+ 			for (p = dot + 1; p < end - 1 && isblank(*p); p++)
+ 				continue;
+-			// one space joins them, unless there is nothing to
+-			// join, a blank already ends this line, or a ")"
+-			// begins the next
+-			i = (dot > text && !isspace(dot[-1]) && *p != '\n' && *p != ')');
++			// as vim: one space joins them, none when either side
++			// is empty, after a tab or before a ")", none for a
++			// space that ends the line before, and one more after
++			// a sentence (joinspaces). "the line before" is the
++			// one joined last, as vim reads it
++			c1 = dot > text + cnt ? dot[-1] : 0;
++			i = 0;
++			if (dot > begin_line(dot) && *p != '\n' && *p != ')' && c1 != '\t') {
++				if (c1 == ' ')
++					c1 = dot - 1 > text + cnt ? dot[-2] : 0;
++				else
++					i = 1;
++				if (c1 && strchr(".!?", c1))
++					i++;
++			}
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 			// the marks of the line that comes up keep to their text,
+ 			// and the first line keeps its own: moved here, by vim's rule
+@@ -5377,7 +5794,8 @@
+ #endif
+ 			dot = text_hole_delete(dot, p - 1, allow_undo);
+ 			if (i)
+-				string_insert(dot, " ", ALLOW_UNDO_CHAIN);
++				dot += string_insert(dot, "  " + 2 - i, ALLOW_UNDO_CHAIN);
++			cnt = dot - text + i;
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 			mark_off = 0;
+ #endif
+@@ -5431,6 +5849,8 @@
+ 		if (c == 'O')
+ 			mark_shift(count_nl(text, dot) + 1, 1, 0, 0);
+ #endif
++		ins_rep = cmdcnt;
++		ins_nl = 1;
+ 		goto dc_i;
+ 		break;
+ 	case 'R':			// R- continuous Replace char
+@@ -5463,10 +5883,11 @@
+ 			while (--cmdcnt > 0 && *q != '\n' && q[1] != '\n')
+ 				q++;
+ 		} else {
+-			do {
+-				if (p > text && p[-1] != '\n')
+-					p--;
+-			} while (--cmdcnt > 0);
++			while (p > text && p[-1] != '\n') {
++				p--;
++				if (--cmdcnt <= 0)
++					break;
++			}
+ 		}
+ 		if (dir == 0 ? *dot != '\n' : p < dot)
+ 			dot = yank_delete(p, dir == 0 ? q : dot - 1, PARTIAL, YANKDEL, allow_undo);
+@@ -5528,6 +5949,7 @@
+ 	case 'y':			// y- yank   something
+ 	case 'Y':			// Y- Yank a line
+ #endif
++ dc_op:
+ 	{
+ 		int yf = YANKDEL;	// assume either "c" or "d"
+ 		int buftype;
+@@ -5543,6 +5965,8 @@
+ 		keep_index = FALSE;	// "j" aims where the operator leaves it
+ 		if (c == 'S')
+ 			c = 'c';
++		else if (c == 'C' || c == 'D')
++			c |= 0x20;
+ 		if (buftype <= EMPTY_OBJ && c != 'y') {
+ 			if (buftype == EMPTY_OBJ || c == 'c')
+ 				undo_nothing(0);
+@@ -5691,18 +6115,15 @@
+ 	case 'w':			// w- forward a word
+ 		word_move(c, 0);
+ 		break;
+-	case 'z':			// z-
+-		c1 = get_one_char();	// get the replacement char
+-		cnt = 0;
+-		if (c1 == '.')
+-			cnt = (rows - 2) / 2;	// put dot at center
+-		if (c1 == '-')
+-			cnt = rows - 2;	// put dot at bottom
+-		screenbegin = begin_line(dot);	// start dot at top
+-		dot_scroll(cnt, -1);
++	case 'z':			// z- the line to the top, the middle or the bottom
++		c1 = get_one_char();
++		if (c1 != 27)		// as vim: escape is no z at all
++			scroll_cmd(0x100 | (c1 & 0xff), cmdcnt);
+ 		break;
+ 	case '|':			// |- move to column "cmdcnt"
+-		dot = move_to_col(dot, cmdcnt - 1);	// try to move to column
++		cindex = cmdcnt > 0 ? cmdcnt - 1 : 0;
++		dot = move_to_col(dot, cindex);	// try to move to column
++		keep_index = TRUE;
+ 		break;
+ 	case '~':			// ~- flip the case of letters   a-z -> A-Z
+ 		do {
+@@ -5726,7 +6147,7 @@
+ 			}
+ #endif
+ 			dot_right();
+-		} while (--cmdcnt > 0);
++		} while (--cmdcnt > 0 && *dot != '\n');
+ 		end_cmd_q();	// stop adding to q
+ 		break;
+ 		//----- The Cursor and Function Keys -----------------------------
+@@ -5782,6 +6203,9 @@
+ 	if (!keep_index)
+ 		cindex = *dot == '\n' ? get_column(dot)
+ 				: next_column(*dot, get_column(dot)) - 1;
++	if (!vstale && (dot != orig_dot || modified_count != orig_mod))
++		vcache = *dot == '\n' ? get_column(dot)
++				: next_column(*dot, get_column(dot)) - 1;
+ }
+ 
+ // NB!  the CRASHME code is unmaintained, and doesn't currently build
+@@ -6107,7 +6531,7 @@
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 			memcpy(mark_was, mark, sizeof(mark_was));
+ # endif
+-		} else if (!undo_group) {
++		} else if (!undo_group IF_FEATURE_VI_UNDO_QUEUE(&& !undo_q)) {
+ 			undo_cur = -1;
+ 		}
+ #endif
+@@ -6132,7 +6556,7 @@
+ 			// as vim: an operator whose move fails has changed
+ 			// nothing, and "." goes on meaning the change before
+ 			lmc_was_len = -1;
+-			if (strchr("cd<>rJ", c)) {
++			if (strchr("cdCD<>rJ", c)) {
+ 				lmc_was_len = lmc_len;
+ 				memcpy(lmc_was, last_modifying_cmd, lmc_len);
+ 				dotcnt_was = dotcnt;
