@@ -1,0 +1,1260 @@
+vi: marks kept as vim keeps them, and what else vim does that this did not.
+
+The game the stick carries now teaches marks, and this vi held a mark as
+a place in memory: put a line in above it and the mark pointed into the
+wrong line, as its own comment said. mA was ma, ` on its own went nowhere,
+and '' went back after some jumps and not others.
+
+Added:
+  a mark is a line and a column, kept as vim keeps them (below)
+  the big letters, A to Z, as marks of their own; ` to the very spot of a
+    mark, alone as well as after d c y < >
+  `` beside '': back to where the last jump began. G, gg, H, M, L, a
+    search, * and #, { and }, a jump to a mark and :d set it, and m' and
+    m` set it by hand, as in vim
+
+Now as vim:
+  a mark goes with its line when lines are put in or cut above it, and
+    when J brings its line up. A cut line takes its small marks with it; a
+    big one stays, on the line that comes into its place. u and ^R put the
+    marks back where vim puts them
+  M goes to the middle of the lines on the screen, not of the screen
+  a jump off the screen puts the line where vim puts it: in the middle, or
+    on the top or bottom row, by vim's own rule, and never shows the space
+    past the end
+  j and k after an operator aim at the cursor's column, not the column
+    from before it (d$j went to the old one)
+  3x is one cut, and the register holds all three (it held the last one)
+  . after s types the text again (it lost it)
+  . replays a change with the count it was given, and none when there was
+    none: dGu. cuts to the end, not one line
+  r with nothing to take and J on the last line fail, and . goes on
+    meaning the change before; it meant the failure
+  escape leaves a : or / line unrun; vi ran it, so :%d and then escape
+    to think again cut the whole text
+  :d puts the cursor where vim does and is a jump for ''
+  y over nothing empties the register, and p from an empty register does
+    nothing; it put in what was there before
+  x on an empty line, d0 at the start of one, d{ on the first and their
+    kin change nothing, and are still a step: u takes them back first, as
+    vim does, and the file is not marked as changed by them
+
+Left as it was, and vim differs:
+  the digit marks '0 to '9 (vim fills them from a file this vi does not
+    keep); a big mark does not fly to another file, and there is no :marks
+  ^F ^B ^D ^U scroll by their own amounts; the z commands; J puts one
+    space after a period, not two
+  a count before i a o types the text once; ^R in insert mode; ^A
+  in text emptied by dG, x and dd still fill the registers
+
+How it was checked: 846 more rows of keys typed at a terminal into vim 9.1
+and into this vi -- marks set, jumped to and carried through every edit
+above, u and ^R over them, '' after each kind of jump, M and the screen at
+24 rows, and each "now as vim" -- and the two left the same bytes behind in
+every one; they are in the table, which G70 types into each build, and the
+vi before this patch gets 495 of them wrong. 12,400 runs of random keys
+from the same commands ended the same in both, except in the cases named
+above. All of it again with the address and undefined-behaviour sanitizers
+compiled in: nothing read or wrote outside the text. vi.c was compiled with
+every optional feature off, every one on (regex search too) and each one
+off in turn, and warns of nothing it did not before.
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -276,6 +276,7 @@
+ 	WHOLE = 1,	// buffer contains whole lines
+ 	MULTI = 2,	// buffer may include newlines
+ 	EMPTY_OBJ = -2,	// find_range(): a range with nothing in it, "di(" in "()"
++	EMPTY_EOL = -3,	// find_range(): "$" on an empty line. for "d", no change at all
+ 
+ 	C_END = -1,	// cursor is at end of line due to '$' command
+ };
+@@ -398,7 +399,21 @@
+ 	char regtype[38];       // buffer type: WHOLE, MULTI or PARTIAL
+ 	smallint use_reg_one;   // this delete lands in "1 at any size: "d%"
+ 	smalluint dotreg;       // the register the last modifying command named
+-	char *mark[28];         // user marks points somewhere in text[]-  a-z and previous context ''
++	// a mark is a line and a column, as in vim, and no place in text[]:
++	// a-z, A-Z, where the last jump began ('' and ``), and the one before
++	struct vi_mark {
++		int line;	// from 1. 0: not set
++		int col;
++	} mark[54];
++#define MARK_PC  52
++#define MARK_PPC 53
++	smallint mark_off;	// "cc" is at work and has moved the marks itself
++	smallint mark_jmp;	// this command is a jump: 2 when it counts as one wherever it lands
++	int mark_from;		// where the cursor was when it began, and
++	int mark_mods;		// modified_count then: did it move or change anything
++# if ENABLE_FEATURE_VI_UNDO
++	struct vi_mark mark_was[26];	// a-z when this command began, for "u"
++# endif
+ #endif
+ #if ENABLE_FEATURE_VI_USE_SIGNALS
+ 	sigjmp_buf restart;     // int_handler() jumps to location remembered here
+@@ -420,6 +435,10 @@
+ 	char status_buffer[STATUS_BUFFER_LEN]; // messages to the user
+ #if ENABLE_FEATURE_VI_DOT_CMD
+ 	char last_modifying_cmd[MAX_INPUT_LEN];	// last modifying cmd for "."
++	// the one before it, while an operator finds out whether its move works
++	char lmc_was[MAX_INPUT_LEN];
++	int lmc_was_len, dotcnt_was;
++	smalluint dotreg_was;
+ #endif
+ 	char get_input_line__buf[MAX_INPUT_LEN]; // former static
+ 
+@@ -431,6 +450,7 @@
+ #define UNDO_DEL         1
+ #define UNDO_INS_CHAIN   2
+ #define UNDO_DEL_CHAIN   3
++#define UNDO_NOMOD       128	// a step that changed nothing, and leaves the text unmodified
+ # if ENABLE_FEATURE_VI_UNDO_QUEUE
+ #define UNDO_INS_QUEUED  4
+ #define UNDO_DEL_QUEUED  5
+@@ -453,10 +473,13 @@
+ 		int length;		// total data size
+ 		uint8_t u_type;		// 0=deleted, 1=inserted, 2=swapped
+ 		int cur;		// where the cursor was when its command began, or -1
++		void *marks;		// in the entry that opens a step: a-z from before it
++		char lines;		// and: its command gave or took whole lines (dd o p :d)
+ 		char undo_text[1];	// text that was deleted (if deletion)
+ 	} *undo_stack_tail, *redo_stack_tail;
+ 	smallint undo_group;	// this command already has a change on the undo stack
+ 	int undo_cur;		// offset of the cursor when this command began, or -1
++	smallint undo_lines;	// this command works on whole lines, as vim sees it
+ # if ENABLE_FEATURE_VI_UNDO_QUEUE
+ #define UNDO_USE_SPOS   32
+ #define UNDO_EMPTY      64
+@@ -526,6 +549,11 @@
+ //#define Ureg           (G.Ureg          )
+ #define regtype        (G.regtype       )
+ #define mark           (G.mark          )
++#define mark_was       (G.mark_was      )
++#define mark_off       (G.mark_off      )
++#define mark_jmp       (G.mark_jmp      )
++#define mark_from      (G.mark_from     )
++#define mark_mods      (G.mark_mods     )
+ #define restart        (G.restart       )
+ #define term_orig      (G.term_orig     )
+ #define cindex         (G.cindex        )
+@@ -534,6 +562,10 @@
+ #define readbuffer     (G.readbuffer    )
+ #define scr_out_buf    (G.scr_out_buf   )
+ #define last_modifying_cmd  (G.last_modifying_cmd )
++#define lmc_was             (G.lmc_was            )
++#define lmc_was_len         (G.lmc_was_len        )
++#define dotcnt_was          (G.dotcnt_was         )
++#define dotreg_was          (G.dotreg_was         )
+ #define get_input_line__buf (G.get_input_line__buf)
+ 
+ #if ENABLE_FEATURE_VI_UNDO
+@@ -541,6 +573,7 @@
+ #define redo_stack_tail  (G.redo_stack_tail )
+ #define undo_group       (G.undo_group      )
+ #define undo_cur         (G.undo_cur        )
++#define undo_lines       (G.undo_lines      )
+ # if ENABLE_FEATURE_VI_UNDO_QUEUE
+ #define undo_queue_state (G.undo_queue_state)
+ #define undo_q           (G.undo_q          )
+@@ -856,14 +889,21 @@
+ 	if (beg_cur < screenbegin) {
+ 		// "d" is before top line on screen
+ 		// how many lines do we have to move
+-		cnt = count_lines(beg_cur, screenbegin);
+- sc1:
++		cnt = count_lines(beg_cur, screenbegin) - 1;
+ 		screenbegin = beg_cur;
+-		if (cnt > (rows - 1) / 2) {
+-			// we moved too many lines. put "dot" in middle of screen
+-			for (cnt = 0; cnt < (rows - 1) / 2; cnt++) {
++		ro = (rows - 2) / 2;
++		if (cnt >= ((rows - 1) / 2 > 3 ? (rows - 1) / 2 - 1 : 2)) {
++ sc1:
++			// we moved too many lines. put "dot" in middle of screen,
++			// a row lower on an even screen if it came from just below
++			screenbegin = beg_cur;
++			for (cnt = 0; cnt < ro; cnt++)
+ 				screenbegin = prev_line(screenbegin);
+-			}
++			tp = begin_line(end - 1);
++			for (cnt = 0; cnt < rows - 2; cnt++)
++				tp = prev_line(tp);
++			if (screenbegin > tp)
++				screenbegin = tp;
+ 		}
+ 	} else {
+ 		char *end_scr;	// begin and end of screen
+@@ -871,10 +911,19 @@
+ 		if (beg_cur > end_scr) {
+ 			// "d" is after bottom line on screen
+ 			// how many lines do we have to move
+-			cnt = count_lines(end_scr, beg_cur);
+-			if (cnt > (rows - 1) / 2)
++			cnt = count_lines(end_scr, beg_cur) - 1;
++			// vim keeps it on the bottom row unless it and as many
++			// lines again below it would not fit
++			for (ro = 0, tp = beg_cur; ro < cnt - 1; ro++) {
++				tp = end_line(tp) + 1;
++				if (tp >= end)
++					break;
++			}
++			if (cnt >= rows - 1 || cnt + ro >= rows) {
++				ro = cnt > rows ? (rows - 2) / 2 : (rows - 1) / 2;
+ 				goto sc1;	// too many lines
+-			for (ro = 0; ro < cnt - 1; ro++) {
++			}
++			for (ro = 0; ro < cnt; ro++) {
+ 				// move screen begin the same amount
+ 				screenbegin = next_line(screenbegin);
+ 				// now, move the end of screen
+@@ -1228,7 +1277,12 @@
+ 	i = strlen(buf);
+ 	while (i < MAX_INPUT_LEN - 1) {
+ 		c = get_one_char();
+-		if (c == '\n' || c == '\r' || c == 27)
++		if (c == 27) {
++			// as vim: escape leaves the line unrun
++			buf[0] = '\0';
++			break;
++		}
++		if (c == '\n' || c == '\r')
+ 			break;		// this is end of input
+ 		if (isbackspace(c)) {
+ 			// user wants to erase prev char
+@@ -1423,6 +1477,19 @@
+ }
+ 
+ //----- Block insert/delete, undo ops --------------------------
++#if ENABLE_FEATURE_VI_UNDO || ENABLE_FEATURE_VI_YANKMARK
++// newlines in [p, q)
++static int count_nl(const char *p, const char *q)
++{
++	int n = 0;
++
++	while (p < q)
++		if (*p++ == '\n')
++			n++;
++	return n;
++}
++#endif
++
+ #if ENABLE_FEATURE_VI_YANKMARK
+ // copy text into a register
+ static char *text_yank(char *p, char *q, int dest, int buftype)
+@@ -1483,30 +1550,177 @@
+ 	return c;
+ }
+ 
+-static void check_context(char cmd)
++// which mark a letter names, or -1
++static int mark_slot(int c)
++{
++	if (c >= 'a' && c <= 'z')
++		return c - 'a';
++	if (c >= 'A' && c <= 'Z')
++		return c - 'A' + 26;
++	if (c == '\'' || c == '`')
++		return MARK_PC;
++	return -1;
++}
++
++static void mark_set(int i, char *p)
+ {
+-	// Certain movement commands update the context.
+-	if (strchr(":%{}'GHLMz/?Nn*#", cmd) != NULL) {
+-		mark[27] = mark[26];	// move cur to prev
+-		mark[26] = dot;	// move local to cur
++	mark[i].line = count_nl(text, p) + 1;
++	mark[i].col = p - begin_line(p);
++}
++
++// Where a mark is now, or NULL: it is not set, or its line is past the
++// end. A column past the end of its line is the last char there.
++static char *mark_pos(int i)
++{
++	char *p, *q;
++
++	if (i < 0 || mark[i].line <= 0 || mark[i].line > count_nl(text, end))
++		return NULL;
++	p = find_line(mark[i].line);
++	q = dollar_line(p);
++	return (q - p > mark[i].col) ? p + mark[i].col : q;
++}
++
++// A jump is about to be made: "''" and "``" will come back here (vim's
++// setpcmark). The place they would have gone to moves down one. "G", "gg",
++// "H", "M", "L", "*", "#", and "{" "}" with no count, are jumps wherever
++// they land (always); a search, a mark, "%", "u" and ctrl-R only when they
++// get somewhere.
++static void mark_jump(int always)
++{
++	mark[MARK_PPC] = mark[MARK_PC];
++	mark_set(MARK_PC, dot);
++	mark_jmp = 1 + always;
++	mark_from = dot - text;
++	mark_mods = modified_count;
++}
++
++// The command is over. A search, a mark, ... that failed was no jump: the
++// place to go back to is the one from before it. Else vim's checkpcmark:
++// a jump that ends where it began, or whose place was cut since, gives
++// way to the one before it, if that is still there.
++static void mark_jumped(void)
++{
++	int same;
++
++	if (!mark_jmp)
++		return;
++	same = (mark[MARK_PC].line == count_nl(text, dot) + 1
++		&& mark[MARK_PC].col == dot - begin_line(dot));
++	if ((mark_jmp == 1 && dot - text == mark_from && modified_count == mark_mods)
++	 || ((same || !mark[MARK_PC].line) && mark[MARK_PPC].line)
++	) {
++		mark[MARK_PC] = mark[MARK_PPC];
+ 	}
++	mark_jmp = 0;
++}
++
++// k lines came in: the marks from line "from" on go down with their text
++static void mark_down(int from, int k)
++{
++	int i;
++
++	if (mark_off)
++		return;
++	for (i = 0; i < ARRAY_SIZE(mark); i++)
++		if (mark[i].line >= from)
++			mark[i].line += k;
+ }
+ 
+-static char *swap_context(char *p) // goto new context for '' command make this the current context
++// The line of mark i was cut. A small letter is gone with it, and so is a
++// place to jump back to; a big letter stays at that spot, line l.
++static void mark_gone(int i, int l)
+ {
+-	char *tmp;
++	mark[i].line = (i >= 26 && i < MARK_PC) ? l : 0;
++}
+ 
+-	// the current context is in mark[26]
+-	// the previous context is in mark[27]
+-	// only swap context if other context is valid
+-	if (text <= mark[27] && mark[27] <= end - 1) {
+-		tmp = mark[27];
+-		mark[27] = p;
+-		mark[26] = p = tmp;
++// "cc" on k lines from line l: vim cuts all but the first and empties that
++// one, so the marks of the first stay where they are, and a big letter on
++// one of the others goes to the line after it.
++static void mark_change(int l, int k)
++{
++	int i;
++
++	for (i = 0; i < ARRAY_SIZE(mark); i++) {
++		if (mark[i].line >= l + k)
++			mark[i].line -= k - 1;
++		else if (mark[i].line > l)
++			mark_gone(i, l + 1);
++	}
++}
++
++// size bytes were put in at p. Whole lines put where a line begins push
++// that line down too, anything else only the lines under it.
++static void mark_put(char *p, int size)
++{
++	int k = count_nl(p, p + size);
++
++	if (k)
++		mark_down(count_nl(text, p) + 1
++			+ !(p == begin_line(p) && p[size - 1] == '\n'), k);
++}
++
++// The marks of one line go "down" lines, lose "less" columns from the
++// left and gain "more": what "O" and "J" do to the line they work on.
++static void mark_shift(int line, int down, int less, int more)
++{
++	int i;
++
++	for (i = 0; i < ARRAY_SIZE(mark); i++) {
++		if (mark[i].line == line) {
++			mark[i].line += down;
++			mark[i].col = (mark[i].col > less ? mark[i].col - less : 0) + more;
++		}
++	}
++}
++
++// text[p..q] is about to go, and it is still there. vim's rules: lines
++// under the cut come up, and a mark on a line that goes is gone (as
++// mark_gone() has it). When the cut begins or ends inside a line, the line
++// it began in keeps its marks and the rest of the line it ended in joins
++// that one, its marks moved right by what stands before them now.
++static void mark_cut(char *p, char *q)
++{
++	int k = count_nl(p, q + 1);
++	int l, cp, part, tail, i, m;
++
++	if (!k || mark_off)
++		return;
++	l = count_nl(text, p) + 1;
++	cp = p - begin_line(p);
++	part = !(cp == 0 && *q == '\n');	// not whole lines
++	// "3cc": whole lines but for the last newline. nothing is left to join
++	tail = (cp == 0 && (q + 1 >= end || q[1] == '\n'));
++	for (i = 0; i < ARRAY_SIZE(mark); i++) {
++		m = mark[i].line;
++		if (m < l + part)
++			continue;
++		if (m >= l + k + part) {
++			mark[i].line -= k;
++		} else if (part && !tail && (m == l + k || (i >= 26 && i < MARK_PC))) {
++			// (vim takes the lines between out first: a big
++			// letter there stays, on the line that then joins)
++			mark[i].line = l;
++			mark[i].col += cp;
++		} else {
++			mark_gone(i, l);
++		}
+ 	}
+-	return p;
+ }
+ 
++# if ENABLE_FEATURE_VI_UNDO
++// a-z as they stand in m[], to bring back later. NULL: none is set
++static void *mark_keep(const struct vi_mark *m)
++{
++	int i;
++
++	for (i = 0; i < 26; i++)
++		if (m[i].line)
++			return xmemdup(m, sizeof(mark_was));
++	return NULL;
++}
++# endif
++
+ # if ENABLE_FEATURE_VI_VERBOSE_STATUS
+ static void yank_status(const char *op, const char *p, int cnt)
+ {
+@@ -1547,14 +1761,6 @@
+ 		dot         += bias;
+ 		end         += bias;
+ 		p           += bias;
+-#if ENABLE_FEATURE_VI_YANKMARK
+-		{
+-			int i;
+-			for (i = 0; i < ARRAY_SIZE(mark); i++)
+-				if (mark[i])
+-					mark[i] += bias;
+-		}
+-#endif
+ 		text = new_text;
+ 	}
+ 	memmove(p + size, p, end - size - p);
+@@ -1604,6 +1810,9 @@
+ 		goto thd0;
+ 	if (dest < text || dest >= end)
+ 		goto thd0;
++#if ENABLE_FEATURE_VI_YANKMARK
++	mark_cut(dest, src - 1);
++#endif
+ 	modified_count++;
+ 	if (src >= end)
+ 		goto thd_atend;	// just delete the end of the buffer
+@@ -1646,6 +1855,7 @@
+ 	while (*tail) {
+ 		undo_entry = *tail;
+ 		*tail = undo_entry->prev;
++		free(undo_entry->marks);
+ 		free(undo_entry);
+ 	}
+ }
+@@ -1762,6 +1972,12 @@
+ # endif
+ 	undo_entry->u_type = u_type;
+ 	undo_entry->cur = undo_cur;
++	undo_entry->lines = undo_lines;
++# if ENABLE_FEATURE_VI_YANKMARK
++	// as vim: "u" puts a-z back where they were before the step
++	if (!(u_type & UNDO_INS_CHAIN))
++		undo_entry->marks = mark_keep(mark_was);
++# endif
+ 
+ 	// Push it on undo stack
+ 	undo_entry->prev = undo_stack_tail;
+@@ -1769,6 +1985,19 @@
+ 	modified_count++;
+ }
+ 
++// A change that changed nothing is a step for "u" all the same, as vim
++// has it. It leaves the text as modified as it was, unless "mod".
++static void undo_nothing(int mod)
++{
++	if (undo_group)
++		return;		// this command has a step already
++	undo_push(dot, 0, UNDO_INS);
++	if (!mod) {
++		undo_stack_tail->u_type |= UNDO_NOMOD;
++		modified_count--;
++	}
++}
++
+ static void undo_push_insert(char *p, int len, int undo)
+ {
+ 	switch (undo) {
+@@ -1786,16 +2015,26 @@
+ 	}
+ }
+ 
+-// newlines in [p, q)
+-static int count_nl(const char *p, const char *q)
++# if ENABLE_FEATURE_VI_YANKMARK
++// "u" or ctrl-R has put back lines top+1 on, was_size of them, as size:
++// vim's mark rules for that (see above), then a-z go back where they
++// were before the step, those that were set (was: NULL, none was)
++static void undo_marks(const struct vi_mark *was, int top, int was_size, int size)
+ {
+-	int n = 0;
++	int i;
+ 
+-	while (p < q)
+-		if (*p++ == '\n')
+-			n++;
+-	return n;
++	mark_off = 0;
++	for (i = 0; was_size != size && i < ARRAY_SIZE(mark); i++) {
++		if (mark[i].line > top + was_size)
++			mark[i].line += size - was_size;
++		else if (mark[i].line > top)
++			mark_gone(i, top + 1);
++	}
++	for (i = 0; was && i < 26; i++)
++		if (was[i].line)
++			mark[i] = was[i];
+ }
++# endif
+ 
+ // Take the newest step off one stack, reverse it in text[] and put what
+ // would reverse that on the other stack: "u" moves a step from the undo
+@@ -1813,6 +2052,12 @@
+ 	int lo = 0, hi = -1, net = 0, cur = -1;
+ 	int top, size, lnum, cl = 0, cc = 0;
+ 	smallint was_lines, was_nl;
++# if ENABLE_FEATURE_VI_YANKMARK
++	struct vi_mark *was = NULL;	// a-z from before the step
++	void *now;			// and from before this, for the way back
++	int nl_was;			// the lines before this
++	int lines = 0;			// the step put or cut whole lines
++# endif
+ 
+ 	// Commit pending undo queue before popping (should be unnecessary)
+ 	undo_queue_commit();
+@@ -1822,6 +2067,11 @@
+ 		status_line("Already at %sest change", redo ? "new" : "old");
+ 		return;
+ 	}
++# if ENABLE_FEATURE_VI_YANKMARK
++	now = mark_keep(mark);
++	nl_was = count_nl(text, end);
++	mark_off = keep;	// undo_marks() moves them, once the step is back
++# endif
+ 
+ 	// Where will this step have worked? text[lo..hi) once it is done,
+ 	// net bytes longer than the stretch it stands in for.
+@@ -1830,6 +2080,7 @@
+ 
+ 		if (entry->cur >= 0)
+ 			cur = entry->cur;
++		IF_FEATURE_VI_YANKMARK(lines = entry->lines;)
+ 		if (hi < lo)
+ 			lo = hi = s;
+ 		if (s < lo)
+@@ -1869,6 +2120,9 @@
+ 			// make hole and put in text that was deleted
+ 			u_start += text_hole_make(u_start, entry->length);
+ 			memcpy(u_start, entry->undo_text, entry->length);
++# if ENABLE_FEATURE_VI_YANKMARK
++			mark_put(u_start, entry->length);
++# endif
+ 			if (keep)
+ 				inv = xzalloc(sizeof(*inv));
+ 		} else {
+@@ -1892,16 +2146,31 @@
+ 			inv->start = entry->start;
+ 			inv->length = entry->length;
+ 			inv->cur = entry->cur;
++			inv->lines = entry->lines;
+ 			if (!first)
+ 				inv->u_type |= UNDO_INS_CHAIN;
++			inv->u_type |= entry->u_type & UNDO_NOMOD;
+ 			inv->prev = *to;
+ 			*to = inv;
++# if ENABLE_FEATURE_VI_YANKMARK
++			if (first) {
++				inv->marks = now;
++				now = NULL;
++			}
++# endif
+ 		}
+ 		first = 0;
++# if ENABLE_FEATURE_VI_YANKMARK
++		if (entry->marks) {
++			free(was);
++			was = entry->marks;
++		}
++# endif
+ 		// Deallocate the object we just processed
+ 		*from = entry->prev;
++		if (!(entry->u_type & UNDO_NOMOD))
++			modified_count += redo ? 1 : -1;
+ 		free(entry);
+-		modified_count += redo ? 1 : -1;
+ 		if (!keep && del) {
+ 			// the delete under the typed char ends it. if it also
+ 			// opened the step, the next change opens a new one
+@@ -1912,12 +2181,20 @@
+ 		// For chained operations, continue all the way down the chain.
+ 	} while (chain && *from);
+ 
++# if ENABLE_FEATURE_VI_YANKMARK
++	free(now);
++# endif
++
+ 	// Where the cursor goes, by vim's rule. vim keeps a change as a block
+ 	// of whole lines, with the cursor from before it (line cl, column cc).
+ 	// The cursor returns there when that line is in the block or touches
+ 	// it, and else goes to the first line of the block.
+ 	if (end <= text) {
+ 		dot = text;
++# if ENABLE_FEATURE_VI_YANKMARK
++		if (keep)
++			undo_marks(was, 0, nl_was, 0);
++# endif
+ 		goto done;
+ 	}
+ 	if (lo > end - text)
+@@ -1931,6 +2208,38 @@
+ 	}
+ 	p = text + lo;
+ 	q = text + (hi > lo ? hi : lo);
++# if ENABLE_FEATURE_VI_YANKMARK
++	if (keep) {
++		// the lines vim put back, for the marks: text[p..q) as it is now
++		// stands where its other self was (it began with a newline if
++		// was_nl, ended with one if was_lines). a newline both begin with
++		// in the middle of a line ends that line, which neither changes
++		char *mp = p, *mq = q;
++		int whole = -1, bl = hi - lo - net;
++
++		if (!lines && (bl <= 0 || q == p)) {
++			// lines that came or went by typed text or "J": vim saw
++			// the line they joined or split change too
++			whole = 0;
++		} else if (p > text && p[-1] != '\n' && was_nl && (q == p || *p == '\n')) {
++			if (bl > 0 && q > p) {
++				// "\nX" for "\nY": "X" for "Y" from the next line on
++				mp++;
++				whole = (bl == 1 || was_lines) && (q == mp || q[-1] == '\n');
++			} else if ((bl > 0 || q > p) && q < end && *q == '\n') {
++				// "\nX" for nothing, where a line ends: "X\n" where
++				// the next one begins
++				mp++;
++				mq++;
++				whole = 1;
++			}
++		}
++		if (whole < 0)
++			whole = (p == text || p[-1] == '\n') && was_lines && (q == p || q[-1] == '\n');
++		size = count_nl(mp, mq) + !whole;
++		undo_marks(was, count_nl(text, mp), size - (count_nl(text, end) - nl_was), size);
++	}
++# endif
+ 	top = count_nl(text, p);	// the line above the block
+ 	size = count_nl(p, q);		// the lines the block holds now
+ 	if ((lo == 0 || p[-1] == '\n') && was_lines && (q == p || q[-1] == '\n')) {
+@@ -1961,6 +2270,9 @@
+ 			dot++;
+ 	}
+  done:
++# if ENABLE_FEATURE_VI_YANKMARK
++	free(was);
++# endif
+ 	refresh(FALSE);
+ }
+ 
+@@ -1973,6 +2285,7 @@
+ #else
+ # define flush_undo_data()   ((void)0)
+ # define undo_queue_commit() ((void)0)
++# define undo_nothing(mod)   ((void)0)
+ #endif /* ENABLE_FEATURE_VI_UNDO */
+ 
+ //----- Dot Movement Routines ----------------------------------
+@@ -2113,7 +2426,7 @@
+ static void start_new_cmd_q(char c)
+ {
+ 	// get buffer for new cmd
+-	dotcnt = cmdcnt ?: 1;
++	dotcnt = cmdcnt;	// 0: none. "." of "dG" is "dG", not "d1G"
+ 	last_modifying_cmd[0] = c;
+ 	lmc_len = 1;
+ 	adding2q = 1;
+@@ -2192,6 +2505,10 @@
+ 	size = (statbuf.st_size < INT_MAX ? (int)statbuf.st_size : INT_MAX);
+ 	p += text_hole_make(p, size);
+ 	cnt = full_read(fd, p, size);
++#if ENABLE_FEATURE_VI_YANKMARK
++	if (cnt > 0)
++		mark_put(p, cnt);
++#endif
+ 	if (cnt < 0) {
+ 		status_line_bold_errno(fn);
+ 		p = text_hole_delete(p, p + size - 1, NO_UNDO);	// un-do buffer insert
+@@ -2394,6 +2711,11 @@
+ 		modified_count++;
+ #endif
+ 		p += 1 + stupid_insert(p, c);	// insert the char
++#if ENABLE_FEATURE_VI_YANKMARK
++		// a line typed open takes no mark with it: those under it go down
++		if (c == '\n')
++			mark_down(count_nl(text, p) + 1, 1);
++#endif
+ #if ENABLE_FEATURE_VI_SETOPTS
+ 		if (showmatch && strchr(")]}", c) != NULL) {
+ 			showmatching(p - 1);
+@@ -2510,6 +2832,7 @@
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 	// init the marks
+ 	memset(mark, 0, sizeof(mark));
++	mark[MARK_PC].line = 1;
+ #endif
+ 	return rc;
+ }
+@@ -2532,6 +2855,9 @@
+ 	bias = text_hole_make(p, i);
+ 	p += bias;
+ 	memcpy(p, s, i);
++#if ENABLE_FEATURE_VI_YANKMARK
++	mark_put(p, i);
++#endif
+ 	return bias;
+ }
+ 
+@@ -2671,7 +2997,7 @@
+ static char *get_one_address(char *p, int *result, int *valid)
+ {
+ 	int num, sign, addr, got_addr;
+-# if ENABLE_FEATURE_VI_YANKMARK || ENABLE_FEATURE_VI_SEARCH
++# if ENABLE_FEATURE_VI_SEARCH
+ 	char *q, c;
+ # endif
+ 	IF_FEATURE_VI_SEARCH(int dir;)
+@@ -2697,20 +3023,13 @@
+ 		}
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 		else if (!got_addr && *p == '\'') {	// is this a mark addr
+-			p++;
+-			c = tolower(*p);
+-			p++;
+-			q = NULL;
+-			if (c >= 'a' && c <= 'z') {
+-				// we have a mark
+-				c = c - 'a';
+-				q = mark[(unsigned char) c];
+-			}
+-			if (q == NULL) {	// is mark valid
++			addr = mark_slot(p[1]);
++			p += 2;
++			if (!mark_pos(addr)) {
+ 				status_line_bold("Mark not set");
+ 				return NULL;
+ 			}
+-			addr = count_lines(text, q);
++			addr = mark[addr].line;
+ 			got_addr = TRUE;
+ 		}
+ # endif
+@@ -3142,7 +3461,20 @@
+ 			q = begin_line(dot);	// assume .,. for the range
+ 			r = end_line(dot);
+ 		}
++#if ENABLE_FEATURE_VI_YANKMARK
++		mark_jump(1);	// vim: "``" comes back to where ":d" was typed
++#endif
++#if ENABLE_FEATURE_VI_UNDO
++		// vim goes to the first line before it cuts: "u" comes back
++		// to its first char that is not a blank
++		for (dot = q; isblank(*dot); dot++)
++			continue;
++		if (*dot == '\n' && dot > q)
++			dot--;
++		undo_cur = dot - text;
++#endif
+ 		dot = yank_delete(q, r, WHOLE, YANKDEL, ALLOW_UNDO);	// save, then delete lines
++		dot_begin();
+ 		dot_skip_over_ws();
+ 	} else if (strncmp(cmd, "edit", cmdlen) == 0) {	// Edit a file
+ 		int size;
+@@ -4243,7 +4575,7 @@
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 	// vi's rule, kept by vim: a delete by one of these motions lands in "1
+ 	// even when it stays inside one line
+-	use_reg_one = (c && strchr("%{}/?nN", c) != NULL);
++	use_reg_one = (c && strchr("%{}/?nN`", c) != NULL);
+ #endif
+ 
+ 	if (c == 'i' || c == 'a') {
+@@ -4255,7 +4587,7 @@
+ #if ENABLE_FEATURE_VI_UNDO
+ 		// "u" brings the cursor back to where the object began
+ 		if (buftype != -1)
+-			undo_cur = (buftype == EMPTY_OBJ ? dot : *start) - text;
++			undo_cur = (buftype <= EMPTY_OBJ ? dot : *start) - text;
+ #endif
+ 		return buftype;
+ 	}
+@@ -4272,11 +4604,12 @@
+ 			if (cmd_error)
+ 				buftype = -1;
+ 		}
+-	} else if (c && strchr("^%$0bBeEfFtThnN/?*#|{}\b\177wW", c)) {
++	} else if (c && strchr("^%$0bBeEfFtThnN/?*#|{}`\b\177wW", c)) {
+ 		// A move by chars, and what an operator takes of it: vim's
+ 		// rules (":help exclusive"). "$ e E f t %" take the char they
+ 		// land on, the rest stop short of it.
+ 		int incl = strchr("%$eEft", c) != NULL;
++		int eol;
+ 
+ 		if (strchr("wWeE", c))
+ 			incl = word_op(c, cmd);
+@@ -4297,15 +4630,16 @@
+ 			q = p;
+ 			p = t;
+ 		}
+-		// the end of a line is no char to take
+-		if (incl && *q == '\n')
++		// the end of a line is no char to take ("$" on an empty one)
++		eol = (incl && *q == '\n');
++		if (eol)
+ 			incl = 0;
+ 		buftype = PARTIAL;
+ 		if (!incl) {
+ 			if (q == p) {
+ 				// nowhere to go, "c0" in column 0: nothing is
+ 				// taken, and "c" still starts to insert
+-				buftype = EMPTY_OBJ;
++				buftype = eol ? EMPTY_EOL : EMPTY_OBJ;
+ 			} else if (q[-1] == '\n') {
+ 				// it stops at the start of a later line: the line
+ 				// before is the last one taken, whole when the
+@@ -4342,6 +4676,8 @@
+ 		// this indicates we've hit EOL
+ 		if (tmpcnt == dot - p)
+ 			dot--;
++		else if (dot == p && *p == '\n')
++			buftype = EMPTY_OBJ;	// an empty line: "dl" takes nothing
+ 	}
+ 
+ 	if (buftype == -1) {
+@@ -4402,9 +4738,7 @@
+ 	int dir;
+ 	int cnt, i, j;
+ 	int c1;
+-#if ENABLE_FEATURE_VI_YANKMARK
+ 	char *orig_dot = dot;
+-#endif
+ #if ENABLE_FEATURE_VI_UNDO
+ 	int allow_undo = ALLOW_UNDO;
+ 	int undo_del = UNDO_DEL;
+@@ -4462,6 +4796,11 @@
+ 	}
+ 
+  key_cmd_mode:
++#if ENABLE_FEATURE_VI_YANKMARK
++	// vim's jumps. "''" and "``" go back to where the last one began
++	if (c > 0 && c < 0x7f && strchr("'`GHLMg%{}/?nN*#u\x12", c))
++		mark_jump(strchr("GHLMg*#", c) || (strchr("{}", c) && cmdcnt <= 1));
++#endif
+ 	switch (c) {
+ 		//case 0x01:	// soh
+ 		//case 0x09:	// ht
+@@ -4599,51 +4938,45 @@
+ 			indicate_error();
+ 		}
+ 		break;
+-	case '\'':			// '- goto a specific mark
+-		c1 = (get_one_char() | 0x20);
+-		if ((unsigned)(c1 - 'a') <= 25) { // a-z?
+-			c1 = (c1 - 'a');
+-			// get the b-o-l
+-			q = mark[c1];
+-			if (text <= q && q < end) {
+-				dot = q;
+-				dot_begin();	// go to B-o-l
+-				dot_skip_over_ws();
+-			} else {
+-				indicate_error();
+-			}
+-		} else if (c1 == '\'') {	// goto previous context
+-			dot = swap_context(dot);	// swap current and previous context
+-			dot_begin();	// go to B-o-l
+-			dot_skip_over_ws();
+-#if ENABLE_FEATURE_VI_YANKMARK
+-			orig_dot = dot;	// this doesn't update stored contexts
+-#endif
+-		} else {
++	case '\'':			// '- go to the line of a mark
++	case '`':			// `- go to a mark
++		c1 = mark_slot(get_one_char());
++		// "''" and "``" go where the last jump began, and the jump
++		// being made now has just pushed that down one
++		p = mark_pos(c1 == MARK_PC ? MARK_PPC : c1);
++		if (!p) {
+ 			indicate_error();
++			// vim: even so, "j" and "k" now aim at this column
++			orig_dot = NULL;
++			break;
++		}
++		dot = p;
++		if (c == '\'') {
++			dot_begin();
++			dot_skip_over_ws();
+ 		}
+ 		break;
+-	case 'm':			// m- Mark a line
+-		// this is really stupid.  If there are any inserts or deletes
+-		// between text[0] and dot then this mark will not point to the
+-		// correct location! It could be off by many lines!
+-		// Well..., at least its quick and dirty.
+-		c1 = (get_one_char() | 0x20) - 'a';
+-		if ((unsigned)c1 <= 25) { // a-z?
+-			// remember the line
+-			mark[c1] = dot;
+-		} else {
++	case 'm':			// m- set a mark: a-z, A-Z, or ' for the jump-back place
++		c1 = mark_slot(get_one_char());
++		if (c1 < 0)
+ 			indicate_error();
+-		}
++		else
++			mark_set(c1, dot);
+ 		break;
+ 	case 'P':			// P- Put register before
+ 	case 'p':			// p- put register after
+ 		p = reg[YDreg];
+ 		if (p == NULL) {
+ 			status_line_bold("Nothing in register %c", what_reg());
++			undo_nothing(0);
+ 			end_cmd_q();	// the register was for this command only
+ 			break;
+ 		}
++		if (!*p) {	// that nothing: the cursor stays
++			undo_nothing(0);
++			end_cmd_q();
++			break;
++		}
+ 		cnt = 0;
+ 		i = cmdcnt ?: 1;
+ 		// are we putting whole lines or strings
+@@ -4752,7 +5085,9 @@
+ 			if (cmdcnt)	// update saved count if current count is non-zero
+ 				dotcnt = cmdcnt;
+ 			last_modifying_cmd[lmc_len] = '\0';
+-			ioq = ioq_start = xasprintf("%u%s", dotcnt, last_modifying_cmd);
++			ioq = ioq_start = dotcnt
++				? xasprintf("%u%s", dotcnt, last_modifying_cmd)
++				: xstrdup(last_modifying_cmd);
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 			// with the register that command named, as vim,
+ 			// unless this "." names one of its own. "1 to "8
+@@ -4891,6 +5226,7 @@
+ 			dot_begin();	// this was a standalone zero
+ 		} else {
+ 			cmdcnt = cmdcnt * 10 + (c - '0');	// this 0 is part of a number
++			keep_index = TRUE;	// and no move: "j" still aims where it did
+ 		}
+ 		break;
+ 	case ':':			// :- the colon mode commands
+@@ -4899,15 +5235,13 @@
+ 		break;
+ 	case '<':			// <- Left  shift something
+ 	case '>':			// >- Right shift something
+-		cnt = count_lines(text, dot);	// remember what line we are on
+-		save_dot = dot;
+ 		i = find_range(&p, &q, c);
++		keep_index = FALSE;	// "j" aims where the operator leaves it
+ 		if (i == -1)
+ 			goto dc6;
+-		if (i == EMPTY_OBJ)
++		if (i <= EMPTY_OBJ)
+ 			p = q = dot;	// nothing inside the pair: the line that closes it
+-		if (dot == save_dot || i == EMPTY_OBJ)
+-			cnt = count_lines(text, p);	// a text object: go to its first line
++		cnt = count_lines(text, p);	// as vim: go to the first line shifted
+ 		i = count_lines(p, q);	// # of lines we are shifting
+ 		for (p = begin_line(p); i > 0; i--, p = next_line(p)) {
+ 			if (c == '<') {
+@@ -4932,7 +5266,8 @@
+ 			allow_undo = ALLOW_UNDO_CHAIN;
+ #endif
+ 		}
+-		dot = find_line(cnt);	// what line were we on
++		undo_nothing(1);	// no line to shift: a change all the same
++		dot = find_line(cnt);
+ 		dot_skip_over_ws();
+ 		end_cmd_q();	// stop adding to q
+ 		break;
+@@ -4955,8 +5290,10 @@
+ 		dot = dollar_line(dot);	// move to before NL
+ 		// copy text into a register and delete
+ 		dot = yank_delete(save_dot, dot, PARTIAL, YANKDEL, ALLOW_UNDO);	// delete to e-o-l
+-		if (c == 'C')
++		if (c == 'C') {
++			undo_nothing(0);	// an empty line: vim's step all the same
+ 			goto dc_i;	// start inserting
++		}
+ #if ENABLE_FEATURE_VI_DOT_CMD
+ 		if (c == 'D')
+ 			end_cmd_q();	// stop adding to q
+@@ -5014,9 +5351,13 @@
+ 		// twice. the cursor stays where the lines met.
+ 		if (cmdcnt > 1)
+ 			cmdcnt--;
++		if (cmdcnt <= 1 && end_line(dot) >= end - 1) {
++			indicate_error();	// no line below this one
++			goto dc6;
++		}
+ 		do {
+ 			q = end_line(dot);
+-			if (q >= end - 1)	// no line below this one
++			if (q >= end - 1)	// no more: "5J" joins what there is
+ 				break;
+ 			dot = q;		// move to NL
+ 			// the NL goes, and the blanks that begin the next line
+@@ -5026,9 +5367,20 @@
+ 			// join, a blank already ends this line, or a ")"
+ 			// begins the next
+ 			i = (dot > text && !isspace(dot[-1]) && *p != '\n' && *p != ')');
++#if ENABLE_FEATURE_VI_YANKMARK
++			// the marks of the line that comes up keep to their text,
++			// and the first line keeps its own: moved here, by vim's rule
++			j = count_nl(text, dot) + 2;	// the line that comes up
++			mark_shift(j, -1, p - dot - 1 - i, dot - begin_line(dot));
++			mark_down(j + 1, -1);
++			mark_off = 1;
++#endif
+ 			dot = text_hole_delete(dot, p - 1, allow_undo);
+ 			if (i)
+ 				string_insert(dot, " ", ALLOW_UNDO_CHAIN);
++#if ENABLE_FEATURE_VI_YANKMARK
++			mark_off = 0;
++#endif
+ #if ENABLE_FEATURE_VI_UNDO
+ 			allow_undo = ALLOW_UNDO_CHAIN;
+ #endif
+@@ -5048,7 +5400,10 @@
+ 		break;
+ 	case 'M':			// M- goto middle line on screen
+ 		dot = screenbegin;
+-		for (cnt = 0; cnt < (rows-1) / 2; cnt++)
++		cnt = count_lines(screenbegin, end - 1);
++		if (cnt > rows - 1)
++			cnt = rows - 1;
++		for (cnt = (cnt + 1) / 2; --cnt > 0;)
+ 			dot = next_line(dot);
+ 		dot_skip_over_ws();
+ 		break;
+@@ -5070,6 +5425,12 @@
+ 			// done in char_insert() for 'O'+autoindent
+ 			dot_prev();
+ 		}
++#if ENABLE_FEATURE_VI_YANKMARK
++		// the line opened above took the place of this one, and this
++		// one's marks go down with it
++		if (c == 'O')
++			mark_shift(count_nl(text, dot) + 1, 1, 0, 0);
++#endif
+ 		goto dc_i;
+ 		break;
+ 	case 'R':			// R- continuous Replace char
+@@ -5095,21 +5456,25 @@
+ 			undo_cur = (p < q ? q : p) - text;
+ #endif
+ 		}
+-		do {
+-			// (at the first char of the text "X" has nothing before
+-			// it to look at, let alone to cut)
+-			if ((dir == 0 || dot > text) && dot[dir] != '\n') {
+-				if (c == 'X')
+-					dot--;	// delete prev char
+-				dot = yank_delete(dot, dot, PARTIAL, YANKDEL, allow_undo);	// delete char
+-#if ENABLE_FEATURE_VI_UNDO
+-				allow_undo = ALLOW_UNDO_CHAIN;
+-#endif
+-			}
+-		} while (--cmdcnt > 0);
+-		end_cmd_q();	// stop adding to q
++		// the chars of this line from the cursor on ("X": before it),
++		// as many as the count asks and the line has
++		p = q = dot;
++		if (dir == 0) {
++			while (--cmdcnt > 0 && *q != '\n' && q[1] != '\n')
++				q++;
++		} else {
++			do {
++				if (p > text && p[-1] != '\n')
++					p--;
++			} while (--cmdcnt > 0);
++		}
++		if (dir == 0 ? *dot != '\n' : p < dot)
++			dot = yank_delete(p, dir == 0 ? q : dot - 1, PARTIAL, YANKDEL, allow_undo);
++		else
++			undo_nothing(0);
+ 		if (c == 's')
+ 			goto dc_i;	// start inserting
++		end_cmd_q();	// stop adding to q
+ 		break;
+ 	case 'Z':			// Z- if modified, {write}; exit
+ 		c1 = get_one_char();
+@@ -5175,10 +5540,23 @@
+ #endif
+ 		// determine range, and whether it spans lines
+ 		buftype = find_range(&p, &q, c);
++		keep_index = FALSE;	// "j" aims where the operator leaves it
+ 		if (c == 'S')
+ 			c = 'c';
+-		if (buftype == EMPTY_OBJ && c == 'c')
+-			goto dc_i;	// nothing inside "()": write there
++		if (buftype <= EMPTY_OBJ && c != 'y') {
++			if (buftype == EMPTY_OBJ || c == 'c')
++				undo_nothing(0);
++			if (c == 'c')
++				goto dc_i;	// nothing inside "()": write there
++			goto dc6;
++		}
++# if ENABLE_FEATURE_VI_YANKMARK
++		if (buftype <= EMPTY_OBJ && c == 'y') {
++			text_yank((char *)"", (char *)"", YDreg, PARTIAL);
++			number_yank((char *)"", (char *)"", PARTIAL, YANKONLY);
++			goto dc6;
++		}
++# endif
+ 		if (buftype < 0)	// invalid range
+ 			goto dc6;
+ 		if (c == 'd' && buftype == MULTI) {
+@@ -5218,6 +5596,14 @@
+ 			}
+ #endif
+ 		}
++#if ENABLE_FEATURE_VI_YANKMARK
++		// the lines go and an empty one comes, which is not how vim
++		// changes lines: the marks are moved here, by its rule
++		if (c == 'c' && buftype == WHOLE) {
++			mark_change(count_nl(text, p) + 1, count_nl(p, q + 1));
++			mark_off = 1;
++		}
++#endif
+ 		dot = yank_delete(p, q, buftype, yf, ALLOW_UNDO);	// delete word
+ 		if (buftype == WHOLE) {
+ 			if (c == 'c') {
+@@ -5243,6 +5629,9 @@
+ 				dot = save_dot;
+ 			}
+ 		}
++#if ENABLE_FEATURE_VI_YANKMARK
++		mark_off = 0;
++#endif
+ 		// if CHANGING, not deleting, start inserting after the delete
+ 		if (c == 'c') {
+ 			goto dc_i;	// start inserting
+@@ -5294,6 +5683,8 @@
+ 				dot = char_insert(dot, c1, allow_undo);
+ 			} while (--cmdcnt > 0);
+ 			dot_left();
++		} else {
++			cmd_error = TRUE;	// called off: no change, no bell
+ 		}
+ 		end_cmd_q();	// stop adding to q
+ 		break;
+@@ -5370,11 +5761,6 @@
+ 	if (dot != end) {
+ 		dot = bound_dot(dot);	// make sure "dot" is valid
+ 	}
+-#if ENABLE_FEATURE_VI_YANKMARK
+-	if (dot != orig_dot)
+-		check_context(c);	// update the current context
+-#endif
+-
+ 	if (!isdigit(c))
+ 		cmdcnt = 0;		// cmd was not a number, reset cmdcnt
+ 	cnt = dot - begin_line(dot);
+@@ -5385,6 +5771,14 @@
+ 	// it, and not only there: keys that come faster than the screen is
+ 	// redrawn (a paste, a slow line) skip the redraw, and "3lj" then
+ 	// aimed for the column from before the "3l".
++	// As vim: a key that left the cursor where it was because it failed,
++	// or could go no further, or only names a register or sets a mark,
++	// has not said where "j" and "k" should aim.
++	if (dot == orig_dot && c > 0 && c < 0x7f
++	 && (cmd_error || strchr("\"mhl \b\177", c))
++	) {
++		keep_index = TRUE;
++	}
+ 	if (!keep_index)
+ 		cindex = *dot == '\n' ? get_column(dot)
+ 				: next_column(*dot, get_column(dot)) - 1;
+@@ -5648,7 +6042,6 @@
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 	YDreg = 26;			// default Yank/Delete reg
+ //	Ureg = 27; - const		// hold orig line for "U" cmd
+-	mark[26] = mark[27] = text;	// init "previous context"
+ #endif
+ 
+ #if ENABLE_FEATURE_VI_CRASHME
+@@ -5710,6 +6103,10 @@
+ 		if (cmd_mode == 0) {
+ 			undo_group = 0;
+ 			undo_cur = dot - text;
++			undo_lines = (c > 0 && c < 0x7f && strchr("dpPoO:", c));
++# if ENABLE_FEATURE_VI_YANKMARK
++			memcpy(mark_was, mark, sizeof(mark_was));
++# endif
+ 		} else if (!undo_group) {
+ 			undo_cur = -1;
+ 		}
+@@ -5732,10 +6129,22 @@
+ 		 && c < 0x7f // (Unicode and such)
+ 		 && strchr(modifying_cmds, c)
+ 		) {
++			// as vim: an operator whose move fails has changed
++			// nothing, and "." goes on meaning the change before
++			lmc_was_len = -1;
++			if (strchr("cd<>rJ", c)) {
++				lmc_was_len = lmc_len;
++				memcpy(lmc_was, last_modifying_cmd, lmc_len);
++				dotcnt_was = dotcnt;
++				IF_FEATURE_VI_YANKMARK(dotreg_was = dotreg;)
++			}
+ 			start_new_cmd_q(c);
+ 		}
+ #endif
+ 		do_cmd(c);		// execute the user command
++#if ENABLE_FEATURE_VI_YANKMARK
++		mark_jumped();
++#endif
+ #if ENABLE_FEATURE_VI_DOT_CMD
+ 		// Back in command mode the command is over, and so is what "."
+ 		// remembers of it. One that left early and went on remembering
+@@ -5743,6 +6152,15 @@
+ 		// ended: it repeated itself.
+ 		if (cmd_mode == 0)
+ 			adding2q = 0;
++		if (lmc_was_len >= 0) {
++			if (cmd_error) {
++				lmc_len = lmc_was_len;
++				memcpy(last_modifying_cmd, lmc_was, lmc_len);
++				dotcnt = dotcnt_was;
++				IF_FEATURE_VI_YANKMARK(dotreg = dotreg_was;)
++			}
++			lmc_was_len = -1;
++		}
+ #endif
+ 
+ 		// poll to see if there is input already waiting. if we are

@@ -1,8 +1,9 @@
 # what vi must do with its keys: real vim's answer, row by row.
 #
-# 0003-vi-does-vim-keys.patch and 0004-vi-star-hash-search-as-vim.patch make
-# the stick's vi answer as vim does, and gate G70 holds it to this table at
-# every build. a row is three fields with one tab between them:
+# 0003-vi-does-vim-keys.patch, 0004-vi-star-hash-search-as-vim.patch and
+# 0005-vi-marks-as-vim.patch make the stick's vi answer as vim does, and gate
+# G70 holds it to this table at every build. a row is three fields with one
+# tab between them:
 #
 #   keys    typed at a terminal, one at a time, into a vi that opened the text
 #   text    the file before
@@ -847,3 +848,868 @@ G$d?hill\r	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vei
 2G$d*	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the vein runs\n  to @d\nvein of the hill\n\nlast vein\n
 gg0c/runs\rZ \e	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	Z@ runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n
 gg0wcnZ\e	the vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n	the @vein runs\n  to old ned and the old\nvein of the hill\n\nlast vein\n
+#
+# marks, and what else vim does that this did not (0005)
+#
+# marks: m ' ` '' ``
+gg0wmaG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaG'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg02jwmagg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg02jwmagg'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+3G$maggjl`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eigh@t\nnine ten\neleven twelve\n
+3G$maggjl'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0wmaw`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma0`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg02wma0'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0jwmajmbgg`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  sev@en eight\nnine ten\neleven twelve\n
+gg0jwmajmbgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour @five six\n  seven eight\nnine ten\neleven twelve\n
+gg0jwmajmbgg'b`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour @five six\n  seven eight\nnine ten\neleven twelve\n
+Gma1G`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+G$mbgg`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelv@e\n
+gg0maG$`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+2G0wmaggmaG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+3Gmagg2jl'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+3G0magg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n@  seven eight\nnine ten\neleven twelve\n
+G``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+G''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+ggG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+3G``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+3G''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w3G````	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0w3G''''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0w3G``''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0wG3G``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg0wG3G''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg0wG3G````	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0w/six\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w/six\r''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w/e\rn``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thr@ee\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w/e\rnn''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+G?two\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg0w*``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+2G0w#``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+3G0}``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n@  seven eight\nnine ten\neleven twelve\n
+3G0{''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0wL``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+G0wH``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg0wM''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmajj`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  se@ven eight\nnine ten\neleven twelve\n
+gg0wmajj'a''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0wmajj`a````	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3G`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0wma3GG`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg0wma3GG'a''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+Ggg``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+Ggg''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+G$gg0``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelv@e\n
+jl``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+2j``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w3j``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wG``x	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @wo three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+G0wgg``x	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @welve\n
+gg0w:3\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w:3\r''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+3Gw:1\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+GG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wGG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wjjG``k``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg0w3G``j``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0w3Gj``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wG``G``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0f(%``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wG``3G``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wG``3G''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaG$d`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @e\n
+gg0wma3Gwd`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @eight\nnine ten\neleven twelve\n
+3Gwmagg0wd`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @eight\nnine ten\neleven twelve\n
+gg0wmaGd'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+3Gmaggd'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@nine ten\neleven twelve\n
+gg02wma0d`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0ma2wd`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3Gwy`aP	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3Gwy`ap	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one t@two three\nfour five six\n  seven wo three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+3Gwmagg0wy`aP	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaGy'aP	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\none two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3Gwc`aX\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @Xeight\nnine ten\neleven twelve\n
+3Gwmagg0wc`aX\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @Xeight\nnine ten\neleven twelve\n
+gg0wmaGc'aX\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@X\n
+gg0wGd``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one@ \neleven twelve\n
+gg0wGd''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+gg0w3Gwd``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @eight\nnine ten\neleven twelve\n
+gg0w3Gy``P	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0d`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wd'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmad`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmad'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n  seven eight\nnine ten\neleven twelve\n
+2G0ma3Gwd`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@eight\nnine ten\neleven twelve\n
+2G0mb3G0d`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n  @seven eight\nnine ten\neleven twelve\n
+3G0maggwd`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one@ \n  seven eight\nnine ten\neleven twelve\n
+gg0wma3G0d`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one@ \n  seven eight\nnine ten\neleven twelve\n
+gg0wmaG$d`a.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @e\n
+gg0wma3Gwd`au	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma2Gd`ap	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thre@e\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaw"qd`a"qp	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one ttwo@ hree\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3Gwd`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one eigh@t\nnine ten\neleven twelve\n
+gg0wmajd'a''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	  @seven eight\nnine ten\neleven twelve\n
+gg0wma2wmb0d`b`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3G>'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\t@one two three\n\tfour five six\n\t  seven eight\nnine ten\neleven twelve\n
+gg0wma3G<'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\nseven eight\nnine ten\neleven twelve\n
+gg0wmAG`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmAG'A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaGmAgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaGmAgg`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg0wmAGmagg`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w'A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmZG`Z	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmAG$d`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @e\n
+gg0wmAGd'A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+gg0wmAGy`AP	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine tentwo three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaG`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+3Gwmaggdd`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmaggddG'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n  @seven eight\nnine ten\neleven twelve\n
+3Gwma3Gddgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\nnine ten\neleven twelve\n
+3Gwma3Gddgg'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\nnine ten\neleven twelve\n
+3Gwma3Gddugg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwmagg2dd`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	  seven @eight\nnine ten\neleven twelve\n
+3GwmaggOnew\e`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	new\none two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwmaggonew\eG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nnew\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmaggyyP`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\none two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmaggyypG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\none two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwma0xgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n seven e@ight\nnine ten\neleven twelve\n
+3Gwma0ixy\egg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\nxy  seve@n eight\nnine ten\neleven twelve\n
+3G$ma0dwgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\nseven eigh@t\nnine ten\neleven twelve\n
+3G$maDgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eig@h\nnine ten\neleven twelve\n
+3GwmakJgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six seven @eight\nnine ten\neleven twelve\n
+3GwmaJgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight nine ten\neleven twelve\n
+3GwmaggJG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three four five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmaccX\egg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n@X\nnine ten\neleven twelve\n
+3GwmaSX\egg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n@X\nnine ten\neleven twelve\n
+3Gwma2GddP3G`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwma2Gddp`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n  seven @eight\nfour five six\nnine ten\neleven twelve\n
+3Gwmaggdd.`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	  seven @eight\nnine ten\neleven twelve\n
+3GwmaggddjdG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n
+3Gwma2GdGgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\n
+3GwmaGdd`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\n
+3Gwmaggddu`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmaggOx\eu`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwmai\r\egg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven@ \neight\nnine ten\neleven twelve\n
+3Gwmahi\r\egg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seve@n\n eight\nnine ten\neleven twelve\n
+3Gwmali\r\egg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @e\night\nnine ten\neleven twelve\n
+3Gwmagg0d/seven\r`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	seven ei@ght\nnine ten\neleven twelve\n
+3Gwmagg0wd/eight\r`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one eigh@t\nnine ten\neleven twelve\n
+2Gwma3Gwmbggdd`a`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwmaggdjgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	  seven @eight\nnine ten\neleven twelve\n
+3Gwma2Gdjgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nnine ten\neleven twelve\n
+3Gwmaggdd``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwggddG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w3GggddG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n  seven eight\nnine ten\neleven twelve\n
+3GwmaggddG`ad`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmA3Gddgg`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\nnine te@n\neleven twelve\n
+3GwmAggdd`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmA3Gddugg`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine te@n\neleven twelve\n
+3Gwma:1d\r`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwma:3d\rgg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\nnine ten\neleven twelve\n
+gg0wmaG:'ad\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3Gmb:'a,'bd\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@nine ten\neleven twelve\n
+gg0wmAG:'Ad\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n  seven eight\nnine ten\neleven twelve\n
+3Gwma:1,2d\r`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	  seven @eight\nnine ten\neleven twelve\n
+3Gwma:1\rdd`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n  seven @eight\nnine ten\neleven twelve\n
+# marks and what moves them: lines put in and cut, u and ctrl-R, J, O, cc; > < and :d
+3Gwma0i\r\egg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n@\n  seven eight\nnine ten\neleven twelve\n
+3Gwma0i\r\eG'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n@\n  seven eight\nnine ten\neleven twelve\n
+3GwmaOx\egg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\nx\n  seven @eight\nnine ten\neleven twelve\n
+3Gwmaox\egg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nx\nnine ten\neleven twelve\n
+3GmaoX\egg'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nX\nnine ten\neleven twelve\n
+3GmaOX\eG'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\nX\n  @seven eight\nnine ten\neleven twelve\n
+3Gma0i\r\egg'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n@\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3Gdd4Gmau`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+3Gwma3Gddu\x12gg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\nnine ten\neleven twelve\n
+3Gwma3Gddu\x12ugg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwmaggddu\x12`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwmaggddu\x12u`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+gg0w3Gwma1G0wd`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one eigh@t\nnine ten\neleven twelve\n
+G1G0w3Gwmagg0wd`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one eigh@t\nnine ten\neleven twelve\n
+gg0w3Gm'gg``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0w3Gm`gg''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0wma3Gwy`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwmagg0wy`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+gg0wmaGy'a''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+3G>gg	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\t@one two three\n\tfour five six\n\t  seven eight\nnine ten\neleven twelve\n
+3G>k	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n\t@four five six\n\t  seven eight\nnine ten\neleven twelve\n
+gg>2j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\t@one two three\n\tfour five six\n\t  seven eight\nnine ten\neleven twelve\n
+3G<gg	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\nseven eight\nnine ten\neleven twelve\n
+3Gmagg>'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\t@one two three\n\tfour five six\n\t  seven eight\nnine ten\neleven twelve\n
+3G0wmagg0w>`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\t@one two three\n\tfour five six\n\t  seven eight\nnine ten\neleven twelve\n
+gg0wma3G0w>`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\t@one two three\n\tfour five six\n\t  seven eight\nnine ten\neleven twelve\n
+gg0wmawd`a"1p	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one ttwo@ hree\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmawd`a"1P	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two@ three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmawd`ap	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one ttwo@ hree\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaGdd1G0wwd`a"1p	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one ttwo@ hree\nfour five six\n  seven eight\nnine ten\n
+gg0wmaGdd1G0wwd`a"2p	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one three\n@eleven twelve\nfour five six\n  seven eight\nnine ten\n
+3Gwmagg3ccX\e`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@X\nnine ten\neleven twelve\n
+2Gwmagg3ccX\e`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@X\nnine ten\neleven twelve\n
+ggwmagg3ccX\e`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@X\nnine ten\neleven twelve\n
+3Gwmaggcjx\eG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	x\n  seven @eight\nnine ten\neleven twelve\n
+4Gwmaggcjx\eG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	x\n  seven eight\nnine @ten\neleven twelve\n
+gg0wmaGmb:'a,'bd\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+gg0wma3G:'a\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+2Gma4Gmbgg:'a,'bd\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@eleven twelve\n
+2GmA4GmBgg:'A,'Bd\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@eleven twelve\n
+2Gmagg:'a\rx	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@our five six\n  seven eight\nnine ten\neleven twelve\n
+gg:'z\rx	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@ne two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+2Gmagg:'ad\r`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n  @seven eight\nnine ten\neleven twelve\n
+GmAddgg`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\n
+GmAddgg'A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\n
+GmaddggG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\n@nine ten\n
+3GwmaggdG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+3GwmAggdG`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+GggdG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+GggdG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+3GwggdG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+gg0wjddGwmbugg`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg0wma3Gdd1G$mau`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmA3Gdd1G$mAu`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thre@e\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w3Gddu``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\n@nine ten\neleven twelve\n
+gg0w3Gddu''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\n@nine ten\neleven twelve\n
+gg0w3GddGu``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+3Gwma2Gyyp`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmaGyyp`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\neleven twelve\n
+3Gwmaggyy3P`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\none two three\none two three\none two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwma3GyyP`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\n  seven @eight\nnine ten\neleven twelve\n
+3Gwma3Gyyp`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\n  seven eight\nnine ten\neleven twelve\n
+3Gwma3GddP`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+3Gwma3Gddp'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\nnine ten\n  @seven eight\neleven twelve\n
+gg0wmajjmbkmc`a`b`c	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour@ five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmajjmbkmc'c'b'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaG`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg0wmaG'a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg0wmaG`a''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg0wmaG'a''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg0wmaGmb`a`b``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaGmb'a'b''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+3Gwma2Gdd`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n  @seven eight\nnine ten\neleven twelve\n
+gg0wma3G`a``d``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @seven eight\nnine ten\neleven twelve\n
+gg0wma3G0d'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@nine ten\neleven twelve\n
+3Gmagg0wd'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@nine ten\neleven twelve\n
+gg0wma3Gy'aGp	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@one two three\nfour five six\n  seven eight\n
+3G0wmaggy`aGp	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\ne@one two three\nfour five six\n  leven twelve\n
+gg0wma3Gwd`a.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @eight\nnine ten\neleven twelve\n
+gg0w3Gwmagg0wd`a.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @t\nnine ten\neleven twelve\n
+gg0wmaGd'a.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+gg0wma3Gwc`aX\e2G.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @X\nnine ten\neleven twelve\n
+gg0wmawcwNEW\e`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two NEW\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaD`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one@ \nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma0D`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmax`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @wo three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0$max`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thr@e\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3G$mb:'a,'bs/e/E/\r`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	onE @two three\nfour fivE six\n  sEven eight\nnine ten\neleven twelve\n
+3Gwma:1,2d\ru`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwma:3d\ru`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwmagg2ddu`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmaggJu`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmakJu`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3GwmakJugg`a\x12`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six seven @eight\nnine ten\neleven twelve\n
+gg0wmaYp`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\none two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaYP`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\none @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmayyP`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\none two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaGyyP``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\neleven twelve\n
+gg0wma3Gdd``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\nnine ten\neleven twelve\n
+gg0wmaG3Gdd``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\nnine ten\n@eleven twelve\n
+gg0wmaG3Gdd''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\nnine ten\n@eleven twelve\n
+3G0maggdj`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@  seven eight\nnine ten\neleven twelve\n
+gg0wmaggdd`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaggddu`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+ggma``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmal`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one t@wo three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma$`a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thre@e\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma$'a``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thre@e\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wmaj'a''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3j`a````	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wma3j`a``''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+3GmaoX\egg'a	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@\nX\nepsilon zeta\nlast line here\n
+3GmaOX\eG'a	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\nX\n@\nepsilon zeta\nlast line here\n
+3Gma0i\r\egg'a	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@\n\nepsilon zeta\nlast line here\n
+gg0w3Gwma1G0wd`a``	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n@epsilon zeta\nlast line here\n
+G1G0w3Gwmagg0wd`a``	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n@epsilon zeta\nlast line here\n
+3G>gg	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\t@alpha\n\t\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+3G>k	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\t\t@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+gg>2j	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\t@alpha\n\t\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+3G<gg	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@alpha\nbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+3Gwmagg3ccX\e`a	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	X\n@epsilon zeta\nlast line here\n
+gg0wmaGmb:'a,'bd\r	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@alpha\n
+gg0wma3Gwc`aX\e2G.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n@XX\nepsilon zeta\nlast line here\n
+# J carries the marks of the line that comes up
+3GmaJ'a	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@epsilon zeta\nlast line here\n
+3GmaJgg`a	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@epsilon zeta\nlast line here\n
+4GwmakJgg`a	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\nepsilon @zeta\nlast line here\n
+4Gwma2GJgg`a	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\nepsilon @zeta\nlast line here\n
+2Gwma3GmbggJ`a`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three four five six\n  @seven eight\nnine ten\neleven twelve\n
+2Gwma3Gwmbgg3J`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three four five six seven @eight\nnine ten\neleven twelve\n
+2Gwma3Gwmbgg3J`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three four @five six seven eight\nnine ten\neleven twelve\n
+3G0maggjJ`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six@ seven eight\nnine ten\neleven twelve\n
+3G0lmaggjJ`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six@ seven eight\nnine ten\neleven twelve\n
+2G$magg0J`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three four five si@x\n  seven eight\nnine ten\neleven twelve\n
+ggwmaJ`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three four five six\n  seven eight\nnine ten\neleven twelve\n
+2GwmaggJu`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour @five six\n  seven eight\nnine ten\neleven twelve\n
+2GwmAggJu`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thre@e\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+2GwmAggJ`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three four @five six\n  seven eight\nnine ten\neleven twelve\n
+5GmaggJjJjJ`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three four five six\n  seven eight nine ten\n@eleven twelve\n
+# the column j and k aim for; . after an operator whose move failed
+gg011l3jmaj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twel@ve\n
+gg011l3jyyj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg011l3j"ayyj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg011l3j1j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twel@ve\n
+gg011l3jfzj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twel@ve\n
+gg011l3jywj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg011l3jybj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleve@n twelve\n
+gg011l3j0j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg011l3jhj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven@ twelve\n
+gg011l3jlj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twel@ve\n
+gg011l3j`zj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg011l3j'zj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg011l3j/zzz\rj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg011l3jnj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg011l3j%j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twel@ve\n
+gg011l3jmAk	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eig@ht\nnine ten\neleven twelve\n
+gg011l3jYk	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven@ eight\nnine ten\neleven twelve\n
+gg011l3j2k	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five s@ix\n  seven eight\nnine ten\neleven twelve\n
+gg011l3j"a1j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twel@ve\n
+gg011l3jy`zj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg$3j1j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelv@e\n
+gg$3jmaj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelv@e\n
+gg$3jfzj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelv@e\n
+gg$j2j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine te@n\neleven twelve\n
+gg$jyyj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eigh@t\nnine ten\neleven twelve\n
+gg$3j"ayyj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+G$3k1k	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thre@e\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg011l3jmaggG`a``j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg011l3jd`zj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n
+gg011l3jdfzj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twel@ve\n
+gg011l3jxj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine te\neleven@ twelve\n
+gg011l3j~j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine teN\neleven @twelve\n
+gg011l3jrzj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine tez\neleven @twelve\n
+gg011l3jmak	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eig@ht\nnine ten\neleven twelve\n
+gg$2j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eigh@t\nnine ten\neleven twelve\n
+gg0l2j2j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\ne@leven twelve\n
+gg0$j2j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine te@n\neleven twelve\n
+gg0lj1j1j1j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\ne@leven twelve\n
+gg0xjd`z.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@our five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xjdfz.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@our five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xjd'z.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@our five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xjd/zzz\r.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@our five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xjc`zX\e.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xj>'z.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@our five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xjdn.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@our five six\n  seven eight\nnine ten\neleven twelve\n
+gg0ddjd`z.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@nine ten\neleven twelve\n
+gg0dwjd`zj.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	two three\nfour five six\n@seven eight\nnine ten\neleven twelve\n
+gg02xjd`z.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	e two three\n@ur five six\n  seven eight\nnine ten\neleven twelve\n
+gg0"ayyj"apd`z.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\none two three\n@one two three\n  seven eight\nnine ten\neleven twelve\n
+gg0xGdj.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\nfour five six\n  seven eight\nnine ten\n@leven twelve\n
+gg0xggdk.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@e two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xjy`z.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@our five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xjd`z..	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@ur five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xjd`zu.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@ne two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0ix\ejd`z.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	xone two three\n@xfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xjdd.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@nine ten\neleven twelve\n
+gg0xjd$.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@\n  seven eight\nnine ten\neleven twelve\n
+gg0xj3d`z.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@our five six\n  seven eight\nnine ten\neleven twelve\n
+gg03xjd`z.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	 two three\n@r five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xmajd`a.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xj0d0.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xGd}.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\nfour five six\n  seven eight\nnine ten\n@\n
+gg0xggd{.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@ne two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg$3j1j	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a b\n\n  (c d) e\nf\n\tg h @i\n\nj k\n
+gg$3jmaj	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a b\n\n  (c d) e\nf\n\tg h @i\n\nj k\n
+gg$3jfzj	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a b\n\n  (c d) e\nf\n\tg h @i\n\nj k\n
+gg$j2j	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a b\n\n  (c d) e\n@f\n\tg h i\n\nj k\n
+gg$jyyj	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a b\n\n@  (c d) e\nf\n\tg h i\n\nj k\n
+gg$3j"ayyj	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a b\n\n  (c d) e\nf\n@\tg h i\n\nj k\n
+gg$2j	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a b\n\n  (c d) @e\nf\n\tg h i\n\nj k\n
+gg0l2j2j	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a b\n\n  (c d) e\nf\n@\tg h i\n\nj k\n
+gg0$j2j	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a b\n\n  (c d) e\n@f\n\tg h i\n\nj k\n
+gg0lj1j1j1j	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a b\n\n  (c d) e\nf\n@\tg h i\n\nj k\n
+# j and k after an operator aim at the cursor's column
+gg0d$j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0yyd$j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0>jj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\tone two three\n\t@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0yy>jj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\tone two three\n\t@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0yyjj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n@  seven eight\nnine ten\neleven twelve\n
+gg0yyj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0yy$j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five si@x\n  seven eight\nnine ten\neleven twelve\n
+gg0$yyj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five si@x\n  seven eight\nnine ten\neleven twelve\n
+gg0$ywj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five si@x\n  seven eight\nnine ten\neleven twelve\n
+gg0$y0j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0yy	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0yyx	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@ne two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0yyxj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ne two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0$yyxj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thre\nfour five s@ix\n  seven eight\nnine ten\neleven twelve\n
+gg0wyyj	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour@ five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wddp	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n  seven eight\nnine ten\neleven twelve\n
+# a count before x is one cut, in the register whole
+gg03x	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg03xP	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a @b\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg03xy'aP	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a @b\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0y'aP	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg03xy'a	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg03xy'ap	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a @b\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0x3xP	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	 @b\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0yy3xy'aP	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a @b\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0yy3xP	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a @b\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg03xy`aP	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	a @b\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg03xyhP	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg03xylP	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg03xy0P	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+# :d jumps as vim: '' and `` go back to where it began
+gg0:4\r''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0:4\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w:2d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\n  seven eight\nnine ten\neleven twelve\n
+gg0w:2d\r''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\n  seven eight\nnine ten\neleven twelve\n
+gg0w:1d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg04Gw:2d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n  seven eight\nnine @ten\neleven twelve\n
+gg04Gw:2d\r''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n  seven eight\n@nine ten\neleven twelve\n
+gg04G:2,4d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\neleven twelve\n
+gg03G:2,4d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\neleven twelve\n
+gg03Gw:d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\nnine ten\neleven twelve\n
+gg05Gmagg:2,3d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nnine ten\neleven twelve\n
+gg0w:2y\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg03G:2y\r''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0jw:``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour @five six\n  seven eight\nnine ten\neleven twelve\n
+gg0:2d\r:3d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n  @seven eight\neleven twelve\n
+gg0w:2d\ru``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg02Gw:'a,4d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg04Gmagg0:'ad\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\neleven twelve\n
+gg0w:5d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\n
+gg02G$:.d\r''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\n  seven eight\nnine ten\neleven twelve\n
+3Gw:.d\r``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@one two three\nfour five six\nnine ten\neleven twelve\n\nlast\n
+3Gw:.d\ru``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\n@nine ten\neleven twelve\n\nlast\n
+3Gw:.d\ruu``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\n@nine ten\neleven twelve\n\nlast\n
+3Gw:.d\rwu``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine @ten\neleven twelve\n\nlast\n
+3Gw:.d\rwuu``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine @ten\neleven twelve\n\nlast\n
+3Gw:.d\rjuG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n\nlast\n
+3Gw:.d\rju\x12G``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\nni@ne ten\neleven twelve\n\nlast\n
+3Gwdd``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@one two three\nfour five six\nnine ten\neleven twelve\n\nlast\n
+3Gwddu``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\n@nine ten\neleven twelve\n\nlast\n
+3Gwddju``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n\nlast\n
+3Gwddjuu``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n\nlast\n
+3Gw:.d\rju``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n\nlast\n
+3Gw:.d\rjmau``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n\nlast\n
+5Gw:3d\rju``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n\nlast\n
+# u and ctrl-R put the marks back where vim puts them
+gg0Jmau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0Jwmau`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0JmAu`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thre@e\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg03JwmAu`A	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thre@e\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0ddmau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0ddjmau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0Oq\emau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0Oq\ejmau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0d}mau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wd}mau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0cwX\emau`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0xmau`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0x$mau`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two thr@ee\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0ix\rx\emau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0ix\rx\ekmau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0ix\rx\ejmau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0wDmau`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one@ two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0jjJmakmbu'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n@  seven eight\nnine ten\neleven twelve\n
+gg0jjJmakmbu'b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0Jmau\x12'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0Jmauma\x12'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three four five six\n  seven eight\nnine ten\neleven twelve\n
+gg03Jm'u''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg03Jm'u``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0ddmBu'B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg02ddjmBu`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nni@ne ten\neleven twelve\n
+gg0jdkmBu`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+gg0yypmau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0yyPmau'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0jyyPmakmbu'b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+4G$mC3Gwd}`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven@ \n\nlast\n
+4G$mC3Gwd}G`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven@ \n\nlast\n
+4G$mC3Gwd}uG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eigh@t\nnine ten\neleven twelve\n\nlast\n
+4G$mC3Gwd}u	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n\nlast\n
+4G$mC3Gwd}	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven@ \n\nlast\n
+4G0mC3Gwd}uG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n\nlast\n
+4G$mc3Gwd}uG`c	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine te@n\neleven twelve\n\nlast\n
+4G$mC3G0d}uG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+4G$mC3Gwd2juG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+4G$mC3Gwdd2kuG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine te@n\neleven twelve\n\nlast\n
+4G$mC3G2ddGuG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n\nlast\n
+4G$mC3G2dduG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven @twelve\n\nlast\n
+4G$mC3G0d}G`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n@\nlast\n
+4G$mC3Gwd}u`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eigh@t\nnine ten\neleven twelve\n\nlast\n
+5G$mC3Gwd}uG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eigh@t\nnine ten\neleven twelve\n\nlast\n
+5G$mC3G0d}uG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+5GmBcipX\eG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	X\n@\nlast\n
+5GmBcipX\euG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+5GmBcipX\eu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	X\n@\nlast\n
+5GmBcipX\e`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	X\n@\nlast\n
+5GmBccX\eu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@X\n\nlast\n
+5GmB2GcipX\eu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	X\n@\nlast\n
+5GmB5ccX\eu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@X\n
+5GmB2G4ccX\eu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nX\n@\nlast\n
+5GmBgg5ddu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@\nlast\n
+5GmBgg5ddG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@\nlast\n
+5GmBgg4dd\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@eleven twelve\n\nlast\n
+5GmBggdipu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@\nlast\n
+5GmBggdipG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@\nlast\n
+5GmBggcipX\euG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+5GmB5ccX\eG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@X\n
+5GmB5ccX\euG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n\nlast\n
+5GmB5ccX\eu\x12	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@X\n
+5GmB5ccX\eu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+6GmB5G5ccX\eu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@X\n
+6GmB5G5ccX\eG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@X\n
+7GmB5G5ccX\eG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@X\n
+7GmB5G5ccX\eu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\n@X\n
+5GmB5ddu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\n@nine ten\n
+5GmB5ddG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\n@nine ten\n
+4GmB5ddG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\n
+7GmB4G5ddG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\n
+7GmB4G5ddu\x12G`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\n
+gg03Gw:.d\ruG`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg0dapwmajmbuuG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlas@t\n
+gg0yyPkmAjjmau\x12uG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+gg06GA\ry\eu\x12G''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\ny\nlast\n
+2Gwma5GmB6Gr\ruG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+3G0wma6GcwX\emau\x12uG`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+3G0wma~wmajmbuG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg03Gwyypu\x12gg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@one two three\nfour five six\n  seven eight\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+gg0wma3Gmb4G$mCDwmajmbu\x12G`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine t@e\neleven twelve\n\nlast\n
+gg03Gwyy3pkmAjjmau\x12uG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg0wma3Gmb4G$mC2ddmauuG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg0wma3Gmb4G$mC3GwDmauuG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n\nlast\n
+3G0wma2G2dwwmajmbu\x12uG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+2Gwma5GmB2GDmau\x12uG`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg06G3JwmajmbuG`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg02Gr\rmau\x12G`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\n\n@our five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+gg0wma3Gmb4G$mC2GccX\ekmAjjmau\x12uG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+2Gwma5GmBccX\emauuG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour @five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+2Gwma5GmB6G3xwmajmbu\x12uG'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+3G0wmar\rkmAjjmau\x12uG`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+2Gwma5GmB3Gwyy3pkmAjjmaugg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour @five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+gg0:.d\ru\x12G`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	four five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+2Gwma5GmByyPwmajmbuuG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg0wma3Gmb4G$mC2GA\ry\eu\x12G`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one @two three\nfour five six\ny\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+gg02GccX\ekmAjjmauuG'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n\nlast\n
+gg0wma3Gmb4G$mCJwmajmbuuG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+2Gwma5GmB6GywPkmAjjmau\x12G``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\n\nlast\n
+gg0wma3Gmb4G$mC2GdapkmAjjmau\x12G`b	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@last\n
+gg03Gw3xu\x12uG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg0wma3Gmb4G$mC2GxmauuG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine te@n\neleven twelve\n\nlast\n
+gg03Gwddmau\x12gg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n@nine ten\neleven twelve\n\nlast\n
+3G0wma6G2dwwmajmbu\x12uG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+3G0wma6GA\ry\ekmAjjmauG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+2Gwma5GmBccX\ekmAjjmau\x12uG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour @five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+3G0wmacipX\emauG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg0wma3Gmb4G$mC2Gr\ruG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg06GdapuG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+2Gwma5GmB6G2ddwmajmbu\x12uG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour @five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+3G0wma2Gox\ekmAjjmau\x12ugg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n\nlast\n
+3G0wma6GJu\x12G`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@last\n
+2Gwma5GmB3GwyyPuG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour @five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+3G0wma2Gxmau\x12uG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n\nlast\n
+gg02G:.d\rkmAjjmauuG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg0wma3Gmb4G$mC3Gw3xu\x12uG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg03GwywPkmAjjmau\x12G`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eighteight\nnine ten\neleven twelve\n\n@last\n
+gg0wma3Gmb4G$mCdapmau\x12G`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	las@t\n
+gg0ox\ewmajmbuG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n
+gg0wma3Gmb4G$mCJkmAjjmauG``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine te@n\neleven twelve\n\nlast\n
+3G0wma2G>>wmajmbu\x12uG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg06G>>mauuG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n@\nlast\n
+gg0wma3Gmb4G$mC2G3xkmAjjmauuG`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine te@n\neleven twelve\n\nlast\n
+gg0wma3Gmb4G$mC3GwyyPmauG''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n\nlast\n
+3G0wma6GxkmAjjmauuG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+gg03GwdapwmajmbuuG`B	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+3G0wmayypkmAjjmau\x12G`C	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+3G0wma2GyypuG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n\nlast\n
+gg03JwmajmbuG`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\n@last\n
+3G0wma6Gd}maugg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n\nlast\n
+3G0wma6G>>wmajmbugg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n\nlast\n
+3G0wma6Gdapuugg`a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n\nlast\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n\nlast\n
+# . with no count replays with none: dGu. cuts to the end
+gg0dGu.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@\n
+gg0dGu`a.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@\n
+gg0dGu'a.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@\n
+gg0dGumz`a.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@\n
+gg0ddu`a.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\t@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+gg0dwu`a.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+gg0dw`a.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\t@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+gg0dwj`a.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\n@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+gg0dwj'a.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\n@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+gg0dwjfz.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\n@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+gg0dwj/zz\r.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\n@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+gg0dwjmz`z.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\n@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+gg03dd`a.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@\n
+gg0x`a.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@pha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+gg0x`a3.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@a\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+# '' after * { } and m': vim's rule for where the last jump began
+gg0ddp3Gm'``d}ma*''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3Gm'``d}*''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3Gm'``d}''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3Gm'``d}ma*	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3G``d}*''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n
+gg0d}*''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+gg0d}**''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+gg0ddp3Gm'``d}ma*d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n
+gg0d}d{d`bix\e''	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{ix\e''	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}ix\e''	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d{ix\e''	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@xa b\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{d`bix\e''d''	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	  @(c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{ix\e``	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{d`bix\e	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{d`bix\e``	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{d`bix\e''``	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{d`bix\ed''	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	  @(c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{ix\ed''	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	  @(c d) e\nf\n\tg h i\n\nj k\n
+gg0d}ix\ed''	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}ix\e``	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}ix\e````	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{ix\e````	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@x\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}``	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{``	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0d}d{````	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0}d{``	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0}``	a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n	@a b\n\n  (c d) e\nf\n\tg h i\n\nj k\n
+gg0ddp3Gm'``d}``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3Gm'``d}ma``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3Gm'``d}ma*``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3Gd}*''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3Gd}*``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3Gd}``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg03Gd}*``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n
+gg03Gwd}*``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven@ \n
+gg03G$*``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eigh@t\nnine ten\neleven twelve\n
+gg0ddp3Gd}*d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n
+gg0ddp3Gd}d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n
+gg0ddp3Gd}*d``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3Gd}*x	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@ne two three\n
+gg0ddp3Gd}*dd	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n
+gg0ddp3Gd}*j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3Gd}*.''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@\n
+jd''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	  @seven eight\nnine ten\neleven twelve\n
+jmad'a	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n  @seven eight\nnine ten\neleven twelve\n
+j*d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	  @seven eight\nnine ten\neleven twelve\n
+j*x	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@our five six\n  seven eight\nnine ten\neleven twelve\n
+gg0*dd	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0*x	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@ne two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0ddp3Gm'``d}*d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n
+gg0ddp3G``d}*d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+gg0ddp3Gm'd}*d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n
+gg0ddp3Gd}mad''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n
+gg0ddp3Gm'd}d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+gg0ddp3G``d}d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@four five six\n
+gg0ddp3Gm'``d}d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n@one two three\n
+3Gm'd}d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n
+3Gm'``d}d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n
+3G``d}d''	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+3Gm'``d}``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n
+3Gm'd}``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n
+# r and J that fail leave . meaning the change before
+gg0rq2Grz3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rq2G3rz3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rq2Gx3G.	abc\n\nxyz\nlast\n	qbc\n\n@yz\nlast\n
+gg0rq2GX3G.	abc\n\nxyz\nlast\n	qbc\n\n@xyz\nlast\n
+gg0rq2GD3G.	abc\n\nxyz\nlast\n	qbc\n\n@\nlast\n
+gg0rq2GJ3G.	abc\n\nxyz\nlast\n	qbc\nxyz\n@last\n
+gg0rq2G/home/mellen3G.	abc\n\nxyz\nlast\n	qbc\n@\nxyz\nlast\n
+gg0rq2Gp3G.	abc\n\nxyz\nlast\n	qbc\n\n@xyz\nlast\n
+gg0rq2G"qp3G.	abc\n\nxyz\nlast\n	qbc\n\n@xyz\nlast\n
+gg0rq2G"qP3G.	abc\n\nxyz\nlast\n	qbc\n\n@xyz\nlast\n
+gg0rq2G>>3G.	abc\n\nxyz\nlast\n	qbc\n\n\t@xyz\nlast\n
+gg0rq2Gdl3G.	abc\n\nxyz\nlast\n	qbc\n\n@yz\nlast\n
+gg0rq2Gdh3G.	abc\n\nxyz\nlast\n	qbc\n\n@xyz\nlast\n
+gg0rq2Gd03G.	abc\n\nxyz\nlast\n	qbc\n\n@xyz\nlast\n
+gg0rq2Gcl3G.	abc\n\nxyz\nlast\n	qbc\n3G@.\nxyz\nlast\n
+gg0rq2GC3G.	abc\n\nxyz\nlast\n	qbc\n3G@.\nxyz\nlast\n
+gg0rq2Gyy3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rq2G5x3G.	abc\n\nxyz\nlast\n	qbc\n\n@\nlast\n
+gg0rq2Gdw3G.	abc\n\nxyz\nlast\n	qbc\nxyz\n@\n
+gg0rq2Gde3G.	abc\n\nxyz\nlast\n	qbc\n@\n
+gg0rq2Gd$3G.	abc\n\nxyz\nlast\n	qbc\n\n@\nlast\n
+gg0rq2Gr\r3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rq2GRz\e3G.	abc\n\nxyz\nlast\n	qbc\nz\n@zyz\nlast\n
+gg0rq2Gsq\e3G.	abc\n\nxyz\nlast\n	qbc\nq\n@qyz\nlast\n
+gg0rq2GS\e3G.	abc\n\nxyz\nlast\n	qbc\n\n@\nlast\n
+gg0rq2Gix\e3G.	abc\n\nxyz\nlast\n	qbc\nx\n@xxyz\nlast\n
+gg0rq2GJx3G.	abc\n\nxyz\nlast\n	qbc\nyz\n@ast\n
+gg0rq2G>j3G.	abc\n\nxyz\nlast\n	qbc\n\n\t\t@xyz\n\tlast\n
+gg0rq2G2J3G.	abc\n\nxyz\nlast\n	qbc\nxyz\n@last\n
+gg0rqGJ3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rqG2J3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rqG5J3G.	abc\n\nxyz\nlast\n	qbc\n\nxyz@ last\n
+gg0rqG3rz3G.	abc\n\nxyz\nlast\n	qbc\n\nzz@z\nzzzt\n
+gg0rqGrz3G.	abc\n\nxyz\nlast\n	qbc\n\n@zyz\nzast\n
+gg0rq2Gr\e3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rqGr\e3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rq2Gr\eu	abc\n\nxyz\nlast\n	@abc\n\nxyz\nlast\n
+gg0rq2G3r\e3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rqG3r\e3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rq2G3r\eu	abc\n\nxyz\nlast\n	@abc\n\nxyz\nlast\n
+gg0rq2GJu	abc\n\nxyz\nlast\n	qbc\n@\nxyz\nlast\n
+gg0rq2GJj3G.	abc\n\nxyz\nlast\n	qbc\nxyz\n@last\n
+gg0rqGJj3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rq2GJju	abc\n\nxyz\nlast\n	qbc\n@\nxyz\nlast\n
+gg0rq2Gr\ej3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rqGr\ej3G.	abc\n\nxyz\nlast\n	qbc\n\n@qyz\nlast\n
+gg0rq2Gr\eju	abc\n\nxyz\nlast\n	@abc\n\nxyz\nlast\n
+# a change that changed nothing is still a step u takes back
+gg0lrq2Gx3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrqgg0X3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrqgg0dh3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrqgg0d03Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrq2Gdl3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrqgg0d{3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrqGd}3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n\n  xyz\n()\n@last\n
+gg0lrqG$d}3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n\n  xyz\n()\nlas@t\n
+gg0lrq"qp3Gu	abc\n\n  xyz\n()\nlast\n	a@qc\n\n  xyz\n()\nlast\n
+gg0lrq"qP3Gu	abc\n\n  xyz\n()\nlast\n	a@qc\n\n  xyz\n()\nlast\n
+gg0lrq2G>>3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrq2G<<3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrqgg0<<3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrq3G<<3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n\n  @xyz\n()\nlast\n
+gg0lrqGJ3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrq2Grz3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrq2G~3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrq2GD3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrq2GC\e3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrq2Gs\e3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrq2GS\e3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrq2Gcc\e3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrqGdw3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n\n  xyz\n()\n@last\n
+gg0lrq2Gd$3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrq2Gdw3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrq4G0ldi(3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n\n  xyz\n(@)\nlast\n
+gg0lrq4G0lci(\e3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n\n  xyz\n(@)\nlast\n
+gg0lrqgg0c0\e3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrqgg0dk3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrqGdj3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrqgg0mad`a3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrqgg0yy3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrqgg0X:q\r3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrq2G>>:q\r3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrqgg0<<:q\r3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrq2Gr\r3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrqgg0d^3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrqgg03dh3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrq2G3x3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+gg0lrqgg0dF.3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrqgg0dfq3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrqgg0dtb3Gu	abc\n\n  xyz\n()\nlast\n	a@bc\n\n  xyz\n()\nlast\n
+gg0lrqgg0d|3Gu	abc\n\n  xyz\n()\nlast\n	@aqc\n\n  xyz\n()\nlast\n
+gg0lrq2Gd|3Gu	abc\n\n  xyz\n()\nlast\n	aqc\n@\n  xyz\n()\nlast\n
+# and leaves the file unchanged: :q quits
+2Gx:q\r	abc\n\nxyz\nlast\n	abc\n\nxyz\nlast\n
+2Gdh:q\r	abc\n\nxyz\nlast\n	abc\n\nxyz\nlast\n
+2G>>:q\r	abc\n\nxyz\nlast\n	abc\n@\nxyz\nlast\n
+"qp:q\r	abc\n\nxyz\nlast\n	abc\n\nxyz\nlast\n
+gg0d{:q\r	abc\n\nxyz\nlast\n	abc\n\nxyz\nlast\n
+2G>>u:q\r	abc\n\nxyz\nlast\n	abc\n\nxyz\nlast\n
+gg0rq:q\r	abc\n\nxyz\nlast\n	@qbc\n\nxyz\nlast\n
+# y over nothing empties the register; p from an empty one does nothing
+Gu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+3Gwu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+gg0Pu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0PGu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0P3Gu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0y`bpGu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0d`AGu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+gg03Gd`Au	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+3Gwd`au	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwd`alu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven e@ight\nnine ten\neleven twelve\n
+3Gwy`aGu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+3GwpGu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+Guu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@eleven twelve\n
+3Gwxu3Gwu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @eight\nnine ten\neleven twelve\n
+3Gwx4Gu\x12Gu\x12	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven @ight\nnine ten\neleven twelve\n
+gg0:2\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w:2\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+G$:2\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\neleven twelve\n
+gg0w$j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five si@x\n  seven eight\nnine ten\neleven twelve\n
+gg0$2j	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eigh@t\nnine ten\neleven twelve\n
+G$2k	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eigh@t\nnine ten\neleven twelve\n
+gg0A\ej	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five si@x\n  seven eight\nnine ten\neleven twelve\n
+# escape leaves a : or / line unrun
+:2d\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+:%d\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0/four\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0?ten\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0d/four\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0c/four\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0y/four\eP	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+:2d\eu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0/four\en	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0/ten\rgg0/four\en	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine @ten\neleven twelve\n
+gg0/ten\rgg0/four\eN	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine @ten\neleven twelve\n
+3Gw/ten\e``	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+:2d\e:3d\r	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n@nine ten\neleven twelve\n
+gg0:2\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0:\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0/\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0:q\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0d/four\e.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0x:2d\e.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@e two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+gg0/e\e*	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+# M and the screen: where a jump puts the line, at 24 rows
+M	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\n@l12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+LM	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\n@l12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+30GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\n@l8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+30GL	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\n@l30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+30GM	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\n@l19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg40GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\n@l29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg25GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\n@l3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg24GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\n@l2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg26GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\n@l4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg35GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\n@l13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg47GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\n@l36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg23GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	@l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+G30GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\n@l30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+G10GL	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\n@l23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+G20GL	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\n@l31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+G30GM	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\n@l41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+G37GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\n@l37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+G36GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\n@l36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+G35GL	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\n@l57\nl58\nl59\nl60\n
+40G10GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	@l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+40G20GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\n@l20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+40G15GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\n@l4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+40G30GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\n@l29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg/l50\rH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\n@l38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg/l50\rL	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\n@l60\n
+G?l9\rH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	@l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+50G''H	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	@l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg30GmaG'aH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\n@l30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg30Gma`aL	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\n@l30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+GH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\n@l38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+GM	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\n@l49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+GL	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\n@l60\n
+ggLjjH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\n@l3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+GHkkL	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\n@l58\nl59\nl60\n
+gg3LH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	@l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+G3HL	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\n@l60\n
+40GdGH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\n@l29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\n
+40GdGM	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\n@l34\nl35\nl36\nl37\nl38\nl39\n
+gg30GddH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\n@l8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+50G:5d\rH	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	@l1\nl2\nl3\nl4\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+50G:5d\rM	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl6\nl7\nl8\nl9\nl10\nl11\nl12\n@l13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+gg30Gyy10Gp''H	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\n@l9\nl10\nl30\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\nl41\nl42\nl43\nl44\nl45\nl46\nl47\nl48\nl49\nl50\nl51\nl52\nl53\nl54\nl55\nl56\nl57\nl58\nl59\nl60\n
+M	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+jM	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+GM	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @seven eight\nnine ten\neleven twelve\n
+ddM	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	four five six\n  @seven eight\nnine ten\neleven twelve\n
+GddM	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four five six\n  seven eight\nnine ten\n
+M	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\nsix\nseven\n	alpha\n\tbeta (gamma) delta\n\n@epsilon zeta\nlast line here\nsix\nseven\n
+GM	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\nsix\nseven\n	alpha\n\tbeta (gamma) delta\n\n@epsilon zeta\nlast line here\nsix\nseven\n
+ggddM	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\nsix\nseven\n	\tbeta (gamma) delta\n\n@epsilon zeta\nlast line here\nsix\nseven\n
+3GLM	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\nsix\nseven\n	alpha\n\tbeta (gamma) delta\n\n@epsilon zeta\nlast line here\nsix\nseven\n
