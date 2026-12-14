@@ -33,7 +33,8 @@ holds what this tree changes on top of the verified tarball: the prompt shows
 its vi mode, fdisk's help names the flag it takes, and vi answers vim's keys
 (text objects, redo, numbered registers, `*` and `#`, a search that stands
 where vim's does, marks kept as vim keeps them, counts, registers, the
-screen and the insert-mode keys as vim has them). each patch says why at its
+screen and the insert-mode keys as vim has them, macros with `q` and
+`@`). each patch says why at its
 top, a patch that does not apply stops the build, a landed patch is never
 edited -- a change is the next patch -- and gates G46 and G70 look for them
 in the built binary.
