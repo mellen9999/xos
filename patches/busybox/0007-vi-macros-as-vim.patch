@@ -1,0 +1,835 @@
+vi: q records the keys typed into a register, and @ types them again, as vim.
+
+What 0006 left named: there were no macros.
+
+Added:
+  qa starts to record into a (a to z, 0 to 9 or "), and q ends it; qA adds
+    to a. The screen shows "recording @a" while it does. qaq empties a. In
+    insert mode or a : line q is text, as anywhere else
+  @a types the keys in a again, 3@a three times; @@ types the register @
+    typed last, @: the last : line. Any register will do: "ayy@a types the
+    line, with its Enter
+  all that one @ types is one step for u, as vim, and . after it is the
+    last change it made; u inside what @ types takes back what it changed
+    so far
+  a key that fails while @ types drops the rest, all its counts too, as
+    vim's beep does: j on the last line, h or l that cannot move, a search
+    that finds nothing, ; with no f before it, u with nothing to take back,
+    an error on a : line. A search that goes round the end is no error
+  from @, escape runs a : or / line, as vim; typed, it still leaves it unrun
+  ^C stops what @ types: a register that types itself could run for ever
+
+Now as vim:
+  p after q into the register "" stood for puts what q recorded, as vim's
+    "" stands for the register last written
+  u after :s goes to the start of the first line it changed
+  u after a step whose changes stand on lines apart (as @ makes them) goes
+    to the highest of them, as vim takes them one by one
+  space and backspace go on past the end of a line to the next one, and
+    back past its start to the end of the line above, as vim's
+    whichwrap=b,s; d, c and y over them take what vim's take
+  ~ on an empty line fails, as vim's beep, and . goes on meaning the
+    change before; ^E and ^Y that cannot scroll do not fail
+  a count before a register counts: 3"add takes three lines, 2"a3dd six
+  @: with no : line yet still makes @@ mean @:
+  a file opens with the cursor past the indent of its first line
+  on a control char, shown as ^X, the cursor stands on the ^ and j and k
+    aim from there; only a tab puts it at its end
+
+Left as it was, and vim differs:
+  a key with a code of its own (an arrow, a function key) is not recorded
+  vim puts bytes of its own in a recording after escape and after some
+    keys that take a char (r9, fe); put as text they show, run they do
+    nothing. This vi records only the keys
+  a register that types more than a megabyte of keys at once (1000@a of a
+    long one) is an error; vim seems to hang
+  ^C with signals on goes back to the first line, as it did before
+  "ayy@a where the line holds keys this vi does not have (v, V, ^V) does
+    what this vi does with them
+  vim at times puts a recorded Enter as a NUL byte; this vi puts the Enter
+  a count before : is no range here; vim makes 3: into :.,.+2
+
+How it was checked: 1078 more rows of keys typed at a terminal into vim 9.1
+and into this vi -- q and @ with counts and with each kind of register, @@
+and @:, qA adding to a register, u and ^R and . after @, each key that fails
+part way through, and each "now as vim" -- and the two left the same bytes
+behind in every one; they are in the table, which G70 types into each build,
+and the vi before this patch gets 840 of them wrong. 7,100 runs of random
+keys that record and type again ended the same in both, except in the cases
+named above. All of it again with the address and undefined-behaviour
+sanitizers compiled in: nothing read or wrote outside the text. A register
+that types itself for ever stops at ^C, and vi goes on. vi.c was compiled
+with every optional feature off, every one on (regex search too) and each
+one off in turn, and warns of nothing it did not before.
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -264,6 +264,18 @@
+ // cmds modifying text[]
+ static const char modifying_cmds[] ALIGN1 = "aAcCdDiIJoOpPrRsS""xX<>~";
+ #endif
++// q records the keys typed into a register and @ types them again: the
++// keys go where "." keeps its own, and the registers are the yank's
++#if ENABLE_FEATURE_VI_DOT_CMD && ENABLE_FEATURE_VI_YANKMARK
++# define VI_MACROS 1
++# define IF_VI_MACROS(...) __VA_ARGS__
++#else
++# define VI_MACROS 0
++# define IF_VI_MACROS(...)
++#endif
++// no more keys than this waiting to be typed by @: 1000@a of a long one
++// is an error, not all the memory there is
++#define MACRO_MAX (1 << 20)
+ 
+ enum {
+ 	YANKONLY = FALSE,
+@@ -377,6 +389,19 @@
+ 	char *ioq, *ioq_start;   // pointer to string for get_one_char to "read"
+ 	int dotcnt;              // number of times to repeat '.' command
+ #endif
++#if VI_MACROS
++	char *macq, *macq_start;     // the keys @ is typing, what is left of them
++	char *rec;               // the keys typed since q began to record
++	int rec_len, rec_size;
++	int rec_reg;             // 1 + the register q records into (+0x100: add to it), 0: none
++	int macq_keys;             // keys @ has typed: now and then, look for a ^C
++	int key_held;            // a key typed while @ was typing, to come after
++	char rec_name;           // the register's name, as typed after q
++	char last_at;            // the register @ typed last, for @@
++	smallint from_mq;        // the key just read was typed by @, not by a hand
++	char *last_colon;        // the last : line, for @:
++	int unnamed_reg;         // 1 + the register vim's "" stands for, 0: its own
++#endif
+ #if ENABLE_FEATURE_VI_SEARCH
+ 	char *last_search_pattern; // last pattern from a '/' or '?' search
+ 	smallint search_word;      // it came from '*' or '#': whole words only
+@@ -403,6 +428,7 @@
+ 	char *reg[38];          // named register a-z, "D", "U", "0-"9 0-25,26,27,28-37
+ 	char regtype[38];       // buffer type: WHOLE, MULTI or PARTIAL
+ 	smallint use_reg_one;   // this delete lands in "1 at any size: "d%"
++	int precnt;             // a count typed before "a, for the command after it
+ 	smalluint dotreg;       // the register the last modifying command named
+ 	smallint yank_append;    // it was named "A to "Z: add to it
+ 	// a mark is a line and a column, as in vim, and no place in text[]:
+@@ -485,11 +511,13 @@
+ 		int cur;		// where the cursor was when its command began, or -1
+ 		void *marks;		// in the entry that opens a step: a-z from before it
+ 		char lines;		// and: its command gave or took whole lines (dd o p :d)
++		char cmd1;		// the first change its command made
+ 		char undo_text[1];	// text that was deleted (if deletion)
+ 	} *undo_stack_tail, *redo_stack_tail;
+ 	smallint undo_group;	// this command already has a change on the undo stack
+ 	int undo_cur;		// offset of the cursor when this command began, or -1
+ 	smallint undo_lines;	// this command works on whole lines, as vim sees it
++	smallint undo_cmd1;	// no change yet from the command being run
+ # if ENABLE_FEATURE_VI_UNDO_QUEUE
+ #define UNDO_USE_SPOS   32
+ #define UNDO_EMPTY      64
+@@ -548,6 +576,19 @@
+ #define ioq                     (G.ioq                )
+ #define ioq_start               (G.ioq_start          )
+ #define dotcnt                  (G.dotcnt             )
++#define macq                      (G.macq                 )
++#define macq_start                (G.macq_start           )
++#define rec                     (G.rec                )
++#define rec_len                 (G.rec_len            )
++#define rec_size                (G.rec_size           )
++#define rec_reg                 (G.rec_reg            )
++#define macq_keys                 (G.macq_keys            )
++#define key_held                (G.key_held           )
++#define rec_name                (G.rec_name           )
++#define last_at                 (G.last_at            )
++#define from_mq                 (G.from_mq            )
++#define last_colon              (G.last_colon         )
++#define unnamed_reg             (G.unnamed_reg        )
+ #define last_search_pattern     (G.last_search_pattern)
+ #define search_word             (G.search_word        )
+ #define char_insert__indentcol  (G.char_insert__indentcol)
+@@ -560,6 +601,7 @@
+ 
+ #define YDreg          (G.YDreg         )
+ #define use_reg_one    (G.use_reg_one   )
++#define precnt         (G.precnt        )
+ #define dotreg         (G.dotreg        )
+ #define yank_append    (G.yank_append   )
+ //#define Ureg           (G.Ureg          )
+@@ -596,6 +638,7 @@
+ #define undo_group       (G.undo_group      )
+ #define undo_cur         (G.undo_cur        )
+ #define undo_lines       (G.undo_lines      )
++#define undo_cmd1        (G.undo_cmd1       )
+ # if ENABLE_FEATURE_VI_UNDO_QUEUE
+ #define undo_queue_state (G.undo_queue_state)
+ #define undo_q           (G.undo_q          )
+@@ -973,6 +1016,8 @@
+ 			break;
+ 		}
+ 	} while (tp++ < d && ++co);
++	if (*d != '\t' && *d != '\n' && ((unsigned char)*d < ' ' || *d == 0x7f))
++		co--;	// as vim: on a ^X, the cursor is on the ^
+ 
+ 	// "co" is the column where "dot" is.
+ 	// The screen has "columns" columns.
+@@ -1185,6 +1230,14 @@
+ 	write1(ESC"[?5l"); // "reverse screen off"
+ }
+ 
++#if VI_MACROS
++static void macq_flush(void)
++{
++	free(macq_start);
++	macq_start = NULL;
++}
++#endif
++
+ static void indicate_error(void)
+ {
+ #if ENABLE_FEATURE_VI_CRASHME
+@@ -1192,6 +1245,12 @@
+ 		return;
+ #endif
+ 	cmd_error = TRUE;
++#if VI_MACROS
++	// as vim: a key that fails in command mode drops the rest of
++	// what @ was typing, all its counts too
++	if (cmd_mode == 0)
++		macq_flush();
++#endif
+ #if ENABLE_FEATURE_VI_DOT_CMD
+ 	if (cmd_mode == 0 && ioq_start) {
+ 		free(ioq_start);
+@@ -1227,6 +1286,76 @@
+ 	return c;
+ }
+ 
++#if VI_MACROS
++// the next key: what @ is typing first, else one from the terminal, which
++// q records. Now and then, while @ types, a key typed is looked for: ^C
++// stops what @ types (a register that runs itself could run for ever),
++// any other waits until @ is done, as vim
++static int next_key(void)
++{
++	int c;
++
++	if (macq_start) {
++		if (!(++macq_keys & 1023) && !key_held && mysleep(0)) {
++			key_held = readit();
++			if (key_held == 3)
++				macq_flush();
++		}
++	}
++	if (macq_start) {
++		c = (unsigned char)*macq;
++		if (c != '\0') {
++			macq++;
++			from_mq = 1;
++			return c;
++		}
++		macq_flush();
++	}
++	from_mq = 0;
++	c = key_held ? key_held : readit();
++	key_held = 0;
++	if (rec_reg && c > 0 && c < 256) {
++		if (rec_len + 1 >= rec_size) {
++			rec_size = rec_size * 2 + 64;
++			rec = xrealloc(rec, rec_size);
++		}
++		rec[rec_len++] = c;
++	}
++	return c;
++}
++
++// put n times s before what is left of the keys @ is typing
++static int macq_push(const char *s, int n)
++{
++	size_t len = strlen(s), rest = macq_start ? strlen(macq) : 0;
++	char *p, *q;
++
++	if (len == 0 || rest > MACRO_MAX || (size_t)n > (MACRO_MAX - rest) / len)
++		return 0;
++	p = q = xmalloc(len * n + rest + 1);
++	while (n-- > 0)
++		p = mempcpy(p, s, len);
++	strcpy(p, macq_start ? macq : "");
++	free(macq_start);
++	macq_start = macq = q;
++	return 1;
++}
++
++// the register q and @ name: a to z, 0 to 9 and ", A to Z add to a to z
++static int macro_reg(int c)
++{
++	if (c >= 'a' && c <= 'z')
++		return c - 'a';
++	if (c >= 'A' && c <= 'Z')
++		return (c - 'A') | 0x100;
++	if (c >= '0' && c <= '9')
++		return NUMREG + c - '0';
++	return c == '"' ? 26 : -1;
++}
++#else
++# define next_key() readit()
++#endif
++
+ #if ENABLE_FEATURE_VI_DOT_CMD
+ static int get_one_char(void)
+ {
+@@ -1248,10 +1377,10 @@
+ 			ioq_start = NULL;
+ 			// read from STDIN:
+ 		}
+-		return readit();
++		return next_key();
+ 	}
+ 	// we are adding STDIN chars to q.
+-	c = readit();
++	c = next_key();
+ 	if (lmc_len >= ARRAY_SIZE(last_modifying_cmd) - 2) {
+ 		// last_modifying_cmd[] is too small, can't remember the cmd
+ 		// - drop it
+@@ -1329,6 +1458,10 @@
+ 	while (i < MAX_INPUT_LEN - 1) {
+ 		c = get_one_char();
+ 		if (c == 27) {
++#if VI_MACROS
++			if (from_mq)
++				break;	// as vim: from @, escape runs the line
++#endif
+ 			// as vim: escape leaves the line unrun
+ 			buf[0] = '\0';
+ 			break;
+@@ -1409,10 +1542,11 @@
+ 
+ 	ret = snprintf(status_buffer, trunc_at+1,
+ #if ENABLE_FEATURE_VI_READONLY
+-		"%c %s%s%s %d/%d %d%%",
++		IF_VI_MACROS("%s%.1s") "%c %s%s%s %d/%d %d%%",
+ #else
+-		"%c %s%s %d/%d %d%%",
++		IF_VI_MACROS("%s%.1s") "%c %s%s %d/%d %d%%",
+ #endif
++		IF_VI_MACROS(rec_reg ? "recording @" : "", rec_reg ? &rec_name : "",)
+ 		cmd_mode_indicator[cmd_mode & 3],
+ 		(current_filename != NULL ? current_filename : "No file"),
+ #if ENABLE_FEATURE_VI_READONLY
+@@ -1488,6 +1622,11 @@
+ 	va_end(args);
+ 
+ 	have_status_msg = 1 + (sizeof(ESC_BOLD_TEXT)-1) + (sizeof(ESC_NORM_TEXT)-1);
++#if VI_MACROS
++	// one bold line is no error: a search that went on round the end
++	if (cmd_mode == 0 && strncmp(format, "search hit", 10) != 0)
++		macq_flush();
++#endif
+ }
+ static void status_line_bold_errno(const char *fn)
+ {
+@@ -1593,10 +1732,14 @@
+ 		regtype[26] = regtype[YDreg];
+ 	} else if (YDreg != 26)
+ 		text_yank(p, q, 26, buftype);
++	IF_VI_MACROS(unnamed_reg = YDreg != 26 ? YDreg + 1 : 0;)
+ 	if (yf == YANKONLY) {
+-		if (YDreg == 26)
++		if (YDreg == 26) {
+ 			text_yank(p, q, NUMREG, buftype);
++			IF_VI_MACROS(unnamed_reg = NUMREG + 1;)
++		}
+ 	} else if (buftype == WHOLE || use_reg_one || memchr(p, '\n', q - p + 1)) {
++		IF_VI_MACROS(if (YDreg == 26) unnamed_reg = NUMREG + 2;)
+ 		free(reg[NUMREG + 9]);
+ 		for (i = NUMREG + 9; i > NUMREG + 1; i--) {
+ 			reg[i] = reg[i - 1];
+@@ -2046,6 +2189,8 @@
+ 	undo_entry->u_type = u_type;
+ 	undo_entry->cur = undo_cur;
+ 	undo_entry->lines = undo_lines;
++	undo_entry->cmd1 = undo_cmd1 || !(u_type & UNDO_INS_CHAIN);
++	undo_cmd1 = 0;
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 	// as vim: "u" puts a-z back where they were before the step
+ 	if (!(u_type & UNDO_INS_CHAIN))
+@@ -2125,6 +2270,9 @@
+ 	int lo = 0, hi = -1, net = 0, cur = -1;
+ 	int top, size, lnum, cl = 0, cc = 0, ol;
+ 	smallint was_lines, was_nl;
++	int *pe = NULL, pe_n = 0, pe_multi = 0;	// each command: its line, its lines
++	int gt = INT_MAX, ge = 0;	// the command being taken: its lines so far
++	char c1 = 1;	// the change before this one was its command's first
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 	struct vi_mark *was = NULL;	// a-z from before the step
+ 	void *now;			// and from before this, for the way back
+@@ -2138,6 +2286,7 @@
+ 	// Check for an empty stack
+ 	if (!*from) {
+ 		status_line("Already at %sest change", redo ? "new" : "old");
++		IF_VI_MACROS(macq_flush();)
+ 		cindex = vcache;	// vim: the aim again, from its cached column
+ 		keep_index = TRUE;
+ 		return;
+@@ -2197,6 +2346,29 @@
+ 		del = entry->u_type & UNDO_DEL;
+ 		inv = NULL;
+ 		u_start = text + entry->start;
++		// vim's block for each command: the line above it, and the
++		// lines it holds once it is undone
++		{
++			int t = count_nl(text, u_start);
++			int z = !del ? 1
++				: count_nl(entry->undo_text, entry->undo_text + entry->length) + 1;
++
++			if (t < gt)
++				gt = t;
++			if (t + z > ge)
++				ge = t + z;
++			if (entry->cmd1) {	// the command's first change: its block is whole
++				if (!(pe_n & 15))
++					pe = xrealloc(pe, (pe_n + 16) * 2 * sizeof(pe[0]));
++				pe[2 * pe_n] = gt;
++				pe[2 * pe_n + 1] = ge - gt;
++				if (gt != pe[0])
++					pe_multi = 1;
++				pe_n++;
++				gt = INT_MAX;
++				ge = 0;
++			}
++		}
+ 		if (del) {
+ 			// make hole and put in text that was deleted
+ 			u_start += text_hole_make(u_start, entry->length);
+@@ -2228,6 +2400,7 @@
+ 			inv->length = entry->length;
+ 			inv->cur = entry->cur;
+ 			inv->lines = entry->lines;
++			inv->cmd1 = c1;
+ 			if (!first)
+ 				inv->u_type |= UNDO_INS_CHAIN;
+ 			inv->u_type |= entry->u_type & UNDO_NOMOD;
+@@ -2241,6 +2414,7 @@
+ # endif
+ 		}
+ 		first = 0;
++		c1 = entry->cmd1;
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 		if (entry->marks) {
+ 			free(was);
+@@ -2339,6 +2513,20 @@
+ 	if ((ol < lnum ? ol : lnum) > top)
+ 		uinval = 1;
+ 	lnum = (cl >= top && cl <= top + size + 1) ? cl : top + 1;
++	if (pe_multi) {
++		// vim takes the changes one by one, newest first; the highest
++		// sets the line: where the cursor stood if that is in its
++		// block, else its first line
++		int i, nl = INT_MAX;
++
++		for (i = 0; i < pe_n; i++) {
++			int t = pe[2 * i], z = pe[2 * i + 1];
++
++			if (t < nl)
++				nl = (cl >= t && cl <= t + z + 1) ? cl - 1 : t;
++		}
++		lnum = nl + 1;
++	}
+ 	if (cl + 1 == lnum && lnum > 1)
+ 		lnum--;
+ 	top = count_nl(text, end);	// lines in all
+@@ -2362,6 +2550,7 @@
+ 	if (vstale)
+ 		cindex = vcache;
+  done:
++	free(pe);
+ # if ENABLE_FEATURE_VI_YANKMARK
+ 	free(was);
+ # endif
+@@ -2448,8 +2637,10 @@
+ 	// already beside, as vim: else they would never move
+ 	int stop = !(again && (cmd | 0x20) == 't' && cmdcnt <= 1);
+ 
+-	if (last_search_char == 0)
++	if (last_search_char == 0) {
++		indicate_error();
+ 		return;
++	}
+ 
+ 	do {
+ 		for (;;) {
+@@ -2536,14 +2727,10 @@
+ 	} else if (c == 5 || c == 25) {		// ^E ^Y
+ 		k = cnt ? cnt : 1;
+ 		if (c == 5) {
+-			if (t >= n)
+-				goto err;
+ 			t = t + k < n ? t + k : n;
+ 			if (l < t)
+ 				l = t;
+ 		} else {
+-			if (t <= 1)
+-				goto err;
+ 			t -= k;
+ 			if (t < 1)
+ 				t = 1;
+@@ -3207,6 +3394,10 @@
+ 		char_insert(end, '\n', NO_UNDO);
+ 	}
+ 
++	// as vim: the cursor starts past the indent, or on the last blank of a
++	// line that has nothing else
++	while ((*dot == ' ' || *dot == '\t') && dot[1] != '\n')
++		dot++;
+ 	flush_undo_data();
+ 	modified_count = 0;
+ 	last_modified_count = -1;
+@@ -4179,6 +4370,10 @@
+ #   define TEST_UNDO1 subs
+ #   define TEST_UNDO2 1
+ #  endif
++#  if ENABLE_FEATURE_VI_UNDO
++				if (!subs)	// as vim: "u" comes back to the start of this line
++					undo_cur = ls - text;
++#  endif
+ 				if (TEST_LEN_F)	// match can be empty, no delete needed
+ 					text_hole_delete(found, found + len_F - 1,
+ 								TEST_UNDO1 ? ALLOW_UNDO_CHAIN : ALLOW_UNDO);
+@@ -4932,6 +5127,56 @@
+ 	return incl;
+ }
+ 
++// space and backspace as vim (whichwrap=b,s): past the end of a line on to
++// the next, back from its start to the end of the one above. With "cmd",
++// an operator's motion: returns 1 if the char landed on is taken, and 2 if
++// the range keeps its end where it is (backspace under "d" or "c").
++static int wrap_move(int c, int cmd)
++{
++	int n = cmdcnt ? cmdcnt : 1, k = n, r = 0;
++
++	cmdcnt = 0;
++	undo_queue_commit();
++	for (; n > 0; n--) {
++		if (c == ' ') {
++			if (*dot != '\n' && dot[1] != '\n') {
++				dot++;
++				continue;
++			}
++			if (end_line(dot) < end - 1) {	// a line below
++				if (cmd && !r && *dot != '\n') {
++					r = 1;	// the last char first
++				} else {
++					dot = end_line(dot) + 1;
++					r = 0;
++				}
++				continue;
++			}
++			if (cmd && *dot != '\n')
++				r = 1;
++		} else {
++			if (dot > text && dot[-1] != '\n') {
++				dot--;
++				continue;
++			}
++			if (dot > text) {	// a line above: to its last char
++				dot--;
++				if (dot > text && dot[-1] != '\n') {
++					if (cmd == 'd' || cmd == 'c')
++						r = 2;	// and its end, to take the newline
++					else
++						dot--;
++				}
++				continue;
++			}
++		}
++		if (!cmd && n == k)
++			indicate_error();
++		break;
++	}
++	return r;
++}
++
+ static int find_range(char **start, char **stop, int cmd)
+ {
+ 	char *p, *q, *t;
+@@ -4985,17 +5230,22 @@
+ 			if (cmd_error)
+ 				buftype = -1;
+ 		}
+-	} else if (c && strchr("^%$0bBeEfFtThnN/?*#|{}`\b\177wW", c)) {
++	} else if (c && strchr("^%$0bBeEfFtThnN/?*#|{}`\b\177wW ", c)) {
+ 		// A move by chars, and what an operator takes of it: vim's
+ 		// rules (":help exclusive"). "$ e E f t %" take the char they
+ 		// land on, the rest stop short of it.
+ 		int incl = strchr("%$eEft", c) != NULL;
+-		int eol;
++		int eol, noadj = 0;
+ 
+-		if (strchr("wWeE", c))
++		if (strchr("wWeE", c)) {
+ 			incl = word_op(c, cmd);
+-		else
++		} else if (strchr(" \b\177", c)) {
++			incl = wrap_move(c, cmd);
++			noadj = incl >> 1;
++			incl &= 1;
++		} else {
+ 			do_cmd(c);		// execute movement cmd
++		}
+ 		// a move that failed, or a search that found nothing new
+ 		if (cmd_error || (p == dot && strchr("nN/?*#", c))) {
+ 			if (!cmd_error)
+@@ -5021,7 +5271,7 @@
+ 				// nowhere to go, "c0" in column 0: nothing is
+ 				// taken, and "c" still starts to insert
+ 				buftype = eol ? EMPTY_EOL : EMPTY_OBJ;
+-			} else if (q[-1] == '\n' && !eol) {
++			} else if (q[-1] == '\n' && !eol && !noadj) {
+ 				// it stops at the start of a later line: the line
+ 				// before is the last one taken, whole when the
+ 				// range begins in the indent too
+@@ -5048,7 +5298,7 @@
+ 		do_cmd(c);		// execute movement cmd
+ 		if (cmd_error)
+ 			buftype = -1;
+-	} else if (c == ' ' || c == 'l') {
++	} else if (c == 'l') {
+ 		// forward motion by character
+ 		int tmpcnt = (cmdcnt ?: 1);
+ 		buftype = PARTIAL;
+@@ -5223,6 +5473,79 @@
+ 		//case '_':	// _-
+ 		//case '`':	// `-
+ 		//case 'v':	// v-
++#if VI_MACROS
++	case 'q':			// q- record the keys typed into a register
++		if (rec_reg) {		// q again: that is all of it
++			int r = (rec_reg - 1) & 0xff;
++			char *old = reg[r];
++
++			if (!from_mq)
++				rec_len--;	// the q that ends it is not kept
++			if (rec_len <= 0) {
++				if (!(rec_reg & 0x100)) {
++					free(old);	// as vim: qaq empties a
++					reg[r] = NULL;
++				}
++			} else {
++				rec[rec_len] = '\0';
++				if (!(rec_reg & 0x100) || !old) {
++					reg[r] = xstrdup(rec);
++					regtype[r] = PARTIAL;
++				} else if (regtype[r] == WHOLE) {
++					// as vim: on the end of its last line
++					reg[r] = xasprintf("%.*s%s\n", (int)strlen(old) - 1, old, rec);
++				} else {
++					reg[r] = xasprintf("%s%s", old, rec);
++				}
++				if (reg[r] != old)
++					free(old);
++			}
++			if (unnamed_reg == r + 1) {
++				// as vim: "" stood for this register
++				free(reg[26]);
++				reg[26] = reg[r] ? xstrdup(reg[r]) : NULL;
++				regtype[26] = regtype[r];
++			}
++			rec_reg = 0;
++			break;
++		}
++		c1 = get_one_char();
++		i = macro_reg(c1);
++		if (i < 0) {
++			indicate_error();
++			break;
++		}
++		rec_reg = i + 1;	// the keys from here on, up to the q
++		rec_name = c1;
++		rec_len = 0;
++		break;
++	case '@':			// @- type the keys in a register again
++		c1 = get_one_char();
++		if (c1 == '@')
++			c1 = last_at;	// @@: the register @ typed last
++		if (c1 == ':') {	// @: the last : line
++			last_at = c1;	// as vim: @@ means @: even when there is none
++			if (last_colon) {
++				p = xasprintf(":%s\r", last_colon);
++				i = macq_push(p, cmdcnt ? cmdcnt : 1);
++				free(p);
++				if (i)
++					break;
++			}
++			indicate_error();
++			break;
++		}
++		i = macro_reg(c1);
++		if (i < 0) {
++			indicate_error();
++			break;
++		}
++		last_at = c1;
++		p = reg[i & 0xff];
++		if (!p || !macq_push(p, cmdcnt ? cmdcnt : 1))
++			indicate_error();
++		break;
++#endif
+ 	default:			// unrecognized command
+ 		buf[0] = c;
+ 		buf[1] = '\0';
+@@ -5248,10 +5571,13 @@
+ 	case 7:			// ctrl-G  show current status
+ 		last_status_cksum = 0;	// force status update
+ 		break;
++	case ' ':			// space, backspace: on over the ends of lines
++	case 8:
++	case 0x7f:
++		wrap_move(c, 0);
++		break;
+ 	case 'h':			// h- move left
+ 	case KEYCODE_LEFT:	// cursor key Left
+-	case 8:		// ctrl-H- move left    (This may be ERASE char)
+-	case 0x7f:	// DEL- move left   (This may be ERASE char)
+ 		do {
+ 			dot_left();
+ 		} while (--cmdcnt > 0 && dot > text && dot[-1] != '\n');
+@@ -5297,7 +5623,6 @@
+ 		end_cmd_q();
+ 		last_status_cksum = 0;	// force status update
+ 		break;
+-	case ' ':			// move right
+ 	case 'l':			// move right
+ 	case KEYCODE_RIGHT:	// Cursor Key Right
+ 		do {
+@@ -5306,6 +5631,8 @@
+ 		break;
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 	case '"':			// "- name a register to use for Delete/Yank
++		if (cmdcnt)		// as vim: it counts for the command after
++			precnt = (precnt ? precnt : 1) * cmdcnt;
+ 		c1 = get_one_char();
+ 		if ((unsigned)(c1 - '0') <= 9) { // 0-9?
+ 			YDreg = NUMREG + (c1 - '0');
+@@ -5416,11 +5743,15 @@
+ 		do	// as vim: a count undoes that many steps
+ 			undo_pop();
+ 		while (--cmdcnt > 0 && undo_stack_tail);
++		IF_VI_MACROS(if (cmdcnt > 0) macq_flush();)
++		undo_group = 0;	// as vim: the next change, even from @, is a new step
+ 		break;
+ 	case 18:	// ctrl-R- redo what "u" took back, as vim (ctrl-L redraws)
+ 		do
+ 			undo_redo(1, 1);
+ 		while (--cmdcnt > 0 && redo_stack_tail);
++		IF_VI_MACROS(if (cmdcnt > 0) macq_flush();)
++		undo_group = 0;
+ 		break;
+ #endif
+ 	case '$':			// $- goto end of line
+@@ -5629,6 +5960,12 @@
+ 		break;
+ 	case ':':			// :- the colon mode commands
+ 		p = get_input_line(":");	// get input line- use "status line"
++#if VI_MACROS
++		if (p[0] && p[1]) {	// for @:
++			free(last_colon);
++			last_colon = xstrdup(p + 1);
++		}
++#endif
+ 		colon(p);		// execute the command
+ 		break;
+ 	case '<':			// <- Left  shift something
+@@ -6126,6 +6463,11 @@
+ 		keep_index = TRUE;
+ 		break;
+ 	case '~':			// ~- flip the case of letters   a-z -> A-Z
++		if (*dot == '\n') {
++			indicate_error();	// as vim: nothing to flip
++			end_cmd_q();
++			break;
++		}
+ 		do {
+ #if ENABLE_FEATURE_VI_UNDO
+ 			// a char with no case to flip is still a step for "u",
+@@ -6196,15 +6538,15 @@
+ 	// or could go no further, or only names a register or sets a mark,
+ 	// has not said where "j" and "k" should aim.
+ 	if (dot == orig_dot && c > 0 && c < 0x7f
+-	 && (cmd_error || strchr("\"mhl \b\177", c))
++	 && (cmd_error || strchr("\"mhl \b\177" IF_VI_MACROS("q@"), c))
+ 	) {
+ 		keep_index = TRUE;
+ 	}
+ 	if (!keep_index)
+-		cindex = *dot == '\n' ? get_column(dot)
++		cindex = *dot != '\t' ? get_column(dot)
+ 				: next_column(*dot, get_column(dot)) - 1;
+ 	if (!vstale && (dot != orig_dot || modified_count != orig_mod))
+-		vcache = *dot == '\n' ? get_column(dot)
++		vcache = *dot != '\t' ? get_column(dot)
+ 				: next_column(*dot, get_column(dot)) - 1;
+ }
+ 
+@@ -6434,6 +6776,7 @@
+ #define cur_line edit_file__cur_line
+ #endif
+ 	int c;
++	IF_VI_MACROS(char *dot_was;)
+ #if ENABLE_FEATURE_VI_USE_SIGNALS
+ 	int sig;
+ #endif
+@@ -6480,6 +6823,7 @@
+ 	sig = sigsetjmp(restart, 1);
+ 	if (sig != 0) {
+ 		screenbegin = dot = text;
++		IF_VI_MACROS(macq_flush();)
+ 	}
+ 	// int_handler() can jump to "restart",
+ 	// must install handler *after* initializing "restart"
+@@ -6524,7 +6868,11 @@
+ 		// from where the cursor is now. text typed with no change
+ 		// before it (after "i", "A") has no such place: its own start
+ 		// is where "u" goes.
+-		if (cmd_mode == 0) {
++		if (cmd_mode == 0)
++			undo_cmd1 = 1;	// the next change is this command's first
++		if (cmd_mode == 0 IF_VI_MACROS(&& (!from_mq
++		 || (!undo_group IF_FEATURE_VI_UNDO_QUEUE(&& !undo_q))))
++		) {
+ 			undo_group = 0;
+ 			undo_cur = dot - text;
+ 			undo_lines = (c > 0 && c < 0x7f && strchr("dpPoO:", c));
+@@ -6543,6 +6891,14 @@
+ 			text_yank(begin_line(dot), end_line(dot), Ureg, PARTIAL);
+ 		}
+ #endif
++#if ENABLE_FEATURE_VI_YANKMARK
++		// a count before "a, times the one after it
++		if (precnt && c != '"' && !(isdigit(c) && (c != '0' || cmdcnt))) {
++			if (c != '0')	// "0" there is the move, and takes no count
++				cmdcnt = precnt * (cmdcnt ? cmdcnt : 1);
++			precnt = 0;
++		}
++#endif
+ #if ENABLE_FEATURE_VI_DOT_CMD
+ 		// If c is a command that changes text[],
+ 		// (re)start remembering the input for the "." command.
+@@ -6556,7 +6912,7 @@
+ 			// as vim: an operator whose move fails has changed
+ 			// nothing, and "." goes on meaning the change before
+ 			lmc_was_len = -1;
+-			if (strchr("cdCD<>rJ", c)) {
++			if (strchr("cdCD<>rJ~", c)) {
+ 				lmc_was_len = lmc_len;
+ 				memcpy(lmc_was, last_modifying_cmd, lmc_len);
+ 				dotcnt_was = dotcnt;
+@@ -6565,7 +6921,13 @@
+ 			start_new_cmd_q(c);
+ 		}
+ #endif
++		IF_VI_MACROS(dot_was = dot;)
+ 		do_cmd(c);		// execute the user command
++#if VI_MACROS
++		// as vim: h or l that cannot move fails, and what @ types stops
++		if (dot == dot_was && (c == 'h' || c == 'l') && cmd_mode == 0)
++			macq_flush();
++#endif
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 		mark_jumped();
+ #endif

@@ -1483,6 +1483,9 @@ G51
   # 0003: vi can redo -- its words for "nothing left to redo" are in there
   strings busybox 2>/dev/null | has '^Already at %sest change$' \
     || { g46=FAIL; printf '    built vi has no redo: the vi patch is not in the binary\n' >&2; }
+  # 0007: vi records macros -- the status words for q are in there
+  strings busybox 2>/dev/null | has '^recording @$' \
+    || { g46=FAIL; printf '    built vi has no q: the macro patch is not in the binary\n' >&2; }
   # 0004, 0005 and 0006 add no words of their own to look for: G70 types their keys
   g "G46 carried patches applied and in effect" "$g46"
 
