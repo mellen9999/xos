@@ -1,0 +1,220 @@
+vi: ^C stops what is under way, and U and R lose no text, as vim.
+
+What 0008 left named: none of this; these are stock busybox bugs the
+checking turned up, each one a way to lose text or a place in it.
+
+Now as vim:
+  ^C went to the top of the file, from anywhere, so the next x or d cut
+    there; it also lost a pending count or operator's place, and "." after
+    text typed and ended with ^C typed the keys again with no escape behind
+    them. Now ^C ends text being typed as escape does (a count before i is
+    not done again), drops a pending count, register or operator, closes
+    a : or / line, and the cursor stays. With nothing to stop it says how
+    to leave: type :q, or :q! to lose the changes
+  U on the last line put the line back before the line break above it,
+    joining the two; and U then u on a file of one line lost its last line
+    break
+  R cut each char it wrote over into the register, so a yank was gone
+    after it; vim's R leaves the registers alone
+  enter in R wrote over a char; vim's breaks the line there and writes
+    over nothing
+  past a line's end R turned into insert, so backspace from there cut what
+    R had written instead of bringing back what was there. Each char past
+    the end, and each enter, now writes over nothing, and backspace takes
+    back exactly what one key did
+  where R began did not move with the text when the text grew into a new
+    place, so backspace could take back what came before R
+
+Left as it was, and vim differs:
+  U puts back the line the cursor is on as it was when the cursor came to
+    it; vim's goes to the line changed last
+  a count before R does not write the text again
+  ^C while @ types or vi works still stops it at once, as before
+  backspace in R before where R began stays put; vim moves back over what
+    was there (and, with backspace=start, over line breaks too)
+
+How it was checked: 798 more rows of keys typed at a terminal into vim 9.1
+and into this vi -- ^C after each key that waits (a count, a register, an
+operator, text being typed, R, a : or / line, a selection), R past the
+line's end, over enter and with backspace, then the registers, u, ^R and .,
+U on every kind of line, backspace in R after another change, and runs of
+random keys around R -- and the two left the same bytes behind in every
+one; they are in the table, which G70 types into each build, and the vi
+before this patch gets 245 of them wrong. 6,741 runs, 2,948 of them random,
+ended the same in both, except in the cases named above. Every row of the
+earlier patches' checks ends as it did, except U on the last line, which no
+longer joins it to the line above. All of it again with the address and
+undefined-behaviour sanitizers compiled in: nothing read or wrote outside
+the text. The ^C words were read off a screen 40 columns wide. vi.c was
+compiled with every optional feature off, every one on (regex search too)
+and each one off in turn, and warns of nothing it did not before.
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -370,6 +370,8 @@
+ 	int ins_from;            // where in text[] the typed text began
+ 	char ins_last;           // the key typed before, for "0" then ^D
+ 	smallint ins_nl;         // it was o or O: each time is a line of its own
++	smallint key_wait;       // waiting for a key: a ^C now is one, as vim
++	smallint at_rest;        // and the key is a command's first
+ 	unsigned rows, columns;	 // the terminal screen is this size
+ #if ENABLE_FEATURE_VI_ASK_TERMINAL
+ 	int get_rowcol_error;
+@@ -590,6 +592,8 @@
+ #define cmdcnt                  (G.cmdcnt             )
+ #define rstart                  (G.rstart             )
+ #define ins_rep                 (G.ins_rep            )
++#define key_wait                (G.key_wait           )
++#define at_rest                 (G.at_rest            )
+ #define scroll_n                (G.scroll_n           )
+ #define ins_from                (G.ins_from           )
+ #define ins_last                (G.ins_last           )
+@@ -1405,7 +1409,9 @@
+ 	// on nonblocking stdin.
+ 	// Note: read_key sets errno to 0 on success.
+  again:
++	key_wait = 1;
+ 	c = safe_read_key(STDIN_FILENO, readbuffer, /*timeout:*/ -1);
++	key_wait = 0;
+ 	if (c == -1) { // EOF/error
+ 		if (errno == EAGAIN) // paranoia
+ 			goto again;
+@@ -2137,6 +2143,7 @@
+ 		screenbegin += bias;
+ 		dot         += bias;
+ 		end         += bias;
++		rstart      += bias;
+ 		p           += bias;
+ 		text = new_text;
+ 	}
+@@ -2600,12 +2607,14 @@
+ 		if (!(entry->u_type & UNDO_NOMOD))
+ 			modified_count += redo ? 1 : -1;
+ 		free(entry);
+-		if (!keep && del) {
+-			// the delete under the typed char ends it. if it also
+-			// opened the step, the next change opens a new one
++		if (!keep) {
++			// the delete under the typed char ends it, or the char
++			// itself when it wrote over nothing. what opened the step
++			// gone, the next change opens a new one
+ 			if (!chain)
+ 				undo_group = 0;
+-			break;
++			if (del || !chain || !*from || !((*from)->u_type & UNDO_DEL))
++				break;
+ 		}
+ 		// For chained operations, continue all the way down the chain.
+ 	} while (chain && *from);
+@@ -3440,6 +3449,8 @@
+ 				p--;
+ #if ENABLE_FEATURE_VI_UNDO
+ 				undo_redo(0, 0);
++				if (!undo_group)
++					undo_push(p, 0, UNDO_INS);
+ #endif
+ 			}
+ 		} else if (p > text) {
+@@ -6155,18 +6166,18 @@
+ 		if (c == KEYCODE_INSERT)
+ 			goto dc_i;
+ 		// we are 'R'eplacing the current *dot with new char
+-		if (*dot == '\n') {
+-			// don't Replace past E-o-l
+-			cmd_mode = 1;	// convert to insert
+-			undo_queue_commit();
+-		} else {
+-			if (1 <= c || Isprint(c)) {
+-				if (c != 27 && !isbackspace(c))
+-					dot = yank_delete(dot, dot, PARTIAL, YANKDEL, ALLOW_UNDO);
++		if (1 <= c || Isprint(c)) {
++			if (c == 27 || isbackspace(c)) {
++				dot = char_insert(dot, c, ALLOW_UNDO_CHAIN);
++			} else if (*dot == '\n' || c == 13 || c == '\n') {
++				undo_queue_commit();
++				dot = char_insert(dot, c, ALLOW_UNDO);
++			} else {
++				dot = text_hole_delete(dot, dot, ALLOW_UNDO);
+ 				dot = char_insert(dot, c, ALLOW_UNDO_CHAIN);
+ 			}
+-			goto dc1;
+ 		}
++		goto dc1;
+ 	}
+ 	if (cmd_mode == 1) {
+ 		// hitting "Insert" twice means "R" replace mode
+@@ -6504,10 +6515,18 @@
+ 		break;
+ 	case 'U':			// U- Undo; replace current line with original version
+ 		if (reg[Ureg] != NULL) {
++			int at, n, ul = strlen(reg[Ureg]);
++
+ 			p = begin_line(dot);
+ 			q = end_line(dot);
+-			p = text_hole_delete(p, q, ALLOW_UNDO);	// delete cur line
+-			p += string_insert(p, reg[Ureg], ALLOW_UNDO_CHAIN);	// insert orig line
++			n = q < end ? q - p + 1 : 0;	// the line, with its break
++			if (n && *q == '\n' && (!ul || reg[Ureg][ul - 1] != '\n'))
++				n--;	// an old line with no break keeps this one's
++			at = p - text;
++			p += string_insert(p, reg[Ureg], ALLOW_UNDO);	// insert orig line
++			if (n)
++				text_hole_delete(p + ul, p + ul + n - 1, ALLOW_UNDO_CHAIN);	// delete cur line
++			p = text + at;
+ 			dot = p;
+ 			dot_skip_over_ws();
+ # if ENABLE_FEATURE_VI_YANKMARK && ENABLE_FEATURE_VI_VERBOSE_STATUS
+@@ -7650,15 +7669,39 @@
+ 	signal(SIGTSTP, tstp_handler);
+ 	sig = sigsetjmp(restart, 1);
+ 	if (sig != 0) {
++		// as vim: ^C stops what is under way, and the cursor stays
++		int waited = key_wait;
++
++		key_wait = 0;
++		IF_VI_VISUAL(cmd_nest = 0;)
++		if (dot < text || dot > end)
++			dot = text;
++# if ENABLE_FEATURE_VI_YANKMARK
++		YDreg = 26;	// a "x typed before it is forgotten
++		yank_append = 0;
++# endif
+ #if VI_VISUAL
+-		// ^C in a selection ends it as escape does, and the cursor
+-		// stays: no change is under way there
+-		cmd_nest = 0;
+ 		if (vmode)
+-			vis_close();
++			vis_close();	// a selection ends, as escape ends it
+ 		else
+ #endif
+-		screenbegin = dot = text;
++		if (waited && cmd_mode) {
++			// in the text typed, as escape, but a count before i is
++			// not done again; "." types the text again
++			ins_rep = 0;
++# if ENABLE_FEATURE_VI_DOT_CMD
++			if (adding2q && lmc_len < ARRAY_SIZE(last_modifying_cmd) - 2)
++				last_modifying_cmd[lmc_len++] = 27;
++# endif
++			dot = char_insert(dot, 27,
++				cmd_mode == 2 ? ALLOW_UNDO_CHAIN : ALLOW_UNDO_QUEUED);
++		} else if (waited && at_rest && !cmdcnt) {
++			// nothing to stop: say how to leave
++			status_line(modified_count
++				? "Type :q! then Enter to leave unsaved"
++				: "Type :q then Enter to leave");
++		}
++		at_rest = 0;
+ 		IF_VI_MACROS(macq_flush();)
+ 	}
+ 	// int_handler() can jump to "restart",
+@@ -7695,7 +7738,9 @@
+ 			}
+ 		}
+ #endif
++		at_rest = 1;
+ 		c = get_one_char();	// get a cmd from user
++		at_rest = 0;
+ #if ENABLE_FEATURE_VI_CRASHME
+ 		last_input_char = c;
+ #endif

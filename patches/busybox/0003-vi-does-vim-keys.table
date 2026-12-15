@@ -2,9 +2,9 @@
 #
 # 0003-vi-does-vim-keys.patch, 0004-vi-star-hash-search-as-vim.patch,
 # 0005-vi-marks-as-vim.patch, 0006-vi-counts-and-screen-as-vim.patch,
-# 0007-vi-macros-as-vim.patch and 0008-vi-visual-as-vim.patch make the
-# stick's vi answer as vim does, and gate G70 holds it to this table at
-# every build. a row is three fields with one tab between them:
+# 0007-vi-macros-as-vim.patch, 0008-vi-visual-as-vim.patch and
+# 0009-vi-ctrl-c-u-and-r-as-vim.patch make the stick's vi answer as vim
+# does, and gate G70 holds it to this table at every build. a row is three fields with one tab between them:
 #
 #   keys    typed at a terminal, one at a time, into a vi that opened the text
 #   text    the file before
@@ -4498,3 +4498,809 @@ wvi[>J2gvYyiwp	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl1
 wvipc\eo\e>>x	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	\n@\n\np2a\np2b\n\n\np3 x\n
 wvk$-HcZ\ewu	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
 wvta0{s\ewjvi(0k}vyiw~vB2>pix\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	wo three\nfour five six\n  seven eight\nnine ten\n\t\tetwelv@xeleven Twelve\n
+#
+# ^C stops what is under way and the cursor stays; U and R lose no text, as vim (0009)
+#
+# ^C after each key that waits: a count, a register, an operator, text being typed, R, a : or / line, a selection
+\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Xone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+w\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+w\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @Xtwo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+w\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @wo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jw\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour @five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jw\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n@\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jw\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour @ive six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+d\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+d\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+d\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+d2\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+d2\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+d2\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"a\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"a\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"a\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ay\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ay\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ay\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Xone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ay\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+c\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+c\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Xone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+c\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+y\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+y\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+y\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+f\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+f\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+f\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+t\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+t\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+t\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+r\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+r\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+r\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+m\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+m\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+m\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+'\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+'\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+'\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Xone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+'\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+`\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+`\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Xone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+`\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+z\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+z\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+z\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+g\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+g\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+g\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Z\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Z\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Z\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+q\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+q\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+q\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+@\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+@\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+@\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+iZ\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+iZ\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+iZ\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+iZ\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+iZ\r\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\nZ\n@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+iZ\r\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\n@Xone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+iZ\r\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\n@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3iZ\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ZZ@ZZone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3iZ\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@XZone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3iZ\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jwoZ\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour @five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jwoZ\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\nZ\n@\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jwoZ\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n@\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+2OZ\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+2OZ\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\n@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+2OZ\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Z\none two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+AZ\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two thre@e\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+AZ\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@Z\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+AZ\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@Z\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jRZ\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@our five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jRZ\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Zour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jRZ\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Zour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+RZZ\x08\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+RZZ\x08\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+RZZ\x08\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+cwZ\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Z two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+cwZ\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Z two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+cwZ\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@XZ two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+cwZ\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Z two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+sZ\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+sZ\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@XZne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+sZ\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3sZ\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3sZ\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3sZ\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+SZ\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+SZ\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+SZ\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Z\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+CZ\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+CZ\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Zone two thre@e\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+CZ\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Z\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wiZ\x17\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one@two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wiZ\x17\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one@ two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wiZ\x17\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one@ two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+iZ\x12\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+iZ\x12\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+iZ\x12\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+/e\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+/e\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+/e\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Xone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+/e\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+/e\r\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	on@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+/e\r\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	on@Xe two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+/e\r\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	on@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+?a\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+?a\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+?a\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+:\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+:\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+:\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+:s/o/0\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+:s/o/0\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+:s/o/0\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vj\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vj\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vj\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Vj\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Vj\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Vj\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Vj\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+viw\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	on@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+viw\x03iX\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	on@Xe two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+viw\x03gv	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	on@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvjo\x03.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvjo\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour@ five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvjo\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @wo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jVk\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jVk\x03j	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jVk\x03\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+qaxw\x03u	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+qaxw\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ne t@owo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+qaxw\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ne @two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+qaiZ\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+qaiZ\x03p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+qaiZ\x03n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@Zone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyp\x03x	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyp\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyp\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dd\x03	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dd\x03u.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dd\x03@a	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+\x03	ab cd\nef gh\n	@ab cd\nef gh\n
+\x03.	ab cd\nef gh\n	@ab cd\nef gh\n
+\x03iX\x1b	ab cd\nef gh\n	@Xab cd\nef gh\n
+\x03gv	ab cd\nef gh\n	@ab cd\nef gh\n
+w\x03.	ab cd\nef gh\n	ab @cd\nef gh\n
+w\x03iX\x1b	ab cd\nef gh\n	ab @Xcd\nef gh\n
+w\x03\x03x	ab cd\nef gh\n	ab @d\nef gh\n
+jw\x03u	ab cd\nef gh\n	ab cd\nef @gh\n
+jw\x03j	ab cd\nef gh\n	ab cd\nef @gh\n
+jw\x03\x03x	ab cd\nef gh\n	ab cd\nef @h\n
+3\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+3\x03j	ab cd\nef gh\n	ab cd\n@ef gh\n
+3\x03n	ab cd\nef gh\n	@ab cd\nef gh\n
+d\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+d\x03p	ab cd\nef gh\n	@ab cd\nef gh\n
+d\x03n	ab cd\nef gh\n	@ab cd\nef gh\n
+d2\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+d2\x03p	ab cd\nef gh\n	@ab cd\nef gh\n
+d2\x03@a	ab cd\nef gh\n	@ab cd\nef gh\n
+"a\x03	ab cd\nef gh\n	@ab cd\nef gh\n
+"a\x03u.	ab cd\nef gh\n	@ab cd\nef gh\n
+"a\x03@a	ab cd\nef gh\n	@ab cd\nef gh\n
+"ay\x03	ab cd\nef gh\n	@ab cd\nef gh\n
+"ay\x03.	ab cd\nef gh\n	@ab cd\nef gh\n
+"ay\x03iX\x1b	ab cd\nef gh\n	@Xab cd\nef gh\n
+"ay\x03gv	ab cd\nef gh\n	@ab cd\nef gh\n
+c\x03.	ab cd\nef gh\n	@ab cd\nef gh\n
+c\x03iX\x1b	ab cd\nef gh\n	@Xab cd\nef gh\n
+c\x03gv	ab cd\nef gh\n	@ab cd\nef gh\n
+y\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+y\x03j	ab cd\nef gh\n	ab cd\n@ef gh\n
+y\x03\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+f\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+f\x03j	ab cd\nef gh\n	ab cd\n@ef gh\n
+f\x03\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+t\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+t\x03p	ab cd\nef gh\n	@ab cd\nef gh\n
+t\x03n	ab cd\nef gh\n	@ab cd\nef gh\n
+r\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+r\x03p	ab cd\nef gh\n	@ab cd\nef gh\n
+r\x03n	ab cd\nef gh\n	@ab cd\nef gh\n
+m\x03	ab cd\nef gh\n	@ab cd\nef gh\n
+m\x03u.	ab cd\nef gh\n	@ab cd\nef gh\n
+m\x03@a	ab cd\nef gh\n	@ab cd\nef gh\n
+'\x03	ab cd\nef gh\n	@ab cd\nef gh\n
+'\x03u.	ab cd\nef gh\n	@ab cd\nef gh\n
+'\x03iX\x1b	ab cd\nef gh\n	@Xab cd\nef gh\n
+'\x03gv	ab cd\nef gh\n	@ab cd\nef gh\n
+`\x03.	ab cd\nef gh\n	@ab cd\nef gh\n
+`\x03iX\x1b	ab cd\nef gh\n	@Xab cd\nef gh\n
+`\x03gv	ab cd\nef gh\n	@ab cd\nef gh\n
+z\x03.	ab cd\nef gh\n	@ab cd\nef gh\n
+z\x03j	ab cd\nef gh\n	ab cd\n@ef gh\n
+z\x03\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+g\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+g\x03j	ab cd\nef gh\n	ab cd\n@ef gh\n
+g\x03\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+Z\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+Z\x03p	ab cd\nef gh\n	@ab cd\nef gh\n
+Z\x03n	ab cd\nef gh\n	@ab cd\nef gh\n
+q\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+q\x03p	ab cd\nef gh\n	@ab cd\nef gh\n
+q\x03n	ab cd\nef gh\n	@ab cd\nef gh\n
+@\x03	ab cd\nef gh\n	@ab cd\nef gh\n
+@\x03u.	ab cd\nef gh\n	@ab cd\nef gh\n
+@\x03@a	ab cd\nef gh\n	@ab cd\nef gh\n
+iZ\x03	ab cd\nef gh\n	@Zab cd\nef gh\n
+iZ\x03u.	ab cd\nef gh\n	@Zab cd\nef gh\n
+iZ\x03@a	ab cd\nef gh\n	@Zab cd\nef gh\n
+iZ\x03gv	ab cd\nef gh\n	@Zab cd\nef gh\n
+iZ\r\x03.	ab cd\nef gh\n	Z\nZ\n@ab cd\nef gh\n
+iZ\r\x03iX\x1b	ab cd\nef gh\n	Z\n@Xab cd\nef gh\n
+iZ\r\x03gv	ab cd\nef gh\n	Z\n@ab cd\nef gh\n
+3iZ\x03.	ab cd\nef gh\n	ZZ@ZZab cd\nef gh\n
+3iZ\x03iX\x1b	ab cd\nef gh\n	@XZab cd\nef gh\n
+3iZ\x03\x03x	ab cd\nef gh\n	@ab cd\nef gh\n
+jwoZ\x03u	ab cd\nef gh\n	ab cd\nef @gh\n
+jwoZ\x03j	ab cd\nef gh\n	ab cd\nef gh\n@Z\n
+jwoZ\x03\x03x	ab cd\nef gh\n	ab cd\nef gh\n@\n
+2OZ\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+2OZ\x03j	ab cd\nef gh\n	Z\n@ab cd\nef gh\n
+2OZ\x03n	ab cd\nef gh\n	@Z\nab cd\nef gh\n
+AZ\x03x	ab cd\nef gh\n	ab c@d\nef gh\n
+AZ\x03p	ab cd\nef gh\n	ab cd@Z\nef gh\n
+AZ\x03n	ab cd\nef gh\n	ab cd@Z\nef gh\n
+jRZ\x03x	ab cd\nef gh\n	ab cd\n@f gh\n
+jRZ\x03u.	ab cd\nef gh\n	ab cd\n@Zf gh\n
+jRZ\x03@a	ab cd\nef gh\n	ab cd\n@Zf gh\n
+RZZ\x08\x03	ab cd\nef gh\n	@Zb cd\nef gh\n
+RZZ\x08\x03u.	ab cd\nef gh\n	@Zb cd\nef gh\n
+RZZ\x08\x03@a	ab cd\nef gh\n	@Zb cd\nef gh\n
+cwZ\x03	ab cd\nef gh\n	@Z cd\nef gh\n
+cwZ\x03.	ab cd\nef gh\n	@Z cd\nef gh\n
+cwZ\x03iX\x1b	ab cd\nef gh\n	@XZ cd\nef gh\n
+cwZ\x03gv	ab cd\nef gh\n	@Z cd\nef gh\n
+sZ\x03.	ab cd\nef gh\n	@Zb cd\nef gh\n
+sZ\x03iX\x1b	ab cd\nef gh\n	@XZb cd\nef gh\n
+sZ\x03gv	ab cd\nef gh\n	@Zb cd\nef gh\n
+3sZ\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+3sZ\x03j	ab cd\nef gh\n	Zcd\n@ef gh\n
+3sZ\x03\x03x	ab cd\nef gh\n	@cd\nef gh\n
+SZ\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+SZ\x03j	ab cd\nef gh\n	Z\n@ef gh\n
+SZ\x03n	ab cd\nef gh\n	@Z\nef gh\n
+CZ\x03x	ab cd\nef gh\n	@\nef gh\n
+CZ\x03p	ab cd\nef gh\n	Zab c@d\nef gh\n
+CZ\x03n	ab cd\nef gh\n	@Z\nef gh\n
+wiZ\x17\x03x	ab cd\nef gh\n	ab@cd\nef gh\n
+wiZ\x17\x03p	ab cd\nef gh\n	ab@ cd\nef gh\n
+wiZ\x17\x03@a	ab cd\nef gh\n	ab@ cd\nef gh\n
+iZ\x12\x03	ab cd\nef gh\n	@Zab cd\nef gh\n
+iZ\x12\x03u.	ab cd\nef gh\n	@Zab cd\nef gh\n
+iZ\x12\x03@a	ab cd\nef gh\n	@Zab cd\nef gh\n
+/e\x03	ab cd\nef gh\n	@ab cd\nef gh\n
+/e\x03u.	ab cd\nef gh\n	@ab cd\nef gh\n
+/e\x03iX\x1b	ab cd\nef gh\n	@Xab cd\nef gh\n
+/e\x03gv	ab cd\nef gh\n	@ab cd\nef gh\n
+/e\r\x03.	ab cd\nef gh\n	ab cd\n@ef gh\n
+/e\r\x03iX\x1b	ab cd\nef gh\n	ab cd\n@Xef gh\n
+/e\r\x03gv	ab cd\nef gh\n	ab cd\n@ef gh\n
+?a\x03.	ab cd\nef gh\n	@ab cd\nef gh\n
+?a\x03j	ab cd\nef gh\n	ab cd\n@ef gh\n
+?a\x03\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+:\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+:\x03j	ab cd\nef gh\n	ab cd\n@ef gh\n
+:\x03\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+:s/o/0\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+:s/o/0\x03p	ab cd\nef gh\n	@ab cd\nef gh\n
+:s/o/0\x03n	ab cd\nef gh\n	@ab cd\nef gh\n
+v\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+v\x03p	ab cd\nef gh\n	@ab cd\nef gh\n
+v\x03n	ab cd\nef gh\n	@ab cd\nef gh\n
+vj\x03	ab cd\nef gh\n	ab cd\n@ef gh\n
+vj\x03u.	ab cd\nef gh\n	ab cd\n@ef gh\n
+vj\x03@a	ab cd\nef gh\n	ab cd\n@ef gh\n
+Vj\x03	ab cd\nef gh\n	ab cd\n@ef gh\n
+Vj\x03u.	ab cd\nef gh\n	ab cd\n@ef gh\n
+Vj\x03@a	ab cd\nef gh\n	ab cd\n@ef gh\n
+Vj\x03gv	ab cd\nef gh\n	ab cd\n@ef gh\n
+viw\x03.	ab cd\nef gh\n	a@b cd\nef gh\n
+viw\x03iX\x1b	ab cd\nef gh\n	a@Xb cd\nef gh\n
+viw\x03gv	ab cd\nef gh\n	a@b cd\nef gh\n
+wvjo\x03.	ab cd\nef gh\n	ab @cd\nef gh\n
+wvjo\x03j	ab cd\nef gh\n	ab cd\nef @gh\n
+wvjo\x03\x03x	ab cd\nef gh\n	ab @d\nef gh\n
+jVk\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+jVk\x03j	ab cd\nef gh\n	ab cd\n@ef gh\n
+jVk\x03\x03x	ab cd\nef gh\n	@b cd\nef gh\n
+qaxw\x03u	ab cd\nef gh\n	@ab cd\nef gh\n
+qaxw\x03p	ab cd\nef gh\n	b c@ad\nef gh\n
+qaxw\x03n	ab cd\nef gh\n	b @cd\nef gh\n
+qaiZ\x03x	ab cd\nef gh\n	@ab cd\nef gh\n
+qaiZ\x03p	ab cd\nef gh\n	@Zab cd\nef gh\n
+qaiZ\x03n	ab cd\nef gh\n	@Zab cd\nef gh\n
+yyp\x03x	ab cd\nef gh\n	ab cd\n@b cd\nef gh\n
+yyp\x03u.	ab cd\nef gh\n	ab cd\n@ab cd\nef gh\n
+yyp\x03@a	ab cd\nef gh\n	ab cd\n@ab cd\nef gh\n
+dd\x03	ab cd\nef gh\n	@ef gh\n
+dd\x03u.	ab cd\nef gh\n	@ef gh\n
+dd\x03@a	ab cd\nef gh\n	@ef gh\n
+# R writes over nothing past the line's end and for enter, backspace takes back one key, and the registers stay as they were
+jRZ\x1bp	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Zour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jRZ\x1bu\x12	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Zour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+RZZZ\x1b"1p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ZZ@Z two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wRZZ\x08\x1bp	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @Zwo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wRZZ\x08\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @Zwo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+RZ\x08\x08\x1b"ap	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+RZ\r\x1bP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\n@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+RZ\r\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\nZ\n@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+R\x08\x1b"0p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+R\x08\x1bup	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jwRabcdefghijkl\x1bu\x12	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour @abcdefghijkl\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+$RZY\x1b"1p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two threZ@Y\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+GRZ\x1bp	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@Zast line here\n
+GRZ\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@Zast line here\n
+yiwjRZ\x1b"1p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Zour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiwRZZZ\x1bp	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ZZZon@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiwRZZZ\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ZZZZ@Zwo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiwwRZZ\x08\x1b"ap	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @Zwo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiwRZ\x08\x08\x1bP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	on@eone two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiwRZ\x08\x08\x1bj.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiwRZ\r\x1bu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiw3RZ\x1bup	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	oon@ene two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiwR\x08\x1bu\x12	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiwjwRabcdefghijkl\x1b"1p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour abcdefghijk@l\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiw$RZY\x1bp	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two threZYon@e\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiw$RZY\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two threZZ@Y\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiwGRZ\x1b"ap	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@Zast line here\n
+yyjRZ\x1bp	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nZour five six\n@one two three\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyjRZ\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Zour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyRZZZ\x1b"ap	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ZZ@Z two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yywRZZ\x08\x1bP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\none Zwo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yywRZZ\x08\x1bj.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one Zwo three\nfour@Zfive six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyRZ\x08\x08\x1bu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyRZ\r\x1b"0p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\nne two three\n@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyRZ\r\x1bj.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\nne two three\nZ\n@our five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyR\x08\x1b"1p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyjwRabcdefghijkl\x1bp	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour abcdefghijkl\n@one two three\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyjwRabcdefghijkl\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour abcdefghijkabcdefghijk@l\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yy$RZY\x1b"ap	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two threZ@Y\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yyGRZ\x1bP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@one two three\nZast line here\n
+yyGRZ\x1bj.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@Zast line here\n
+"ayiwjRZ\x1b"ap	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nZon@eour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiwRZZZ\x1bP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ZZon@eZ two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiwRZZZ\x1bj.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ZZZ two three\nfoZZ@Zfive six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiwwRZZ\x08\x1bu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiwRZ\x08\x08\x1b"0p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiwRZ\x08\x08\x1bup	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	oon@ene two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiwRZ\r\x1bu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiwR\x08\x1bp	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	oon@ene two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiwR\x08\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiwjwRabcdefghijkl\x1b"ap	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour abcdefghijklon@e\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiw$RZY\x1bP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two threZon@eY\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiw$RZY\x1bj.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two threZY\nfour five siZ@Y\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"ayiwGRZ\x1bu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@last line here\n
+dwjRZ\x1bP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	two three\none@ Zour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dwjRZ\x1bj.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	two three\nZour five six\n@Zseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dwRZZZ\x1bu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dwwRZZ\x08\x1b"0p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	two @Zhree\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dwwRZZ\x08\x1bup	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	two tone@ hree\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dwRZ\x08\x08\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dwRZ\r\x1bu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dw3RZ\x1bup	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	tone@ wo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dwR\x08\x1bu\x12	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dwjwRabcdefghijkl\x1b"1p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	two three\nfour abcdefghijk@l\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dw$RZY\x1bp	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	two threZYone@ \nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dw$RZY\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	two threZZ@Y\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+dwGRZ\x1b"ap	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@Zast line here\n
+xjRZ\x1bp	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ne two three\nZ@oour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+xjRZ\x1b.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ne two three\n@Zour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+xRZZZ\x1b"ap	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ZZ@Ztwo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+xwRZZ\x08\x1bP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ne @oZwo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+xwRZZ\x08\x1bj.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ne Zwo three\nfou@Z five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+xRZ\x08\x08\x1bu\x12	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+xRZ\r\x1b"ap	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\n@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+x3RZ\x1bu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+xR\x08\x1bu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+xjwRabcdefghijkl\x1b"0p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ne two three\nfour abcdefghijk@l\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+xjwRabcdefghijkl\x1bup	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ne two three\nfour f@oive six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+x$RZY\x1bu\x12	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ne two thre@ZY\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+xGRZ\x1b"1p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@Zast line here\n
+jRZ\x1bp	ab cd\nef gh\n	ab cd\n@Zf gh\n
+jRZ\x1bu\x12	ab cd\nef gh\n	ab cd\n@Zf gh\n
+RZZZ\x1b"1p	ab cd\nef gh\n	ZZ@Zcd\nef gh\n
+wRZZ\x08\x1bp	ab cd\nef gh\n	ab @Zd\nef gh\n
+wRZZ\x08\x1b.	ab cd\nef gh\n	ab @Zd\nef gh\n
+RZ\x08\x08\x1b"ap	ab cd\nef gh\n	@ab cd\nef gh\n
+RZ\r\x1bP	ab cd\nef gh\n	Z\n@b cd\nef gh\n
+RZ\r\x1b.	ab cd\nef gh\n	Z\nZ\n@ cd\nef gh\n
+R\x08\x1b"0p	ab cd\nef gh\n	@ab cd\nef gh\n
+R\x08\x1bup	ab cd\nef gh\n	@ab cd\nef gh\n
+jwRabcdefghijkl\x1bu\x12	ab cd\nef gh\n	ab cd\nef @abcdefghijkl\n
+$RZY\x1b"1p	ab cd\nef gh\n	ab cZ@Y\nef gh\n
+GRZ\x1bp	ab cd\nef gh\n	ab cd\n@Zf gh\n
+GRZ\x1b.	ab cd\nef gh\n	ab cd\n@Zf gh\n
+yiwjRZ\x1b"1p	ab cd\nef gh\n	ab cd\n@Zf gh\n
+yiwRZZZ\x1bp	ab cd\nef gh\n	ZZZa@bcd\nef gh\n
+yiwRZZZ\x1b.	ab cd\nef gh\n	ZZZZ@Z\nef gh\n
+yiwwRZZ\x08\x1b"ap	ab cd\nef gh\n	ab @Zd\nef gh\n
+yiwRZ\x08\x08\x1bP	ab cd\nef gh\n	a@bab cd\nef gh\n
+yiwRZ\x08\x08\x1bj.	ab cd\nef gh\n	ab cd\n@ef gh\n
+yiwRZ\r\x1bu	ab cd\nef gh\n	@ab cd\nef gh\n
+yiw3RZ\x1bup	ab cd\nef gh\n	aa@bb cd\nef gh\n
+yiwR\x08\x1bu\x12	ab cd\nef gh\n	@ab cd\nef gh\n
+yiwjwRabcdefghijkl\x1b"1p	ab cd\nef gh\n	ab cd\nef abcdefghijk@l\n
+yiw$RZY\x1bp	ab cd\nef gh\n	ab cZYa@b\nef gh\n
+yiw$RZY\x1b.	ab cd\nef gh\n	ab cZZ@Y\nef gh\n
+yiwGRZ\x1b"ap	ab cd\nef gh\n	ab cd\n@Zf gh\n
+yyjRZ\x1bp	ab cd\nef gh\n	ab cd\nZf gh\n@ab cd\n
+yyjRZ\x1b.	ab cd\nef gh\n	ab cd\n@Zf gh\n
+yyRZZZ\x1b"ap	ab cd\nef gh\n	ZZ@Zcd\nef gh\n
+yywRZZ\x08\x1bP	ab cd\nef gh\n	@ab cd\nab Zd\nef gh\n
+yywRZZ\x08\x1bj.	ab cd\nef gh\n	ab Zd\nef @Zh\n
+yyRZ\x08\x08\x1bu	ab cd\nef gh\n	@ab cd\nef gh\n
+yyRZ\r\x1b"0p	ab cd\nef gh\n	Z\nb cd\n@ab cd\nef gh\n
+yyRZ\r\x1bj.	ab cd\nef gh\n	Z\nb cd\nZ\n@f gh\n
+yyR\x08\x1b"1p	ab cd\nef gh\n	@ab cd\nef gh\n
+yyjwRabcdefghijkl\x1bp	ab cd\nef gh\n	ab cd\nef abcdefghijkl\n@ab cd\n
+yyjwRabcdefghijkl\x1b.	ab cd\nef gh\n	ab cd\nef abcdefghijkabcdefghijk@l\n
+yy$RZY\x1b"ap	ab cd\nef gh\n	ab cZ@Y\nef gh\n
+yyGRZ\x1bP	ab cd\nef gh\n	ab cd\n@ab cd\nZf gh\n
+yyGRZ\x1bj.	ab cd\nef gh\n	ab cd\n@Zf gh\n
+"ayiwjRZ\x1b"ap	ab cd\nef gh\n	ab cd\nZa@bf gh\n
+"ayiwRZZZ\x1bP	ab cd\nef gh\n	ZZa@bZcd\nef gh\n
+"ayiwRZZZ\x1bj.	ab cd\nef gh\n	ZZZcd\nefZZ@Z\n
+"ayiwwRZZ\x08\x1bu	ab cd\nef gh\n	ab @cd\nef gh\n
+"ayiwRZ\x08\x08\x1b"0p	ab cd\nef gh\n	@ab cd\nef gh\n
+"ayiwRZ\x08\x08\x1bup	ab cd\nef gh\n	aa@bb cd\nef gh\n
+"ayiwRZ\r\x1bu	ab cd\nef gh\n	@ab cd\nef gh\n
+"ayiwR\x08\x1bp	ab cd\nef gh\n	aa@bb cd\nef gh\n
+"ayiwR\x08\x1b.	ab cd\nef gh\n	@ab cd\nef gh\n
+"ayiwjwRabcdefghijkl\x1b"ap	ab cd\nef gh\n	ab cd\nef abcdefghijkla@b\n
+"ayiw$RZY\x1bP	ab cd\nef gh\n	ab cZa@bY\nef gh\n
+"ayiw$RZY\x1bj.	ab cd\nef gh\n	ab cZY\nef gZ@Y\n
+"ayiwGRZ\x1bu	ab cd\nef gh\n	ab cd\n@ef gh\n
+dwjRZ\x1bP	ab cd\nef gh\n	cd\nab@ Zf gh\n
+dwjRZ\x1bj.	ab cd\nef gh\n	cd\n@Zf gh\n
+dwRZZZ\x1bu	ab cd\nef gh\n	@cd\nef gh\n
+dwwRZZ\x08\x1b"0p	ab cd\nef gh\n	cd\n@Zf gh\n
+dwwRZZ\x08\x1bup	ab cd\nef gh\n	cd\neab@ f gh\n
+dwRZ\x08\x08\x1b.	ab cd\nef gh\n	@cd\nef gh\n
+dwRZ\r\x1bu	ab cd\nef gh\n	@cd\nef gh\n
+dw3RZ\x1bup	ab cd\nef gh\n	cab@ d\nef gh\n
+dwR\x08\x1bu\x12	ab cd\nef gh\n	@cd\nef gh\n
+dwjwRabcdefghijkl\x1b"1p	ab cd\nef gh\n	cd\nef abcdefghijk@l\n
+dw$RZY\x1bp	ab cd\nef gh\n	cZYab@ \nef gh\n
+dw$RZY\x1b.	ab cd\nef gh\n	cZZ@Y\nef gh\n
+dwGRZ\x1b"ap	ab cd\nef gh\n	cd\n@Zf gh\n
+xjRZ\x1bp	ab cd\nef gh\n	b cd\nZ@af gh\n
+xjRZ\x1b.	ab cd\nef gh\n	b cd\n@Zf gh\n
+xRZZZ\x1b"ap	ab cd\nef gh\n	ZZ@Zd\nef gh\n
+xwRZZ\x08\x1bP	ab cd\nef gh\n	b @aZd\nef gh\n
+xwRZZ\x08\x1bj.	ab cd\nef gh\n	b Zd\nef@Zgh\n
+xRZ\x08\x08\x1bu\x12	ab cd\nef gh\n	@b cd\nef gh\n
+xRZ\r\x1b"ap	ab cd\nef gh\n	Z\n@ cd\nef gh\n
+x3RZ\x1bu	ab cd\nef gh\n	@b cd\nef gh\n
+xR\x08\x1bu	ab cd\nef gh\n	@ab cd\nef gh\n
+xjwRabcdefghijkl\x1b"0p	ab cd\nef gh\n	b cd\nef abcdefghijk@l\n
+xjwRabcdefghijkl\x1bup	ab cd\nef gh\n	b cd\nef g@ah\n
+x$RZY\x1bu\x12	ab cd\nef gh\n	b c@ZY\nef gh\n
+xGRZ\x1b"1p	ab cd\nef gh\n	b cd\n@Zf gh\n
+# U on every kind of line, the last and a file of one line above all
+GxU	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@last line here\n
+GAZ\x1bUu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here@Z\n
+GddU.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n@\n
+GoZ\x1bUu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n@Z\n
+GccZ\x1bUu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@Z\n
+G$xUu\x12	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line he@re\n
+GrZU.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@Zast line here\n
+GiZ\x1bU.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@Zlast line here\n
+G~U.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nL@ast line here\n
+G>>U.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n\t@last line here\n
+GdwU.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@line here\n
+GyypUx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n@ast line here\n
+xU.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+AZ\x1bUG	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@last line here\n
+jxUG	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@last line here\n
+GxGUx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@ast line here\n
+Gx0U.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\n@ast line here\n
+GxU	ab cd\nef gh\n	ab cd\n@ef gh\n
+GAZ\x1bUu	ab cd\nef gh\n	ab cd\nef gh@Z\n
+GddU.	ab cd\nef gh\n	@\n
+GoZ\x1bUu	ab cd\nef gh\n	ab cd\nef gh\n@Z\n
+GccZ\x1bUu	ab cd\nef gh\n	ab cd\n@Z\n
+G$xUu\x12	ab cd\nef gh\n	ab cd\nef @gh\n
+GrZU.	ab cd\nef gh\n	ab cd\n@Zf gh\n
+GiZ\x1bU.	ab cd\nef gh\n	ab cd\n@Zef gh\n
+G~U.	ab cd\nef gh\n	ab cd\nE@f gh\n
+G>>U.	ab cd\nef gh\n	ab cd\n\t@ef gh\n
+GdwU.	ab cd\nef gh\n	ab cd\n@gh\n
+GyypUx	ab cd\nef gh\n	ab cd\nef gh\n@f gh\n
+xU.	ab cd\nef gh\n	@b cd\nef gh\n
+AZ\x1bUG	ab cd\nef gh\n	ab cd\n@ef gh\n
+jxUG	ab cd\nef gh\n	ab cd\n@ef gh\n
+GxGUu\x12	ab cd\nef gh\n	ab cd\n@ef gh\n
+Gx0Uu	ab cd\nef gh\n	ab cd\n@f gh\n
+GxxxUUu	ab cd\nef gh\n	ab cd\n@ef gh\n
+GxUp	ab cd\nef gh	ab cd\ne@ef gh\n
+GddUU	ab cd\nef gh	@ab cd\n
+xjUu	ab cd\nef gh	b cd\n@ef gh\n
+GoZ\x1bUG	ab cd\nef gh	ab cd\nef gh\n@\n
+GccZ\x1bUG	ab cd\nef gh	ab cd\n@ef gh\n
+GrZUu	ab cd\nef gh	ab cd\n@Zf gh\n
+GiZ\x1bUu	ab cd\nef gh	ab cd\n@Zef gh\n
+G~Uu	ab cd\nef gh	ab cd\nE@f gh\n
+G>>Uu	ab cd\nef gh	ab cd\n\t@ef gh\n
+GdwUu	ab cd\nef gh	ab cd\n@gh\n
+GyypUU	ab cd\nef gh	ab cd\nef gh\n@ef gh\n
+xUu	ab cd\nef gh	@b cd\nef gh\n
+AZ\x1bUu\x12	ab cd\nef gh	ab c@d\nef gh\n
+jxUx	ab cd\nef gh	ab cd\n@f gh\n
+GxGU	ab cd\nef gh	ab cd\n@ef gh\n
+GOZ\x1bUu	ab cd\nef gh	ab cd\n@Z\nef gh\n
+Gx0UG	ab cd\nef gh	ab cd\n@ef gh\n
+GxU.	solo\n	@olo\n
+GAZ\x1bUG	solo\n	@solo\n
+GkJUx	solo\n	@olo\n
+xjU.	solo\n	@olo\n
+GoZ\x1bU.	solo\n	solo\n\n@Z\n
+GccZ\x1bU.	solo\n	@Z\n
+GxkU	solo\n	@solo\n
+GrZU	solo\n	@solo\n
+GiZ\x1bU	solo\n	@solo\n
+G~U	solo\n	@solo\n
+G>>U	solo\n	@solo\n
+GdwU	solo\n	@solo\n
+GyypU	solo\n	solo\n@solo\n
+GddPUU	solo\n	@solo\n\n
+xUp	solo\n	s@solo\n
+jxUu	solo\n	@olo\n
+jxkUu	solo\n	@olo\n
+GxggUu	solo\n	@olo\n
+GxGUu	solo\n	@olo\n
+Gx0U	solo\n	@solo\n
+GxxxUUU	solo\n	@solo\n
+GxU.	x\n\n	x\n@\n
+GAZ\x1bUu\x12	x\n\n	x\n@\n
+GddUu\x12	x\n\n	@x\n
+GkJUU	x\n\n	@x\n
+xjUu	x\n\n	\n@\n
+GoZ\x1bUG	x\n\n	x\n\n@\n
+GccZ\x1bUG	x\n\n	x\n@\n
+G$xUjU	x\n\n	x\n@\n
+GrZU	x\n\n	x\n@\n
+GrZUp	x\n\n	x\n@\n
+GiZ\x1bUp	x\n\n	x\n@\n
+G~Ux	x\n\n	x\n@\n
+G>>Uu\x12	x\n\n	x\n@\n
+GdwUU	x\n\n	x\n@\n
+GdwUG	x\n\n	x\n@\n
+GyypUG	x\n\n	x\n\n@\n
+xUp	x\n\n	x@x\n\n
+AZ\x1bUp	x\n\n	@x\n\n
+jxUx	x\n\n	x\n@\n
+jxkUG	x\n\n	x\n@\n
+GxGUu	x\n\n	x\n@\n
+GOZ\x1bU	x\n\n	x\n@\n\n
+Gx0U	x\n\n	x\n@\n
+Gx0Up	x\n\n	x\n@\n
+GxxxUUx	x\n\n	x\n@\n
+GxUu\x12	ab\ncd\n\n	ab\ncd\n@\n
+GAZ\x1bUu	ab\ncd\n\n	ab\ncd\n@Z\n
+GddUU	ab\ncd\n\n	ab\n@cd\n
+GkJUG	ab\ncd\n\n	ab\n@cd\n
+GoZ\x1bUp	ab\ncd\n\n	ab\ncd\n\n@\n
+GccZ\x1bUp	ab\ncd\n\n	ab\ncd\n\n@\n
+G$xUx	ab\ncd\n\n	ab\ncd\n@\n
+GxkUG	ab\ncd\n\n	ab\ncd\n@\n
+GrZUjU	ab\ncd\n\n	ab\ncd\n@\n
+GiZ\x1bUx	ab\ncd\n\n	ab\ncd\n@\n
+G~U.	ab\ncd\n\n	ab\ncd\n@\n
+G>>Uu	ab\ncd\n\n	ab\ncd\n@\n
+GdwU	ab\ncd\n\n	ab\ncd\n@\n
+GdwUp	ab\ncd\n\n	ab\ncd\n@\n
+GyypUp	ab\ncd\n\n	ab\ncd\n\n\n@\n
+xUp	ab\ncd\n\n	a@ab\ncd\n\n
+jxUu	ab\ncd\n\n	ab\n@d\n\n
+jxkUjU	ab\ncd\n\n	ab\n@d\n\n
+GxGUx	ab\ncd\n\n	ab\ncd\n@\n
+GOZ\x1bU.	ab\ncd\n\n	ab\ncd\n@Z\n\n\n
+Gx0Uu\x12	ab\ncd\n\n	ab\ncd\n@\n
+GxxxUUU	ab\ncd\n\n	ab\ncd\n@\n
+# random runs of keys around R
+2wyiw	x\n	@x\n
+yiw2w	ab\n\ncd ef\n	ab\n\n@cd ef\n
+$	ab cd\nef gh\n	ab c@d\nef gh\n
+RY\t\x08\t\r\x1b	x\n	Y\t\n@\n
+"0p	ab cd\nef gh\n	@ab cd\nef gh\n
+0	x\n	@x\n
+p.2w	ab cd\nef gh\n	ab cd\n@ef gh\n
+s\tWYW\tW\x1b0R\x08ZWZ\t\t\x1b	ab cd\nef gh\n	ZWZ\t@\tWb cd\nef gh\n
+bk	ab cd\nef gh\n	@ab cd\nef gh\n
+u2w	x\n	@x\n
+.\x12	ab\n\ncd ef\n	@ab\n\ncd ef\n
+klw	ab\n\ncd ef\n	ab\n@\ncd ef\n
+yiw	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+2wuRW\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two @Whree\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+kRW\x1bcwYZ\x1b	ab cd\nef gh\n	Y@Z cd\nef gh\n
+e	x\n	@x\n
+yiwhb	ab cd\nef gh\n	@ab cd\nef gh\n
+hR\x08Q\x1bRYW\t\x1b	ab cd\nef gh\n	YW@\tcd\nef gh\n
+G"ap.	x\n	@x\n
+Uk	ab\n\ncd ef\n	@ab\n\ncd ef\n
+\x12	x\n	@x\n
+ucw\x08\x08\x08\x08\x1b.	x\n	@\n
+2wR\tWY\x1bRQ\x1bsW\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two \tW@Wee\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+UG	ab\n\ncd ef\n	ab\n\n@cd ef\n
+cw\x08Q\r\x1b	x\n	Q\n@\n
+sY\x1bRW\x1b	ab cd\nef gh\n	@Wb cd\nef gh\n
+RY\x1b	x\n	@Y\n
+cwZ\x08\x08Y\x1byy$h	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Y two thr@ee\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"0pehdd	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+cw\x08YQ\rZ\r\x1b	x\n	YQ\nZ\n@\n
+eRW\t\tZYW\x1b"0pyiw	ab\n\ncd ef\n	aW\t\t@ZYW\n\ncd ef\n
+ebsQ\x08\x1bgg	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+l2w$s\tYYW\x1b	ab cd\nef gh\n	ab cd\nef g\tYY@W\n
+lsYY\x1b	x\n	Y@Y\n
+l	ab\n\ncd ef\n	a@b\n\ncd ef\n
+cwQ\x1b	ab cd\nef gh\n	@Q cd\nef gh\n
+xcwWW\tW\x1bl	ab cd\nef gh\n	WW\tW@ cd\nef gh\n
+$bsY\x1bRW\x08\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two@ Yhree\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+\x12.	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+sYYQ\r\x1b	ab cd\nef gh\n	YYQ\n@b cd\nef gh\n
+s\tY\x1b"ayiw	x\n	\t@Y\n
+R\t\x1blRQW\x08\x08\tZY\x1b	ab\n\ncd ef\n	\t\tZ@Y\n\ncd ef\n
+w.RQZY\x08Y\x08\x08\x1b	ab cd\nef gh\n	ab @Qd\nef gh\n
+jcwZ\t\x08\x08\x08\x08\x1bRZZ\x08\x08\r\t\x1b	x\n	\n@\t\n
+.s\x08\x08\r\r\x1bw	ab cd\nef gh\n	\n\nb @cd\nef gh\n
+ggR\t\x08QYY\x08\x08\x1bdd	ab cd\nef gh\n	@ef gh\n
+.G.	ab\n\ncd ef\n	ab\n\n@cd ef\n
+R\t\x08\x08\x08W\x1bRZYY\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ZY@Y two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+\x12s\r\x1bcwZ\t\r\r\x1b	ab\n\ncd ef\n	\nZ\t\n\n@\n\ncd ef\n
+R\r\x1b	ab cd\nef gh\n	\n@ab cd\nef gh\n
+2wR\tW\x08Z\x1b"ap	ab\n\ncd ef\n	ab\n\n\t@Z ef\n
+R\x08\x08\x08\x08\x08ZZ\t\x1bw	ab cd\nef gh\n	ZZ\t@cd\nef gh\n
+R\x08\x1bh	ab\n\ncd ef\n	@ab\n\ncd ef\n
+Uh	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+RY\r\tW\t\x1byiw0h	ab cd\nef gh\n	Y\n@\tW\td\nef gh\n
+efeddR\x08WZY\x1b	x\n	WZ@Y\n
+cw\x08Z\r\x1bdd	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Z\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+yiw"0pfe	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	oonen@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+jj	ab\n\ncd ef\n	ab\n\n@cd ef\n
+bj	ab\n\ncd ef\n	ab\n@\ncd ef\n
+kRQ\x08\x08\r\tZ\x1b	ab cd\nef gh\n	\n\t@Z cd\nef gh\n
+"0p$	ab\n\ncd ef\n	a@b\n\ncd ef\n
+xu	ab\n\ncd ef\n	@ab\n\ncd ef\n
+"0p.	ab cd\nef gh\n	@ab cd\nef gh\n
+yiwbcw\x08\x08W\x1b	ab\n\ncd ef\n	@W\n\ncd ef\n
+cwW\x08\x08\x08\x08\t\r\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	\t\n@ two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+"0psW\x1b	ab cd\nef gh\n	@Wb cd\nef gh\n
+dds\x08\x08Z\rQY\x1b	ab\n\ncd ef\n	Z\nQ@Y\ncd ef\n
+yiwRW\r\x1b	ab cd\nef gh\n	W\n@b cd\nef gh\n
+cwQ\rQW\x08\x08\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Q\n@ two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wxgg	ab cd\nef gh\n	@ab d\nef gh\n
+k.RQ\x08\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+cwYW\x08WQZ\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	YWQ@Z two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Uh	x\n	@x\n
+b"0pRQ\x1b\x12	ab\n\ncd ef\n	@Qb\n\ncd ef\n
+RW\x1bRWY\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	W@Ye two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+ddkl	ab cd\nef gh\n	e@f gh\n
+sWWY\t\x08\x08\x1b0	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@WWne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+b.sQ\x08\x08W\x1be	ab\n\ncd ef\n	W@b\n\ncd ef\n
+RZQY\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	ZQ@Y two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+R\tZ\t\x1bR\r\t\rQ\rW\x1b	x\n	\tZ\n\t\nQ\n@W\n
+cwY\x08\x08\rZ\r\x1b	ab\n\ncd ef\n	\nZ\n@\n\ncd ef\n
+kyiwyyRYQ\x1b	x\n	Y@Q\n
+jR\tQW\x08\x1bRZ\x1b	ab cd\nef gh\n	ab cd\n\t@Z gh\n
+lR\x08Y\x08\x08\x1bR\x08ZZZZ\x1b	x\n	ZZZ@Z\n
+cwW\x08YQ\x1b	x\n	Y@Q\n
+"0pcw\t\x08Q\x1beyiw	x\n	@Q\n
+bRQW\t\x08\x08\t\x1bjP	x\n	Q@\t\n
+l"ayiw	ab\n\ncd ef\n	@ab\n\ncd ef\n
+gg0je	ab cd\nef gh\n	ab cd\ne@f gh\n
+p"apkG	x\n	@x\n
+s\x08\x08YW\tW\x08\x08\x1byy	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	Y@Wne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+u	x\n	@x\n
+R\x08Q\x08ZZ\x1b	ab\n\ncd ef\n	Z@Z\n\ncd ef\n
+RYY\x1b	x\n	Y@Y\n
+R\tW\r\r\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	\tW\n\n@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+ljs\t\t\x1b	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nf\t@\tur five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+R\x08Y\x1bRZ\x1byiw	ab\n\ncd ef\n	@Zb\n\ncd ef\n
+cwZ\x08YWW\x08\x1bul	ab cd\nef gh\n	a@b cd\nef gh\n
+# backspace in R after another change: it takes back only what R did, R is one step for u, and . does it again
+ddiZ\x08\x1bu	ab\n\ncd ef\n	@\ncd ef\n
+ddRQW\x08\x08\x1bu	ab\n\ncd ef\n	@\ncd ef\n
+ddR\t\x08\x1b	ab\n\ncd ef\n	@\ncd ef\n
+ddR\t\x08Z\x08\x1b	ab\n\ncd ef\n	@\ncd ef\n
+ddR\x1bu	ab\n\ncd ef\n	@ab\n\ncd ef\n
+ddRZ\x08\x1b	ab\n\ncd ef\n	@\ncd ef\n
+ddRZ\x08\x1bu	ab\n\ncd ef\n	@\ncd ef\n
+ddRZ\x08\x1buu	ab\n\ncd ef\n	@ab\n\ncd ef\n
+ddRZ\x08\x1bu\x12	ab\n\ncd ef\n	@\ncd ef\n
+ddRZ\x08Z\x08\x1b	ab\n\ncd ef\n	@\ncd ef\n
+lRZ\x08\x08\x1bu	ab\n\ncd ef\n	a@b\n\ncd ef\n
+RZW\x08\x08\x08\x1bu	ab\n\ncd ef\n	@ab\n\ncd ef\n
+RZ\x08\x1b.	ab\n\ncd ef\n	@ab\n\ncd ef\n
+RZ\x08\x1bj.	ab\n\ncd ef\n	ab\n@\ncd ef\n
+RZ\x08\x1b:q\r	ab\n\ncd ef\n	@ab\n\ncd ef\n
+RZZZ\x08\x08\x1bu	ab\n\ncd ef\n	@ab\n\ncd ef\n
+RZZZ\x08\x08\x1bu\x12	ab\n\ncd ef\n	@Zb\n\ncd ef\n
+xRZ\x08\x1bu	ab\n\ncd ef\n	@b\n\ncd ef\n
+xRZ\x08\x1buu	ab\n\ncd ef\n	@ab\n\ncd ef\n
+$RZ\t\x08Z\x08\x08\x1b	one two\n\tthree\n	one t@wo\n\tthree\n
+$RZ\x08\t\x1bu.	ab\n\ncd ef\n	a@\t\n\ncd ef\n
+$eRQZQ\x1b\x12	one two\n\tthree\n	one two\n\tthreQZ@Q\n
+$eRQ\x08Q\x08\x1bu	x\n	@x\n
+$eR\t\x08\x1bu\x12	ab\n\ncd ef\n	ab\n\nc@d ef\n
+$eR\x1b.	ab cd\nef gh\n	ab cd\n@ef gh\n
+$lRQQ\x08\x08\x1bu.	ab cd\nef gh\n	ab @cd\nef gh\n
+$lR\t\x08Z\x08\x1bu.	ab\n\ncd ef\n	@ab\n\ncd ef\n
+$lR\t\x08Z\x08\x1bu\x12	x\n	@x\n
+$lR\t\x08\x1bj0.u	ab cd\nef gh\n	ab cd\n@ef gh\n
+A\x1bRQQ\x08\x08\x1bj.	ab cd\nef gh\n	ab cd\nef@ gh\n
+A\x1bRQ\x08\x1bj0.u	ab\n\ncd ef\n	ab\n@\ncd ef\n
+A\x1bR\t\x08\x1bu\x12	x\n	@x\n
+A\x1beRZZ\x08ZZ\x08\x1buu	ab\n\ncd ef\n	ab\n\nc@d ef\n
+A\x1beRZ\x08Z\tZ\x08\x1bj.	ab cd\nef gh\n	ab cd\neZZ@\th\n
+A\x1blRQQ\x08\x08\x1b	x\n	@x\n
+A\x1blRQ\x08\x1bj0.u	ab cd\nef gh\n	ab cd\n@ef gh\n
+A\x1blR\tZQ\x1buu\x12\x12	ab cd\nef gh\n	ab c@\tZQ\nef gh\n
+A\x1blR\t\t\x08ZQ\x1bu\x12	ab cd\nef gh\n	ab c@\tZQ\nef gh\n
+A\x1blR\t\x08Q\x1bj0.u	x\n	@Q\n
+A\x1bwR\tZZZ\t\x08\x1bu.	one two\n\tthree\n	one two\n\t\tZZ@Ze\n
+Ax\x1bRZ\x08\x1b.	one two\n\tthree\n	one t@wox\n\tthree\n
+Ax\x1bR\t\x08\x1bj0.u	ab\n\ncd ef\n	abx\n@\ncd ef\n
+Ax\x1bR\t\x08\x1bu.	one two\n\tthree\n	one tw@ox\n\tthree\n
+Ax\x1beRQ\x08\t\t\x1buu\x12\x12	x\n	x@\t\t\n
+Ax\x1beRZQ\x08\x08\x1bu.	x\n	@xx\n
+Ax\x1beR\x1buu\x12\x12	ab\n\ncd ef\n	ab@x\n\ncd ef\n
+Ax\x1blRQ\x08\x1b.	x\n	@xx\n
+Ax\x1blR\t\x08Z\x08\x1bj.	x\n	@xx\n
+GddeRQ\x08\x1bu\x12	x\n	@\n
+GddlRQ\x08Z\x08\x1bj0.u	one two\n\tthree\n	@one two\n
+GddlRQ\x08\x1b\x12	ab\n\ncd ef\n	ab\n@\n
+GddlRQ\x08\x1bu.	ab\n\ncd ef\n	ab\n@\n
+GddlR\tQQ\x08Z\x1bu.	ab\n\ncd ef\n	ab\n\tQ@Z\n
+GddwRQ\x08\t\x08\x1bj0.u	ab cd\nef gh\n	@ab cd\n
+ddeR\t\x08\t\x08\x1b	one two\n\tthree\n	\tthr@ee\n
+ddeR\t\x08\x1bu	ab cd\nef gh\n	e@f gh\n
+ddeR\t\x08\x1bu\x12	ab\n\ncd ef\n	\nc@d ef\n
+ddwRQ\x08\x1bj0.u	ab cd\nef gh\n	@ef gh\n
+ddwRQ\x08\x1buu\x12\x12	ab\n\ncd ef\n	\n@cd ef\n
+ddwRZZ\x08\x1b.	ab cd\nef gh\n	ef @Zh\n
+ddwRZ\x08Z\x1bj0.u	x\n	@Z\n
+dwRQ\x08\t\x1bu\x12	x\n	@\t\n
+dweRQ\x08Q\x08\x1bu\x12	one two\n\tthree\n	tw@o\n\tthree\n
+dweRQ\x08\x1bj.	ab cd\nef gh\n	cd\n@ef gh\n
+dweRZ\x08\x1buu\x12\x12	x\n	@\n
+dwlRZZ\t\t\t\x08\x1bj.	one two\n\tthree\n	tZZ\t\t\n\tthreZZ\t@\t\n
+dwwR\t\t\x08\x08\x1bu.	ab cd\nef gh\n	cd\n@ef gh\n
+eRZ\x08Q\x08\x1buu	ab cd\nef gh\n	a@b cd\nef gh\n
+ix\x1bRQ\x08\x1bj0.u	x\n	@xx\n
+ix\x1beRZ\t\x08\x08\x1bu\x12	one two\n\tthree\n	xon@e two\n\tthree\n
+ix\x1beR\tQ\t\x08\x08\x08\x1bu.	x\n	@xx\n
+ix\x1bwRQ\x1bj.	one two\n\tthree\n	xone Qwo\n@Qthree\n
+ix\x1bwRZ\t\x08\x1bu.	ab cd\nef gh\n	xab @Zd\nef gh\n
+jlR\t\x08Z\x08\x1bj0.u	x\n	@x\n
+jwRQZ\x08\x08\x1bj.	x\n	@x\n
+jwRQ\x08\x1bj.	x\n	@x\n
+jwRQ\x08\x1bu.	x\n	@x\n
+lR\x1b\x12	x\n	@x\n
+wRQ\x08Z\x1b	one two\n\tthree\n	one @Zwo\n\tthree\n
+xeRZ\x08\x1bu\x12	x\n	@\n
+xeRZ\x08\x1buu\x12\x12	one two\n\tthree\n	n@e two\n\tthree\n
+xlRQZZ\x08\x08\x08\x1buu\x12\x12	ab\n\ncd ef\n	@b\n\ncd ef\n
+xlRQ\x08\x1b.	ab\n\ncd ef\n	@b\n\ncd ef\n
+xlRQ\x08\x1bu	one two\n\tthree\n	n@e two\n\tthree\n
+xlRZQZ\x08\x1bu	ab cd\nef gh\n	b@ cd\nef gh\n
+xlRZ\x08\x1bu	x\n	@\n
+xwR\t\x08\x1bj0.u	one two\n\tthree\n	ne two\n@\tthree\n
+xwR\t\x08\x1bu.	one two\n\tthree\n	ne@ two\n\tthree\n
+xwR\t\x08\x1buu\x12\x12	one two\n\tthree\n	ne @two\n\tthree\n
+yyPRQ\x08\x1bj.	x\n	x\n@x\n
+yyPRZ\x08\x1buu\x12\x12	x\n	@x\nx\n
+yyPR\t\x08\t\x1b	one two\n\tthree\n	@\tne two\none two\n\tthree\n
+yyPeRQ\x08\tQZ\x1b	x\n	x\n\tQ@Z\n
+yyPeRQ\x08\x1buu\x12\x12	x\n	x\n@x\n
+yyPlRQ\x08\tQZ\x1b\x12	one two\n\tthree\n	o\tQ@Ztwo\none two\n\tthree\n
+yyPwRZQ\x08\x1bu\x12	ab\n\ncd ef\n	ab\n@Zb\n\ncd ef\n
+yyPwRZ\x08Z\x08\x1bu\x12	ab\n\ncd ef\n	ab\n@ab\n\ncd ef\n
+yyPwRZ\x08\x1bu	ab\n\ncd ef\n	ab\n@ab\n\ncd ef\n
+yyPwR\t\x08Z\t\x08\x1bu.	ab\n\ncd ef\n	ab\n@Zb\n\ncd ef\n
