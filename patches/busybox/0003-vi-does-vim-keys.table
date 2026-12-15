@@ -2,8 +2,9 @@
 #
 # 0003-vi-does-vim-keys.patch, 0004-vi-star-hash-search-as-vim.patch,
 # 0005-vi-marks-as-vim.patch, 0006-vi-counts-and-screen-as-vim.patch,
-# 0007-vi-macros-as-vim.patch, 0008-vi-visual-as-vim.patch and
-# 0009-vi-ctrl-c-u-and-r-as-vim.patch make the stick's vi answer as vim
+# 0007-vi-macros-as-vim.patch, 0008-vi-visual-as-vim.patch,
+# 0009-vi-ctrl-c-u-and-r-as-vim.patch and
+# 0010-vi-global-and-normal-as-vim.patch make the stick's vi answer as vim
 # does, and gate G70 holds it to this table at every build. a row is three fields with one tab between them:
 #
 #   keys    typed at a terminal, one at a time, into a vi that opened the text
@@ -5304,3 +5305,568 @@ yyPwRZQ\x08\x1bu\x12	ab\n\ncd ef\n	ab\n@Zb\n\ncd ef\n
 yyPwRZ\x08Z\x08\x1bu\x12	ab\n\ncd ef\n	ab\n@ab\n\ncd ef\n
 yyPwRZ\x08\x1bu	ab\n\ncd ef\n	ab\n@ab\n\ncd ef\n
 yyPwR\t\x08Z\t\x08\x1bu.	ab\n\ncd ef\n	ab\n@Zb\n\ncd ef\n
+#
+# :g, :norm, & and g& make one change on many lines, as vim (0010)
+#
+# the court's and the tower's own proofs
+4G01lw\r2k:s/rat//g\rgg	  ^\n\n  rat cat rat cat rat cat rat   the cats keep the straw.\n\n  #    [chest]\n	  @^\n\n   cat  cat  cat    the cats keep the straw.\n\n  #    [chest]\n
+w\r2k:s/rat//g\rgg	  ^\n\n  rat cat rat cat rat cat rat   the cats keep the straw.\n\n  #    [chest]\n	  @^\n\n  rat cat rat cat rat cat rat   the cats keep the straw.\n\n  #    [chest]\n
+3G01l:3\r	            ^\n\n<   banners hang still over a dry well.   >\n\n            v\n	            ^\n\n@<   banners hang still over a dry well.   >\n\n            v\n
+:3\r	            ^\n\n<   banners hang still over a dry well.   >\n\n            v\n	            ^\n\n@<   banners hang still over a dry well.   >\n\n            v\n
+3G0:g/rat/d\rGgg	                                    >\n\n  a bunk, and a rat asleep in it.\n  a bunk, and a guard asleep in it.\n  a bunk, and a rat asleep in it.\n  a bunk, and a rat asleep in it.\n  a bunk, and a guard asleep in it.\n\n  [chart]\n	                                    @>\n\n  a bunk, and a guard asleep in it.\n  a bunk, and a guard asleep in it.\n\n  [chart]\n
+:g/rat/d\rGgg	                                    >\n\n  a bunk, and a rat asleep in it.\n  a bunk, and a guard asleep in it.\n  a bunk, and a rat asleep in it.\n  a bunk, and a rat asleep in it.\n  a bunk, and a guard asleep in it.\n\n  [chart]\n	                                    @>\n\n  a bunk, and a guard asleep in it.\n  a bunk, and a guard asleep in it.\n\n  [chart]\n
+3G02l2j:s/mite//g\rg&Ggg	<\n\n  mite squire mite   the shields hang in a row.\n  mite page mite     the helms on their pegs.\n  mite groom mite    the spears in their rack.\n\n  [sigil]\n	@<\n\n   squire    the shields hang in a row.\n   page      the helms on their pegs.\n   groom     the spears in their rack.\n\n  [sigil]\n
+2j:s/mite//g\rg&Ggg	<\n\n  mite squire mite   the shields hang in a row.\n  mite page mite     the helms on their pegs.\n  mite groom mite    the spears in their rack.\n\n  [sigil]\n	@<\n\n   squire    the shields hang in a row.\n   page      the helms on their pegs.\n   groom     the spears in their rack.\n\n  [sigil]\n
+2G01l:%s/lord//g\rgg	            ^\n\n  lord hound lord   the long table is laid for a feast.\n  no one eats, and the hounds are not fed.\n  the fire is out.  hound lord\n\n            v\n	            @^\n\n   hound    the long table is laid for a feast.\n  no one eats, and the hounds are not fed.\n  the fire is out.  hound \n\n            v\n
+:%s/lord//g\rgg	            ^\n\n  lord hound lord   the long table is laid for a feast.\n  no one eats, and the hounds are not fed.\n  the fire is out.  hound lord\n\n            v\n	            @^\n\n   hound    the long table is laid for a feast.\n  no one eats, and the hounds are not fed.\n  the fire is out.  hound \n\n            v\n
+1G01l:g/bell/norm A rung\rgg$	  the belfry. the way on is east.          >\n  {\n  bell\n  bell\n  bell\n  }\n\n            v\n	  the belfry. the way on is east.          @>\n  {\n  bell rung\n  bell rung\n  bell rung\n  }\n\n            v\n
+:g/bell/norm A rung\rgg$	  the belfry. the way on is east.          >\n  {\n  bell\n  bell\n  bell\n  }\n\n            v\n	  the belfry. the way on is east.          @>\n  {\n  bell rung\n  bell rung\n  bell rung\n  }\n\n            v\n
+1G02l$\rj	<   the throne stands empty. the crown is yours.   heart\n                                                   #\n	<   the throne stands empty. the crown is yours.   heart\n                                                   @#\n
+$\rj	<   the throne stands empty. the crown is yours.   heart\n                                                   #\n	<   the throne stands empty. the crown is yours.   heart\n                                                   @#\n
+4G01l/up\r	  up\n\n  the tower has no stair. a word is cut over its door.\n\n  #\n	  @up\n\n  the tower has no stair. a word is cut over its door.\n\n  #\n
+/up\r	  up\n\n  the tower has no stair. a word is cut over its door.\n\n  #\n	  @up\n\n  the tower has no stair. a word is cut over its door.\n\n  #\n
+3G01l2k0	            ^\n\n<   the stair winds up inside the wall.   >\n\n            v\n	@            ^\n\n<   the stair winds up inside the wall.   >\n\n            v\n
+2k0	            ^\n\n<   the stair winds up inside the wall.   >\n\n            v\n	@            ^\n\n<   the stair winds up inside the wall.   >\n\n            v\n
+3G02jF(vi(djf(vi(dGgg	                                    >\n\n  page (moth moth) page.   the oldest shelf, and dust.\n  page, page (moth moth) and a page.\n\n  [chart]\n	                                    @>\n\n  page (moth moth) page.   the oldest shelf, and dust.\n  page, page (moth moth) and a page.\n [chart]\n
+2jF(vi(djf(vi(dGgg	                                    >\n\n  page (moth moth) page.   the oldest shelf, and dust.\n  page, page (moth moth) and a page.\n\n  [chart]\n	                                    @>\n\n  page () page.   the oldest shelf, and dust.\n  page, page () and a page.\n\n  [chart]\n
+1G02l$	<  the whole land lies below, small and still.  heart\n	<  the whole land lies below, small and still.  hear@t\n
+$	<  the whole land lies below, small and still.  heart\n	<  the whole land lies below, small and still.  hear@t\n
+# :g with each command it can run, :norm, and & and g& after a :s
+:g/ra/d\r	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\n@bell\n
+:g/ra/d\ru	ra ra\nxx\nra b ra\nbell\nq ra\n	@ra ra\nxx\nra b ra\nbell\nq ra\n
+:g/ra/d\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra\n	@xx\nbell\n
+:g/xx/d\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\n@ra b ra\nbell\nq ra\n
+:g/zz/d\r	ra ra\nxx\nra b ra\nbell\nq ra\n	@ra ra\nxx\nra b ra\nbell\nq ra\n
+:2,4g/ra/d\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\n@bell\nq ra\n
+:g/ra/s//Z/\r	ra ra\nxx\nra b ra\nbell\nq ra\n	Z ra\nxx\nZ b ra\nbell\n@q Z\n
+:g/ra/s//Z/g\r	ra ra\nxx\nra b ra\nbell\nq ra\n	Z Z\nxx\nZ b Z\nbell\n@q Z\n
+:g/ra/s//Z/\ru	ra ra\nxx\nra b ra\nbell\nq ra\n	@ra ra\nxx\nra b ra\nbell\nq ra\n
+:g/ra/norm Ax\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra rax\nxx\nra b rax\nbell\nq ra@x\n
+:g/ra/norm Ax\ru	ra ra\nxx\nra b ra\nbell\nq ra\n	ra r@a\nxx\nra b ra\nbell\nq ra\n
+:g/ra/norm Ax\r.	ra ra\nxx\nra b ra\nbell\nq ra\n	ra rax\nxx\nra b rax\nbell\nq rax@x\n
+:g/ra/norm dd\r	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\n@bell\n
+:g/ra/norm jdd\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nra b ra\n@q ra\n
+:g/ra/norm 0dw\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra\nxx\nb ra\nbell\n@ra\n
+:g/ra/norm ix\r	ra ra\nxx\nra b ra\nbell\nq ra\n	xra ra\nxx\nxra b ra\nbell\n@xq ra\n
+:g/ra/norm cwQ\r	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\nQ b ra\nbell\n@Q ra\n
+:g/ra/norm d\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+:g/ra/norm f(di(\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+:g/ra/norm x\r	ra ra\nxx\nra b ra\nbell\nq ra\n	a ra\nxx\na b ra\nbell\n@ ra\n
+:g/ra/\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+:g/ra\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+:g/ra/norm Ox\r	ra ra\nxx\nra b ra\nbell\nq ra\n	x\nra ra\nxx\nx\nra b ra\nbell\n@x\nq ra\n
+:g/ra/norm ox\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nx\nxx\nra b ra\nx\nbell\nq ra\n@x\n
+:g/ra/norm yyp\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nra ra\nxx\nra b ra\nra b ra\nbell\nq ra\n@q ra\n
+:g/ra/norm u\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+:g/b/norm A rung\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra rung\nbell run@g\nq ra\n
+:g/ra/d\rn	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\n@bell\n
+:g/ra/norm /xx\r\rx	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@ ra\n
+:norm Ax\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra@x\nxx\nra b ra\nbell\nq ra\n
+:norm AxAy\ru	ra ra\nxx\nra b ra\nbell\nq ra\n	ra r@a\nxx\nra b ra\nbell\nq ra\n
+:norm AxAy\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra raxA@y\nxx\nra b ra\nbell\nq ra\n
+:3norm Ax\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra@x\nbell\nq ra\n
+:2,4norm Ax\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxxx\nra b rax\nbell@x\nq ra\n
+:%norm Ax\ru	ra ra\nxx\nra b ra\nbell\nq ra\n	ra r@a\nxx\nra b ra\nbell\nq ra\n
+:norm 2x\r.	ra ra\nxx\nra b ra\nbell\nq ra\n	@a\nxx\nra b ra\nbell\nq ra\n
+:norm! Ax\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra@x\nxx\nra b ra\nbell\nq ra\n
+:normal Ax\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra@x\nxx\nra b ra\nbell\nq ra\n
+:norm\r	ra ra\nxx\nra b ra\nbell\nq ra\n	@ra ra\nxx\nra b ra\nbell\nq ra\n
+:g/ra/norm @a\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+qaAZ\x1bq:g/ra/norm @a\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra raZZ\nxx\nra b raZ\nbell\nq ra@Z\n
+&	ra ra\nxx\nra b ra\nbell\nq ra\n	@ra ra\nxx\nra b ra\nbell\nq ra\n
+:s/ra/Q/\r&	ra ra\nxx\nra b ra\nbell\nq ra\n	@Q Q\nxx\nra b ra\nbell\nq ra\n
+:s/ra/Q/\rj&	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\n@xx\nra b ra\nbell\nq ra\n
+:s/ra/Q/g\rjj&	ra ra\nxx\nra b ra\nbell\nq ra\n	Q Q\nxx\n@Q b ra\nbell\nq ra\n
+:s/ra/Q/g\rjj:&&\r	ra ra\nxx\nra b ra\nbell\nq ra\n	Q Q\nxx\n@Q b Q\nbell\nq ra\n
+:s/ra/Q/g\rjj:&\r	ra ra\nxx\nra b ra\nbell\nq ra\n	Q Q\nxx\n@Q b ra\nbell\nq ra\n
+:s/ra/Q/\rjjg&	ra ra\nxx\nra b ra\nbell\nq ra\n	Q Q\nxx\nQ b ra\nbell\n@q Q\n
+:s/ra/Q/g\rg&	ra ra\nxx\nra b ra\nbell\nq ra\n	Q Q\nxx\nQ b Q\nbell\n@q Q\n
+:s/ra/Q/\r/b\rg&	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\nra Q ra\n@Qell\nq ra\n
+:s/ra/Q/\r/b\r&	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\n@Q b ra\nbell\nq ra\n
+:s/ra/Q/\r/b\r:s\r	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\n@Q b ra\nbell\nq ra\n
+:s/ra/Q/\r/b\r:~\r	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\n@ra Q ra\nbell\nq ra\n
+:s/ra/Q/\r2&	ra ra\nxx\nra b ra\nbell\nq ra\n	@Q Q\nxx\nra b ra\nbell\nq ra\n
+:s/ra/Q/\rjj&u	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\n@ra b ra\nbell\nq ra\n
+:s/ra/Q/\rjj&.	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\n@Q b ra\nbell\nq ra\n
+:s/ra/Q/\rg&u	ra ra\nxx\nra b ra\nbell\nq ra\n	@Q ra\nxx\nra b ra\nbell\nq ra\n
+g&	ra ra\nxx\nra b ra\nbell\nq ra\n	@ra ra\nxx\nra b ra\nbell\nq ra\n
+:s/ra/Q/\rjj:s\r	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\n@Q b ra\nbell\nq ra\n
+:%s/ra//g\r	ra ra\nxx\nra b ra\nbell\nq ra\n	 \nxx\n b \nbell\n@q \n
+:%s/ra//g\ru	ra ra\nxx\nra b ra\nbell\nq ra\n	@ra ra\nxx\nra b ra\nbell\nq ra\n
+:g/ra/s/a/A/\r&	ra ra\nxx\nra b ra\nbell\nq ra\n	rA ra\nxx\nrA b ra\nbell\n@q rA\n
+# the same with u, ^R, . and @: after them, and :g whose command adds or joins lines
+:norm 0hAx\r	ra ra\nxx\nra b ra\nbell\nq ra\n	@ra ra\nxx\nra b ra\nbell\nq ra\n
+:g/ra/norm 0hAx\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+:g/ra/norm lhhAx\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+:s/ra/Q/\r/b\r&n	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\nQ @b ra\nbell\nq ra\n
+:s/ra/Q/\r/b\r&Nx	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\nQ b ra\n@ell\nq ra\n
+:s/ra/Q/\rg&n	ra ra\nxx\nra b ra\nbell\nq ra\n	Q Q\nxx\nQ b @ra\nbell\nq Q\n
+:s/ra/Q/\r/b\rg&n	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\nra Q ra\n@Qell\nq ra\n
+:s/ra/Q/\r/b\r:~\rn	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\nra Q ra\n@bell\nq ra\n
+:s/ra/Q/\r/b\r:s\rn	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\nQ @b ra\nbell\nq ra\n
+:g/b/s/ra/Q/\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nQ b ra\n@bell\nq ra\n
+:g/b/s/ra/Q/\rn	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nQ b ra\nbell\nq @ra\n
+:g/xx/\rn	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\n@xx\nra b ra\nbell\nq ra\n
+:g/ra/norm x\ru	ra ra\nxx\nra b ra\nbell\nq ra\n	@ra ra\nxx\nra b ra\nbell\nq ra\n
+:g/ra/norm x\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra\n	@a ra\nxx\na b ra\nbell\n ra\n
+:g/ra/norm xjx\r	ra ra\nxx\nra b ra\nbell\nq ra\n	a ra\nx\na b ra\nell\n@ ra\n
+:g/ra/norm Ax\rj.	ra ra\nxx\nra b ra\nbell\nq ra\n	ra rax\nxx\nra b rax\nbell\nq rax@x\n
+:g/ra/norm Ax\r@:	ra ra\nxx\nra b ra\nbell\nq ra\n	ra raxx\nxx\nra b raxx\nbell\nq rax@x\n
+:s/ra/Q/\r@:	ra ra\nxx\nra b ra\nbell\nq ra\n	@Q Q\nxx\nra b ra\nbell\nq ra\n
+:s/ra/Q/\rjj&@:	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\n@Q b Q\nbell\nq ra\n
+:s/ra/Q/\rjj&jj@:	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\nQ b ra\nbell\n@q Q\n
+:s/ra/Q/\r3&	ra ra\nxx\nra b ra\nbell\nq ra\n	Q Q\nxx\n@Q b ra\nbell\nq ra\n
+:s/ra/Q/\rG3&	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\nra b ra\nbell\n@q ra\n
+:s/ra/Q/\rG&	ra ra\nxx\nra b ra\nbell\nq ra\n	Q ra\nxx\nra b ra\nbell\n@q Q\n
+:g/ra/s/ra/Q/\ru	ra ra\nxx\nra b ra\nbell\nq ra\n	@ra ra\nxx\nra b ra\nbell\nq ra\n
+:g/ra/norm ddu\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+:g/ra/norm ddp\r	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\nra ra\nbell\nra b ra\n@q ra\n
+:g/ra/y\rP	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\nq ra\n
+:g/ra/d\rP	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\n@q ra\nbell\n
+:g/ra/norm :s/a/A/\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+:g/zz/\rx	ra ra\nxx\nra b ra\nbell\nq ra\n	@a ra\nxx\nra b ra\nbell\nq ra\n
+:norm 3Ax\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra raxx@x\nxx\nra b ra\nbell\nq ra\n
+:2norm Ax\r.	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxxx@x\nra b ra\nbell\nq ra\n
+:g/ra/norm v$d\r	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\nbell\n@\n
+:g/ra/norm Vd\r	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\n@bell\n
+:g/ra/norm qq\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@q ra\n
+ma:g/ra/norm dd\r`ax	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\n@ell\n
+:g/ra/norm ma\r`ax	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\nxx\nra b ra\nbell\n@ ra\n
+:g/b/norm Ax\x1bu\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra ra\n@xx\nra b ra\nbell\nq ra\n
+:g/ra/normal  Ax\r	ra ra\nxx\nra b ra\nbell\nq ra\n	ra rax\nxx\nra b rax\nbell\nq ra@x\n
+:g /ra/d\r	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\n@bell\n
+:global/ra/d\r	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\n@bell\n
+:g#ra#d\r	ra ra\nxx\nra b ra\nbell\nq ra\n	xx\n@bell\n
+:g/ra/s/r/R/g\r	ra ra\nxx\nra b ra\nbell\nq ra\n	Ra Ra\nxx\nRa b Ra\nbell\n@q Ra\n
+:g/a/norm Ax\r:g/x/d\r	ra ra\nxx\nra b ra\nbell\nq ra\n	@bell\n
+:g/a/norm J\r	a\na\nb\na\na\nc\n	a a\nb\na@ a\nc\n
+:g/a/norm Jx\r	a\na\nb\na\na\nc\n	aa\nb\na@a\nc\n
+:g/a/norm kJ\r	a\na\nb\na\na\nc\n	a a\nb a@ a\nc\n
+:g/a/norm kdd\r	a\na\nb\na\na\nc\n	a\n@a\nc\n
+:g/a/norm jdd\r	a\na\nb\na\na\nc\n	a\nb\na\n@c\n
+:g/a/norm yyp\r	a\na\nb\na\na\nc\n	a\na\na\na\nb\na\na\na\n@a\nc\n
+:g/a/norm Ox\r	a\na\nb\na\na\nc\n	x\na\nx\na\nb\nx\na\n@x\na\nc\n
+:g/a/norm 2dd\r	a\na\nb\na\na\nc\n	b\n@c\n
+:g/a/d\r	a\na\nb\na\na\nc\n	b\n@c\n
+:g/a/norm ddp\r	a\na\nb\na\na\nc\n	a\na\nb\na\n@a\nc\n
+:g/./d\ru	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+:g/a/norm dj\r	a\na\nb\na\na\nc\n	b\n@c\n
+:g/a/norm 3J\r	a\na\nb\na\na\nc\n	a a b\na a@ c\n
+:g/a/norm xu\r	a\na\nb\na\na\nc\n	a\na\nb\na\n@a\nc\n
+# :s and its repeats: :s :& :&& :~ & g&, the & and g flags, a missing delimiter
+:s/ra/Q/\r/b\r:~\rj&	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q ra\nxx\nra Q ra\n@Qell\nq ra b\n
+:s/ra/Q/\r/b\r:~\rG&	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q ra\nxx\nra Q ra\nbell\n@q ra Q\n
+/b\r:s//X/\r/ra\rG&	ra ra\nxx\nra b ra\nbell\nq ra b\n	ra ra\nxx\nra X ra\nbell\n@q ra X\n
+/b\r:s//X/\rG&	ra ra\nxx\nra b ra\nbell\nq ra b\n	ra ra\nxx\nra X ra\nbell\n@q ra X\n
+:s/ra/Q/\rG:&g\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q ra\nxx\nra b ra\nbell\n@q Q b\n
+:s/ra/Q/g\rG:&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q Q\nxx\nra b ra\nbell\n@q Q b\n
+:s/ra/Q/g\rG:&&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q Q\nxx\nra b ra\nbell\n@q Q b\n
+:s/ra/Q/\rG:s g\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q ra\nxx\nra b ra\nbell\n@q Q b\n
+:s/ra/Q/\rG:sg\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q ra\nxx\nra b ra\nbell\n@q Q b\n
+:s/ra/Q/\rG:s&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q ra\nxx\nra b ra\nbell\n@q  b\n
+:s/ra/Q/g\rG:s&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q Q\nxx\nra b ra\nbell\n@q  b\n
+&	ra ra\nxx\nra b ra\nbell\nq ra b\n	@ra ra\nxx\nra b ra\nbell\nq ra b\n
+g&	ra ra\nxx\nra b ra\nbell\nq ra b\n	@ra ra\nxx\nra b ra\nbell\nq ra b\n
+:&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	@ra ra\nxx\nra b ra\nbell\nq ra b\n
+:~\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	@ra ra\nxx\nra b ra\nbell\nq ra b\n
+/b\r:~\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	ra ra\nxx\nra @b ra\nbell\nq ra b\n
+:s/ra/Q/\rG:~&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q ra\nxx\nra b ra\nbell\n@q Q b\n
+:s/ra/Q/g\rG/b\r:~&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q Q\nxx\nra b ra\nbell\n@q ra Q\n
+:s/ra/x/\rj:s/b/~y/\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	x ra\n@xx\nra b ra\nbell\nq ra b\n
+:s#ra#/#\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	@/ ra\nxx\nra b ra\nbell\nq ra b\n
+:s/ra/Q\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	@Q ra\nxx\nra b ra\nbell\nq ra b\n
+:s/ra\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	 @ra\nxx\nra b ra\nbell\nq ra b\n
+:s/ra/Q/\rG:&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q ra\nxx\nra b ra\nbell\n@q Q b\n
+:s/ra/Q/\rG:s\r.	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q ra\nxx\nra b ra\nbell\n@q Q b\n
+:s/ra/Q/\r:3,5&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q ra\nxx\nQ b ra\nbell\n@q Q b\n
+:s/ra/Q/\r:%&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q Q\nxx\nQ b ra\nbell\n@q Q b\n
+:s/ra/Q/g\r:%&&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q Q\nxx\nQ b Q\nbell\n@q Q b\n
+/b\rg&	ra ra\nxx\nra b ra\nbell\nq ra b\n	ra ra\nxx\nra  ra\nell\n@q ra \n
+:s/ra//\rg&u\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	@ \nxx\n b ra\nbell\nq  b\n
+:s/ra/Q/\rjjg&	ra ra\nxx\nra b ra\nbell\nq ra b\n	Q Q\nxx\nQ b ra\nbell\n@q Q b\n
+:s/zz/Q/\rg&	ra ra\nxx\nra b ra\nbell\nq ra b\n	@ra ra\nxx\nra b ra\nbell\nq ra b\n
+:s/zz/Q/\r&	ra ra\nxx\nra b ra\nbell\nq ra b\n	@ra ra\nxx\nra b ra\nbell\nq ra b\n
+# u and ^R after :g and a ranged :norm put the cursor where vim does
+:1,3d\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	@bell\nq ra b\n
+:g/ra/d\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	@xx\nbell\n
+:g/ra/s//Z/\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	@Z ra\nxx\nZ b ra\nbell\nq Z b\n
+:g/ra/norm Ax\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	ra ra@x\nxx\nra b rax\nbell\nq ra bx\n
+:%s/ra/Q/\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	@Q ra\nxx\nQ b ra\nbell\nq Q b\n
+jj:g/ra/d\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	@xx\nbell\n
+G:g/ra/d\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	@xx\nbell\n
+:g/xx/d\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	ra ra\n@ra b ra\nbell\nq ra b\n
+:g/b/d\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	ra ra\n@xx\n
+:g/ra/d\ruu\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	@xx\nbell\n
+Gx:g/ra/d\ru\x12	ra ra\nxx\nra b ra\nbell\nq ra b\n	@xx\nbell\n
+:s&\r	ra ra\nxx\nra b ra\nbell\nq ra b\n	@ra ra\nxx\nra b ra\nbell\nq ra b\n
+# :norm inside :norm and inside a macro, a macro inside :norm, . and @: after each
+:norm :norm Ax\\r\r	a b\nc d\ne f\ng h\n	@a b\nc d\ne f\ng h\n
+:%norm :norm 0x\\r\r	a b\nc d\ne f\ng h\n	a b\nc d\ne f\n@g h\n
+qa:norm Az\rjq@a@@	a b\nc d\ne f\ng h\n	a bz\nc dz\ne fz\ng @h\n
+qaA1\x1bjq:2,3norm @a\r	a b\nc d\ne f\ng h\n	a b1\nc d1\ne f1\ng @h\n
+:g/c/norm Ay\r@:	a b\nc d\ne f\ng h\n	a b\nc dy@y\ne f\ng h\n
+:2s/d/D/\rj&j@:	a b\nc d\ne f\ng h\n	a b\nc D\ne f\n@g h\n
+:g/e/s/f/F/\rgg&	a b\nc d\ne f\ng h\n	@a b\nc d\ne F\ng h\n
+:%norm Aq\ru	a b\nc d\ne f\ng h\n	a @b\nc d\ne f\ng h\n
+:%norm Aq\ru\x12	a b\nc d\ne f\ng h\n	a b@q\nc dq\ne fq\ng hq\n
+:2,3norm dd\r	a b\nc d\ne f\ng h\n	a b\n@e f\n
+:2,3norm ddp\r	a b\nc d\ne f\ng h\n	a b\ne f\ng h\n@c d\n
+:norm! Ax\r	a b\nc d\ne f\ng h\n	a b@x\nc d\ne f\ng h\n
+:norm\r	a b\nc d\ne f\ng h\n	@a b\nc d\ne f\ng h\n
+:2norm Ak\r.	a b\nc d\ne f\ng h\n	a b\nc dk@k\ne f\ng h\n
+:g/b/norm Ak\r.u	a b\nc d\ne f\ng h\n	a b@k\nc d\ne f\ng h\n
+:norm 2x\r.	a b\nc d\ne f\ng h\n	@\nc d\ne f\ng h\n
+:norm qbAw\x1bq\r@b	a b\nc d\ne f\ng h\n	@a b\nc d\ne f\ng h\n
+:s/b/B/\r:2,4&&\r	a b\nc d\ne f\ng h\n	@a B\nc d\ne f\ng h\n
+:s/b/B/g\rjg&	a b\nc d\ne f\ng h\n	a B\n@c d\ne f\ng h\n
+:norm i:x\x1b\r	a b\nc d\ne f\ng h\n	a b\n@c d\ne f\ng h\n
+:norm /e\rx	a b\nc d\ne f\ng h\n	@ b\nc d\ne f\ng h\n
+:norm /e\rx\r	a b\nc d\ne f\ng h\n	 b\n@c d\ne f\ng h\n
+# :g whose command takes away, joins or adds lines as it goes
+:g/ /norm Ay\rj.	a b\nc d\ne f\ng h\n	a by\nc dy\ne fy\ng hy@y\n
+:g/ /norm Ay\rk.u	a b\nc d\ne f\ng h\n	a by\nc dy\ne f@y\ng hy\n
+:g/ /norm ddp\r	a b\nc d\ne f\ng h\n	a b\nc d\ne f\n@g h\n
+:g/ /norm ddp\ru	a b\nc d\ne f\ng h\n	@a b\nc d\ne f\ng h\n
+:g/ /norm J\r	a b\nc d\ne f\ng h\n	a b c d\ne f@ g h\n
+:g/ /norm J\ru	a b\nc d\ne f\ng h\n	@a b\nc d\ne f\ng h\n
+:g/ /norm J\ru\x12	a b\nc d\ne f\ng h\n	@a b c d\ne f g h\n
+:g/ /norm kdd\r	a b\nc d\ne f\ng h\n	@g h\n
+:g/ /norm jdd\r	a b\nc d\ne f\ng h\n	a b\n@e f\n
+:g/ /norm 0x\r.	a b\nc d\ne f\ng h\n	 b\n d\n f\n@h\n
+:g/ /s/ /-/\r.	a b\nc d\ne f\ng h\n	a-b\nc-d\ne-f\n@g-h\n
+:g/ /s/ /-/\r&	a b\nc d\ne f\ng h\n	a-b\nc-d\ne-f\n@g-h\n
+:g/ /norm :s/ /+/\\r\r	a b\nc d\ne f\ng h\n	a b\nc d\ne f\n@g h\n
+:g/ /norm o\r	a b\nc d\ne f\ng h\n	a b\n\nc d\n\ne f\n\ng h\n@\n
+:g/ /norm ox\r	a b\nc d\ne f\ng h\n	a b\nx\nc d\nx\ne f\nx\ng h\n@x\n
+:g/ /norm Ox\ru	a b\nc d\ne f\ng h\n	@a b\nc d\ne f\ng h\n
+# random runs of keys around :g :norm & g&
+/at\r:$g/ /norm dw\rx	cat\nrat\n\tbell (rat) x\nrat\n	c@t\nrat\n\tbell (rat) x\nrat\n
+/at\r:%norm jdd\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\n  rat bell\n@lord rat lord\n
+/at\r:1,2g/mite/s/a/b/\rp	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+/at\r:2,4g/zz/y\r	one rat\n	one r@at\n
+/at\r:g/a/y\r@:	a\na\nb\na\na\nc\n	a\na\nb\na\n@a\nc\n
+/at\r:norm $x\ru.	lord lord\nmite mite mite\nbell\n	lord lo@r\nmite mite mite\nbell\n
+/at\r:s/a//g\rG&	cat\nrat\n\tbell (rat) x\nrat\n	ct\nrat\n\tbell (rat) x\n@rt\n
+/at\r:s/lord/R/\rj&u	one rat\n	one r@at\n
+/at\r:s/zz/R/\r/a\r:s g\rx	a\na\nb\na\na\nc\n	a\n@\nb\na\na\nc\n
+/bell\r:%g/lord/s/a/b/\ru.	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+/bell\r:.,$norm r!\ru\x12	one rat\n	@!ne rat\n
+/bell\r:2,4g/ /y\rn	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n @ rat bell\n\nlord rat lord\nbell\n
+/bell\r:3g//normal >>\ruu	x\n\n\nrat\n	@x\n\n\nrat\n
+/bell\r:g/a/s//X/\rg&	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@rXt cXt rat\nmite\n  rXt bell\n\nlord rXt lord\nbell\n
+/bell\r:g/zz/&&\rp	x\n\n\nrat\n	@x\n\n\nrat\n
+/bell\r:norm u\rx	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat @ell\n\nlord rat lord\nbell\n
+/bell\r:s/bell/R/\rj&@:	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat R\n@\nlord rat lord\nbell\n
+/bell\r:s/mite/xy/g\r/a\rj&p	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\nra@t\n
+:$g/ /s/a/b/\rg&	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+:$norm I#\rN	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@#bell\n
+:%g/lord/s//X/g\r	one rat\n	@one rat\n
+:.,$g//y\r.	one rat\n	@one rat\n
+:.,$norm jdd\rP	cat\nrat\n\tbell (rat) x\nrat\n	cat\n@rat\n\tbell (rat) x\n
+:1,2g/rat/s//X/g\rg&	cat\nrat\n\tbell (rat) x\nrat\n	cat\nX\n\tbell (X) x\n@X\n
+:2,4g//d\rg&	one rat\n	@one rat\n
+:2,4norm A!\ru.	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat@!\n\tbell (rat) x\nrat\n
+:3g/rat/norm dk\rp	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+:g//s//X/g\ru.	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:g/mite/s//X/\ru	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\n@mite\n  rat bell\n\nlord rat lord\nbell\n
+:norm :s/a/A/\rP	x\n\n\nrat\n	@x\n\n\nrat\n
+:s/a/Q/g\r/a\r:sg\rx	lord lord\nmite mite mite\nbell\n	@ord lord\nmite mite mite\nbell\n
+:s/a/Q/g\r:%norm dj\ru.	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	  @rat bell\n\nlord rat lord\nbell\n
+:s/a/Q/g\r:1,2g//~\rx	x\n\n\nrat\n	@\n\n\nrat\n
+:s/a/Q/g\r:2,4norm 2x\r	a\na\nb\na\na\nc\n	Q\n\n\n@\na\nc\n
+:s/a/Q/g\r:g/ /norm! 2x\rN	lord lord\nmite mite mite\nbell\n	rd@ lord\nte mite mite\nbell\n
+:s/a/Q/g\r:g/lord/\r@:	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rQt cQt rQt\nmite\n  rat bell\n\n@lord rat lord\nbell\n
+:s/a/Q/g\r:norm cwZ\ru	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@rQt cQt rQt\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:s/a/Q/g\r:s/bell/R/g\rG&.	a\na\nb\na\na\nc\n	Q\na\nb\na\na\n@c\n
+:s/a/Q/g\r:s/rat/R/\r/bell\r&g&	cat\nrat\n\tbell (rat) x\nrat\n	cQt\nrat\n\t@R (R) x\nrat\n
+:s/bell//\r:~&\rP	cat\nrat\n\tbell (rat) x\nrat\n	@cat\nrat\n\tbell (rat) x\nrat\n
+:s/l/L/\r:$norm ~\rj&	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat lord\n@BeLl\n
+:s/l/L/\r:.,$norm jdd\ru.	cat\nrat\n\tbell (rat) x\nrat\n	cat\n\t@bell (rat) x\nrat\n
+:s/l/L/\r:2,4g/mite/s//X/\r	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+:s/l/L/\r:3norm kJ\r	a\na\nb\na\na\nc\n	a\na@ b\na\na\nc\n
+:s/l/L/\r:g/rat/d\ru.	cat\nrat\n\tbell (rat) x\nrat\n	cat\n@rat\n\tbell (rat) x\nrat\n
+:s/l/L/\r:norm ~\r@:	lord lord\nmite mite mite\nbell\n	lO@rd lord\nmite mite mite\nbell\n
+:s/l/L/\r:s/mite/R/\rjj:s g\ruu	x\n\n\nrat\n	x\n\n@\nrat\n
+:s/l/L/\r:s/zz/xy/\r/bell\r:&&\rj&	one rat\n	@one rat\n
+:s/mite//g\rGg&P	a\na\nb\na\na\nc\n	a\na\nb\na\na\n@c\n
+:s/rat/Q/\rjj:%&&\r.	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+:s/rat/R/\r:%g/a/s//X/\ruu	x\n\n\nrat\n	x\n\n\n@rat\n
+:s/rat/R/\r:.,$norm 2x\rg&	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	cat R\nte\nR bell\n\n@rd R lord\nll\n
+:s/rat/R/\r:2,4g/bell/normal dd\rx	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	R cat rat\nmite\n@\nlord rat lord\nbell\n
+:s/rat/R/\r:3norm v$d\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	R cat rat\nmite\n@\nlord rat lord\nbell\n
+:s/rat/R/\r:g/rat/s/t/T/g\rn	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	R caT raT\nmi@te\n  raT bell\n\nlord raT lord\nbell\n
+:s/rat/R/\r:s/bell//g\rG3&u\x12	one rat\n	@one R\n
+:s/rat/R/\r:s/mite/R/g\rj:~&\rj&	x\n\n\nrat\n	x\n\n@\nrat\n
+:s/rat/xy/\r:&&\ru	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+:s/zz/xy/g\r/a\r:&\r@:	cat\nrat\n\tbell (rat) x\nrat\n	c@at\nrat\n\tbell (rat) x\nrat\n
+G:%norm Vd\r.	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@\n
+G:1,2g/ /norm .\rp	lord lord\nmite mite mite\nbell\n	lord lord\n@mite mite mite\nbell\n
+G:2,4norm 3J\ruu	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+G:g/ /&\r	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n@\tbell (rat) x\nrat\n
+G:g/rat/\ru\x12	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+G:s/a/Q/\rG&	a\na\nb\na\na\nc\n	a\na\nb\na\na\n@c\n
+G:s/mite/Q/\rjjg&u	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\n@rat\n
+j:$g//y\ru\x12	one rat\n	@one rat\n
+j:%g/lord/norm! ox\rp	a\na\nb\na\na\nc\n	a\n@a\nb\na\na\nc\n
+j:1,2g//\ruu	x\n\n\nrat\n	x\n@\n\nrat\n
+j:2,4g/mite/~\rn	a\na\nb\na\na\nc\n	a\n@a\nb\na\na\nc\n
+j:g/ /s/a/b/\r	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\t@bell (rbt) x\nrat\n
+j:g/mite/&\rP	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\n@mite\n  rat bell\n\nlord rat lord\nbell\n
+j:norm r!\r	x\n\n\nrat\n	x\n@\n\nrat\n
+j:s/lord/Q/g\rG:&\r.	one rat\n	@one rat\n
+j:s/rat/xy/g\r:%&\ru\x12	one rat\n	@one xy\n
+jj:$norm >>\rx	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\n\t@at\n
+jj:.,$g/bell/s//X/g\r	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@X\n
+jj:1,2norm dk\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	  @rat bell\n\nlord rat lord\nbell\n
+jj:3g/a/norm! C-\rn	one rat\n	@one rat\n
+jj:g//s//X/g\r.	x\n\n\nrat\n	x\n\n@\nrat\n
+jj:norm $x\rn	one rat\n	one r@a\n
+jj:s/bell/Q/\rj&	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tQ (rat) x\nra@t\n
+jj:s/mite/R/g\r/a\rg&uu	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+w:$g/ /normal p\rj&	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n@\tbell (rat) x\nrat\n
+w:%norm C-\rn	x\n\n\nrat\n	-\n-\n-\n@-\n
+w:1,2g/a/normal kJ\rn	a\na\nb\na\na\nc\n	a @a\nb\na\na\nc\n
+w:2,4g/a/y\rP	one rat\n	one @rat\n
+w:3g/rat/~\r	lord lord\nmite mite mite\nbell\n	lord @lord\nmite mite mite\nbell\n
+w:g/bell/d\r.	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n@rat\n
+w:norm dw\rj&	cat\nrat\n\tbell (rat) x\nrat\n	cat\n\n@\tbell (rat) x\nrat\n
+w:s/a/xy/g\rG:~\ru\x12	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrxyt\n\tbell (rat) x\n@rxyt\n
+w:s/lord//g\r/a\r:2,3&\rg&	lord lord\nmite mite mite\nbell\n	@ \nmite mite mite\nbell\n
+w:s/rat/Q/g\r:&\r	lord lord\nmite mite mite\nbell\n	lord @lord\nmite mite mite\nbell\n
+x:$g/zz/s\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@at cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+x:.,$g/mite/normal A!\x1bA?\rp	one rat\n	ne rat?\n@p\n
+x:1,2norm A rung\ru.	x\n\n\nrat\n	 run@g\n\n\nrat\n
+x:3g/at/s/a/b/\rn	one rat\n	@ne rat\n
+x:g/bell/norm! r!\ru.	one rat\n	@ne rat\n
+x:norm C-\ru\x12	a\na\nb\na\na\nc\n	@-\na\nb\na\na\nc\n
+x:s/a/xy/\rj:&\r	a\na\nb\na\na\nc\n	\n@xy\nb\na\na\nc\n
+x:s/lord/R/\r/a\r:s g\r	a\na\nb\na\na\nc\n	\n@a\nb\na\na\nc\n
+x:s/mite/R/g\rG2&uu	x\n\n\nrat\n	@x\n\n\nrat\n
+yy:$g//s//X/g\rj&	a\na\nb\na\na\nc\n	a\n@a\nb\na\na\nc\n
+yy:%g/zz/s/a/b/\r@:	cat\nrat\n\tbell (rat) x\nrat\n	@cat\nrat\n\tbell (rat) x\nrat\n
+yy:1,2g/lord/s/t/T/g\ru.	one rat\n	@one rat\n
+yy:2,4norm p\rx	x\n\n\nrat\n	x\n\nx\nx\n@\n\nrat\n
+yy:g//s//X/g\ru.	lord lord\nmite mite mite\nbell\n	@lord lord\nmite mite mite\nbell\n
+yy:norm >>\rN	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	\t@rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+yy:s/bell/R/\r:~&\rx	cat\nrat\n\tbell (rat) x\nrat\n	@at\nrat\n\tbell (rat) x\nrat\n
+yy:s/mite/R/\rjj&.	a\na\nb\na\na\nc\n	a\na\n@b\na\na\nc\n
+/at\r:$g//normal C-\ruu	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	r@at cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+/at\r:%norm @q\r	a\na\nb\na\na\nc\n	a\na\nb\na\na\n@c\n
+/at\r:1,2g/bell/d\r.	x\n\n\nrat\n	x\n\n\nr@at\n
+/at\r:2,4norm ddp\ru	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\n@mite\n  rat bell\n\nlord rat lord\nbell\n
+/at\r:g/a/norm Vd\ru.	a\na\nb\na\na\nc\n	@a\nb\na\na\nc\n
+/at\r:norm >>\ru\x12	one rat\n	@\tone rat\n
+/at\r:s/a/xy/\rG:s g\rj&	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rxyt cat rat\nmite\n  rat bell\n\nlord rat lord\n@bell\n
+/at\r:s/mite//\rjj2&@:	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+/at\r:s/rat/xy/g\r/a\rjg&	cat\nrat\n\tbell (rat) x\nrat\n	cxyt\nrxyt\n\tbell (rxyt) x\n@rxyt\n
+/bell\r:$norm S=\ru	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\n@rat\n
+/bell\r:%norm p\ru	lord lord\nmite mite mite\nbell\n	@lord lord\nmite mite mite\nbell\n
+/bell\r:1,2g/ /s//X/g\r	lord lord\nmite mite mite\nbell\n	lordXlord\n@miteXmiteXmite\nbell\n
+/bell\r:2,4g/a/d\rg&	one rat\n	@one rat\n
+/bell\r:3norm x\r	x\n\n\nrat\n	x\n\n@\nrat\n
+/bell\r:g/zz/s/t/T/g\ru\x12	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\t@bell (rat) x\nrat\n
+/bell\r:s/a/Q/\rj&u\x12	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n@  rQt bell\n\nlord rat lord\nbell\n
+/bell\r:s/lord//g\rGG&j&	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat lord\n@bell\n
+/bell\r:s/rat/R/g\rjj&	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+:$g/mite/s//X/\rx	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@at cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:%g/a/s/t/T/g\rx	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	raT caT raT\nmite\n  raT bell\n\n@ord raT lord\nbell\n
+:%norm p\r@:	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat lord\n@bell\n
+:.,$g/zz/~\ru\x12	x\n\n\nrat\n	@x\n\n\nrat\n
+:1,2g/mite/s/t/T/g\rN	cat\nrat\n\tbell (rat) x\nrat\n	@cat\nrat\n\tbell (rat) x\nrat\n
+:2,4g//&\rx	one rat\n	@ne rat\n
+:2,4norm f(di(\rg&	x\n\n\nrat\n	x\n\n\n@rat\n
+:3norm 3J\r	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x@ rat\n
+:g//norm J\rx	a\na\nb\na\na\nc\n	@\na\nb\na\na\nc\n
+:g/bell/d\ru\x12	lord lord\nmite mite mite\nbell\n	lord lord\n@mite mite mite\n
+:g/mite/s//X/\rN	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+:norm C-\r	a\na\nb\na\na\nc\n	@-\na\nb\na\na\nc\n
+:s/a/Q/g\r/a\rj&uu	lord lord\nmite mite mite\nbell\n	lord lord\n@mite mite mite\nbell\n
+:s/a/Q/g\r:%norm $x\r.	a\na\nb\na\na\nc\n	\n\n\n\n\n@\n
+:s/a/Q/g\r:1,2norm dj\rp	cat\nrat\n\tbell (rat) x\nrat\n	\tbell (rat) x\nrat\n@cQt\nrat\n
+:s/a/Q/g\r:3g//y\rx	cat\nrat\n\tbell (rat) x\nrat\n	cQt\nrat\n@bell (rat) x\nrat\n
+:s/a/Q/g\r:g/a/s//X/g\ru.	one rat\n	@one rat\n
+:s/a/Q/g\r:norm >>\ru\x12	x\n\n\nrat\n	@\tx\n\n\nrat\n
+:s/a/Q/g\r:s/bell//g\r/bell\r:s g\r	one rat\n	@one rQt\n
+:s/a/Q/g\r:s/mite/Q/\rjj:sg\rg&	x\n\n\nrat\n	x\n\n@\nrat\n
+:s/a/R/\rG:s g\r	a\na\nb\na\na\nc\n	R\na\nb\na\na\n@c\n
+:s/bell/R/\rjj&	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\t@R (rat) x\nrat\n
+:s/l/L/\r:%g/bell/\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat lord\n@bell\n
+:s/l/L/\r:.,$norm 3J\r	lord lord\nmite mite mite\nbell\n	@Lord lord mite mite mite bell\n
+:s/l/L/\r:2,4g/mite/y\r	x\n\n\nrat\n	@x\n\n\nrat\n
+:s/l/L/\r:3g/zz/y\rN	x\n\n\nrat\n	@x\n\n\nrat\n
+:s/l/L/\r:g/bell/s\rn	one rat\n	@one rat\n
+:s/l/L/\r:norm dj\r.	x\n\n\nrat\n	@\n
+:s/l/L/\r:s/bell/Q/\r/bell\r:&g\rj&	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat Q\n@\nlord rat lord\nbell\n
+:s/l/L/\r:s/mite/Q/\rjj:s\rN	a\na\nb\na\na\nc\n	a\na\n@b\na\na\nc\n
+:s/l/L/\r:s/zz//\rj&g&	x\n\n\nrat\n	x\n@\n\nrat\n
+:s/lord/xy/\r:&\rP	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:s/mite/R/g\rjj2&	a\na\nb\na\na\nc\n	a\na\n@b\na\na\nc\n
+:s/rat/R/\r:$g/at/s\rj&	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\n@rR\n
+:s/rat/R/\r:%norm v$d\ru	cat\nrat\n\tbell (rat) x\nrat\n	@cat\nrat\n\tbell (rat) x\nrat\n
+:s/rat/R/\r:1,2g/at/y\rx	cat\nrat\n\tbell (rat) x\nrat\n	cat\n@at\n\tbell (rat) x\nrat\n
+:s/rat/R/\r:2,4g/zz/d\rp	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+:s/rat/R/\r:g//&&\ru.	cat\nrat\n\tbell (rat) x\nrat\n	cat\n@rat\n\tbell (rat) x\nrat\n
+:s/rat/R/\r:g/zz/&&\ru.	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+:s/rat/R/\r:s/a/xy/\rG:~&\r	one rat\n	@one R\n
+:s/rat/R/\r:s/lord/xy/g\r:%~\rn	one rat\n	@one R\n
+:s/rat/R/\r:s/rat/xy/\r/a\rg&P	x\n\n\nrat\n	x\n\n\n@rxyt\n
+:s/zz//g\r:2,3&\rj&	one rat\n	@one rat\n
+G:$g/a/normal A!\r	one rat\n	one rat@!\n
+G:%g/rat/normal C-\rN	one rat\n	@-\n
+G:1,2g/zz/s//X/\rx	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat lord\n@ell\n
+G:3g/lord/norm! kJ\rp	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat lord\n@bell\n
+G:g/lord/y\rx	one rat\n	@ne rat\n
+G:norm dj\rg&	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\n@rat\n
+G:s/bell/Q/\rG:&g\ru.	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\n@rat\n
+G:s/mite/R/\rG:%~\rN	a\na\nb\na\na\nc\n	a\na\nb\na\na\n@c\n
+G:s/zz/R/g\rjj:%&&\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat lord\n@bell\n
+j:%g//~\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\n@mite\n  rat bell\n\nlord rat lord\nbell\n
+j:1,2g/ /norm xp\r	one rat\n	@one rat\n
+j:2,4g/rat/d\rx	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n@\nlord rat lord\nbell\n
+j:3norm S=\ruu	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n@  rat bell\n\nlord rat lord\nbell\n
+j:g/rat/s/a/b/\r	lord lord\nmite mite mite\nbell\n	lord lord\n@mite mite mite\nbell\n
+j:norm x\rg&	x\n\n\nrat\n	x\n@\n\nrat\n
+j:s/bell/R/g\rjj&x	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\n@at\n
+j:s/rat/R/g\r/a\r:%&\ruu	x\n\n\nrat\n	x\n\n\n@rat\n
+jj:$g/a/s\ru\x12	x\n\n\nrat\n	x\n\n\n@rat\n
+jj:%g/zz/s\r	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n@\tbell (rat) x\nrat\n
+jj:.,$norm p\ru\x12	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n@\tbell (rat) x\nrat\n
+jj:2,4norm cwZ\rN	x\n\n\nrat\n	x\nZ\nZ\n@Z\n
+jj:g/ /&&\r	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n@\tbell (rat) x\nrat\n
+jj:norm >>\ru	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+jj:s/bell/R/\r/bell\rG&u.	a\na\nb\na\na\nc\n	a\na\nb\na\na\n@c\n
+jj:s/rat//g\r&u.	a\na\nb\na\na\nc\n	a\na\n@b\na\na\nc\n
+w:$g/lord/y\rP	cat\nrat\n\tbell (rat) x\nrat\n	cat\n@rat\n\tbell (rat) x\nrat\n
+w:%norm jdd\rN	one rat\n	@one rat\n
+w:1,2g/a/norm xu\rj&	a\na\nb\na\na\nc\n	a\na\n@b\na\na\nc\n
+w:2,4norm .\ru	lord lord\nmite mite mite\nbell\n	lord @lord\nmite mite mite\nbell\n
+w:g/ /\rp	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\n@lord rat lord\nbell\n
+w:g/zz/s/a/b/\rp	lord lord\nmite mite mite\nbell\n	lord @lord\nmite mite mite\nbell\n
+w:s/a/R/\r/bell\r:%&\ru	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+w:s/mite/Q/\rGj&uu	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat lord\n@bell\n
+x:$g/ /y\r	x\n\n\nrat\n	@\n\n\nrat\n
+x:%g/rat/y\ruu	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+x:1,2g/mite/s//X/g\r	one rat\n	@ne rat\n
+x:2,4g/lord/s\rx	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@t cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+x:g/a/d\rj&	cat\nrat\n\tbell (rat) x\nrat\n	@\n
+x:norm I#\ruu	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+x:s/bell//g\rj:&g\r	one rat\n	@ne rat\n
+x:s/mite/Q/g\r/bell\r3&x	x\n\n\nrat\n	@\n\n\nrat\n
+x:s/zz/Q/\r/bell\r:~&\r	cat\nrat\n\tbell (rat) x\nrat\n	at\nrat\n\t@Q (rat) x\nrat\n
+yy:%g/ /d\r@:	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+yy:.,$norm ix\rg&	cat\nrat\n\tbell (rat) x\nrat\n	xcat\nxrat\nx\tbell (rat) x\n@xrat\n
+yy:2,4g/bell/s\rP	lord lord\nmite mite mite\nbell\n	@lord lord\nlord lord\nmite mite mite\nbell\n
+yy:3g/zz/~\ru.	x\n\n\nrat\n	@x\n\n\nrat\n
+yy:g/lord/s\r	cat\nrat\n\tbell (rat) x\nrat\n	@cat\nrat\n\tbell (rat) x\nrat\n
+yy:norm f(di(\ru\x12	cat\nrat\n\tbell (rat) x\nrat\n	@cat\nrat\n\tbell (rat) x\nrat\n
+yy:s/lord/Q/\rjj:2,3&\rN	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat @lord\nbell\n
+/at\r:$g//s//X/\ru.	one rat\n	@one rat\n
+/at\r:%g/lord/s/t/T/g\rN	cat\nrat\n\tbell (rat) x\nrat\n	c@at\nrat\n\tbell (rat) x\nrat\n
+/at\r:1,2g/at/s/t/T/g\rn	one rat\n	one r@at\n
+/at\r:2,4norm :s/a/A/\rj&	one rat\n	one r@at\n
+/at\r:3norm ox\r@:	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\n@x\nx\nrat\n
+/at\r:g/lord/d\rN	x\n\n\nrat\n	x\n\n\nr@at\n
+/at\r:norm dj\rx	x\n\n\nrat\n	x\n\n\nr@t\n
+/at\r:s/bell/xy/g\r/bell\r:sg\rg&	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\t@xy (rat) x\nrat\n
+/at\r:s/mite/xy/g\rjj3&P	x\n\n\nrat\n	x\n\n\nr@at\n
+/bell\r:$g/at/y\r.	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat @bell\n\nlord rat lord\nbell\n
+/bell\r:%norm dj\rn	one rat\n	@one rat\n
+/bell\r:1,2g/lord/norm 0dw\r	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\t@bell (rat) x\nrat\n
+/bell\r:3g/ /norm I#\ru	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\t@bell (rat) x\nrat\n
+/bell\r:g//s\r	a\na\nb\na\na\nc\n	@a\na\nb\na\na\nc\n
+/bell\r:g/rat/s/t/T/g\ru	one rat\n	@one rat\n
+/bell\r:norm yyp\ru	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+/bell\r:s/lord/xy/\rG2&u	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat lord\n@bell\n
+/bell\r:s/zz/Q/\r:sg\ru\x12	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat @bell\n\nlord rat lord\nbell\n
+:$norm f(di(\rj&	x\n\n\nrat\n	x\n\n\n@rat\n
+:%g/zz/\ru	cat\nrat\n\tbell (rat) x\nrat\n	@cat\nrat\n\tbell (rat) x\nrat\n
+:.,$g//s//X/\r.	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:.,$norm dk\rP	one rat\n	@one rat\n
+:1,2g/mite/s//X/\rN	x\n\n\nrat\n	@x\n\n\nrat\n
+:2,4g/at/d\rg&	one rat\n	@one rat\n
+:3g//norm 3J\rg&	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:3norm C-\ruu	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n@  rat bell\n\nlord rat lord\nbell\n
+:g/at/&&\ruu	cat\nrat\n\tbell (rat) x\nrat\n	@cat\nrat\n\tbell (rat) x\nrat\n
+:g/mite/\rN	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite @mite\nbell\n
+:norm A!\x1bA?\ruu	cat\nrat\n\tbell (rat) x\nrat\n	cat?\nu@u\nrat\n\tbell (rat) x\nrat\n
+:s/a/Q/\rG:&\r	one rat\n	@one rQt\n
+:s/a/Q/g\r:%norm I#\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	#rQt cQt rQt\n#mite\n  #rat bell\n#\n#lord rat lord\n@#bell\n
+:s/a/Q/g\r:1,2g/lord/s/a/b/\r.	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@rQt cQt rQt\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:s/a/Q/g\r:2,4norm qq\ru	one rat\n	@one rat\n
+:s/a/Q/g\r:g//y\rx	lord lord\nmite mite mite\nbell\n	@ord lord\nmite mite mite\nbell\n
+:s/a/Q/g\r:g/rat/norm! ddp\rP	one rat\n	@one rQt\n
+:s/a/Q/g\r:norm viwd\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@ cQt rQt\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:s/a/Q/g\r:s/lord//g\r/a\r:sg\rN	x\n\n\nrat\n	x\n\n\nr@at\n
+:s/a/Q/g\r:s/rat/R/g\rG:sg\rp	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rQt cQt rQt\nmite\n  rat bell\n\nlord rat lord\n@bell\n
+:s/a/xy/\rjj2&g&	x\n\n\nrat\n	x\n\n\n@rxyt\n
+:s/l/L/\r:$g/a/d\rx	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@at cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:s/l/L/\r:%norm I#\ru.	a\na\nb\na\na\nc\n	@#a\na\nb\na\na\nc\n
+:s/l/L/\r:.,$norm r!\rn	a\na\nb\na\na\nc\n	!\n!\n!\n!\n!\n@!\n
+:s/l/L/\r:2,4g/ /s//X/\r@:	x\n\n\nrat\n	@x\n\n\nrat\n
+:s/l/L/\r:g/ /&\rn	x\n\n\nrat\n	@x\n\n\nrat\n
+:s/l/L/\r:g/mite/s//X/\rp	one rat\n	@one rat\n
+:s/l/L/\r:norm viwd\r.	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@t rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:s/l/L/\r:s/bell/xy/g\r/a\rG&x	x\n\n\nrat\n	x\n\n\n@at\n
+:s/l/L/\r:s/mite/Q/\rjj:&g\ru\x12	lord lord\nmite mite mite\nbell\n	@Lord lord\nmite mite mite\nbell\n
+:s/l/L/\r:s/zz/Q/\rG:sg\r	one rat\n	@one rat\n
+:s/lord/Q/g\rjj&	one rat\n	@one rat\n
+:s/mite/R/\r/a\r:2,3&\r@:	one rat\n	one r@at\n
+:s/rat/R/\r:$g/a/normal jdd\ru.	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:s/rat/R/\r:%norm xp\ru.	one rat\n	o@one R\n
+:s/rat/R/\r:1,2g/zz/s//X/\r@:	cat\nrat\n\tbell (rat) x\nrat\n	@cat\nrat\n\tbell (rat) x\nrat\n
+:s/rat/R/\r:2,4norm cwZ\r	one rat\n	@one R\n
+:s/rat/R/\r:g/bell/s//X/\r	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\t@X (rat) x\nrat\n
+:s/rat/R/\r:norm Ox\rN	x\n\n\nrat\n	x\nx\n\n\n@rat\n
+:s/rat/R/\r:s/bell//\r/a\r3&j&	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@\n
+:s/rat/R/\r:s/mite/xy/\rjj:2,3&\r	one rat\n	@one R\n
+:s/rat/R/\r:s/zz/R/g\r3&	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@R cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+:s/zz/R/\rG:s\r	x\n\n\nrat\n	x\n\n\n@rat\n
+G:%g/a/d\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	mite\n\n@bell\n
+G:.,$g/bell/&\ru	a\na\nb\na\na\nc\n	a\na\nb\na\na\n@c\n
+G:1,2norm yyp\ru\x12	lord lord\nmite mite mite\nbell\n	@lord lord\nlord lord\nlord lord\nmite mite mite\nbell\n
+G:3norm v$d\rn	one rat\n	@one rat\n
+G:g/lord/y\rj&	x\n\n\nrat\n	x\n\n\n@rat\n
+G:s/a//g\rg&j&	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+G:s/lord//g\rjj:2,3&\rj&	x\n\n\nrat\n	x\n\n\n@rat\n
+G:s/rat/R/g\rG:&g\r.	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\n@R\n
+j:%g/a/s\r	one rat\n	@one rat\n
+j:.,$g/lord/s//X/g\rp	x\n\n\nrat\n	x\n@\n\nrat\n
+j:1,2norm ~\ru.	a\na\nb\na\na\nc\n	@A\na\nb\na\na\nc\n
+j:2,4norm p\r	lord lord\nmite mite mite\nbell\n	lord lord\n@mite mite mite\nbell\n
+j:g/ /s/a/b/\r	a\na\nb\na\na\nc\n	a\n@a\nb\na\na\nc\n
+j:g/mite/norm! xu\r	x\n\n\nrat\n	x\n@\n\nrat\n
+j:s/a//\rG:%&\r	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+j:s/lord/Q/\r2&p	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\n@mite\n  rat bell\n\nlord rat lord\nbell\n
+j:s/rat/R/g\r:~\rn	one rat\n	@one R\n
+jj:$norm qq\r.	one rat\n	@one rat\n
+jj:.,$norm A!\r.	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\nbell!@!\n
+jj:2,4g/mite/s/a/b/\r.	one rat\n	@one rat\n
+jj:g/ /d\r	one rat\n	@\n
+jj:g/zz/s//X/g\ru.	x\n\n\nrat\n	x\n\n@\nrat\n
+jj:s/a/R/g\rG:&g\rx	a\na\nb\na\na\nc\n	a\na\nb\na\na\n@\n
+jj:s/lord/R/g\rG:&\r.	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\nlord rat lord\n@bell\n
+jj:s/rat/xy/g\r/a\r:%~\rn	x\n\n\nrat\n	x\n\n\n@rxyt\n
+w:%g/zz/s/a/b/\ru	cat\nrat\n\tbell (rat) x\nrat\n	cat\n@rat\n\tbell (rat) x\nrat\n
+w:1,2g/ /\rp	x\n\n\nrat\n	x\n@\n\nrat\n
+w:2,4norm yyp\ruu	x\n\n\nrat\n	x\n@\n\nrat\n
+w:g/a/\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	rat cat rat\nmite\n  rat bell\n\n@lord rat lord\nbell\n
+w:g/zz/s//X/g\rP	one rat\n	one @rat\n
+w:s/a//g\rj:&&\rg&	cat\nrat\n\tbell (rat) x\nrat\n	ct\nrt\n\tbell (rt) x\n@rt\n
+w:s/lord/R/\rGg&	cat\nrat\n\tbell (rat) x\nrat\n	cat\nrat\n\tbell (rat) x\n@rat\n
+w:s/rat/Q/g\r/bell\rG&p	lord lord\nmite mite mite\nbell\n	lord lord\nmite mite mite\n@bell\n
+x:$g/lord/s/t/T/g\rj&	x\n\n\nrat\n	\n@\n\nrat\n
+x:%norm $x\r	a\na\nb\na\na\nc\n	\n\n\n\n\n@\n
+x:1,2g/ /~\r.	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	@t cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n
+x:3g/ /y\rx	a\na\nb\na\na\nc\n	@\na\nb\na\na\nc\n
+x:g/a/norm! $x\rj&	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	at cat ra\nmite\n  rat bel\n\nlord rat lor\nbel@l\n
+x:norm $x\r	rat cat rat\nmite\n  rat bell\n\nlord rat lord\nbell\n	at cat r@a\nmite\n  rat bell\n\nlord rat lord\nbell\n
+x:s/a//g\r/a\r:2,3&\ruu	one rat\n	@one rat\n
+x:s/lord/xy/\rj3&N	a\na\nb\na\na\nc\n	\n@a\nb\na\na\nc\n
+yy:$g//d\ru.	one rat\n	@one rat\n
+yy:$norm ix\rj&	a\na\nb\na\na\nc\n	a\na\nb\na\na\n@xc\n
+yy:.,$norm dj\ru	one rat\n	@one rat\n
+yy:2,4norm J\ruu	cat\nrat\n\tbell (rat) x\nrat\n	cat\n@rat\n\tbell (rat) x\nrat\n
+yy:g//s\rN	lord lord\nmite mite mite\nbell\n	@lord lord\nmite mite mite\nbell\n
+yy:norm I#\ru.	cat\nrat\n\tbell (rat) x\nrat\n	@#cat\nrat\n\tbell (rat) x\nrat\n
+yy:s/a/xy/g\r/a\rj&@:	x\n\n\nrat\n	x\n\n\n@rxyt\n
+yy:s/mite/Q/\rG:%&\rP	one rat\n	@one rat\none rat\n

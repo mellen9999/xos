@@ -1494,6 +1494,9 @@ G51
   strings busybox 2>/dev/null | has '^Type :q then Enter to leave$' \
     && strings busybox 2>/dev/null | has '^Type :q! then Enter to leave unsaved$' \
     || { g46=FAIL; printf '    built vi never says how to leave: the ^C patch is not in the binary\n' >&2; }
+  # 0010: :norm inside :norm has a floor -- its words for hitting it are in there
+  strings busybox 2>/dev/null | has '^Recursive use of :normal too deep$' \
+    || { g46=FAIL; printf '    built vi has no :norm: the :g and :norm patch is not in the binary\n' >&2; }
   # 0004, 0005 and 0006 add no words of their own to look for: G70 types their keys
   g "G46 carried patches applied and in effect" "$g46"
 

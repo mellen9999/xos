@@ -1,0 +1,898 @@
+vi: :g, :norm, & and g& make one change on many lines, as vim.
+
+What 0009 left named: there was no :g, no :norm, no & and no g&.
+
+Added:
+  :g/pat/cmd runs the : command cmd on every line that holds pat, the whole
+    file or the lines of a range (:2,9g/pat/cmd). It first finds every such
+    line, then runs cmd on each that is still there: a line cmd cuts, or
+    joins onto the one above, is not run on, as vim. Any delimiter will do
+    (:g#a/b#d), :global is the same, an empty pat is the last search, and
+    pat becomes the last search and the pattern & looks for. cmd left out
+    goes to the last line found. An error stops it; a line where :s finds
+    nothing is not one. All it does is one step for u and ^R
+  :norm keys types keys as if typed, from the cursor, or at the start of
+    each line of a range (:%norm A;). When they run out, what waits for a
+    key gets escape: text being typed ends, an operator is called off, and
+    a : or / line is not run. A key that fails ends it, as in a macro.
+    :normal and :norm! are the same; inside :g it is :g/pat/norm keys
+  & does the last :s again on the cursor's line, with its text but not its
+    flags; 3& on three lines, and @: does it again. g& does it again on
+    every line, with the last search and the last :s's flags. :s, :& and
+    :&& (with the flags) and :~ (with the last search) do it from a : line,
+    over a range too, g after them for every match on a line
+Now as vim:
+  :s/a with no closing delimiter puts in nothing; it was an error. :s&a&b&
+    takes & as its delimiter, as any other
+  :s//b/ looks for the last search, and & and :s look for it from then on
+
+Left as it was, and vim differs:
+  :g! and :v (the lines without pat), and the : commands this vi does not
+    have (:j :m :t :p and others) inside :g, and | to run two
+  this vi's :s takes pat as text and puts in the text as typed: ~, & and \
+    in it are not vim's (no pattern search is built in, as before)
+  vim waits for Enter after more than one line of messages from :g; this
+    vi shows the last one and goes on
+  a : line typed has no ^V, so :norm cannot take escape or Enter as keys
+  after a : line, j and k go from the cursor's own column, where vim goes
+    from the one it kept before; this was so before this patch too
+
+How it was checked: 554 more rows of keys typed at a terminal into vim 9.1
+and into this vi -- the court's and the tower's own proofs, :g with each
+command it can run, :norm, & and g& after a :s, then u, ^R, . and @: after
+them, :s and each of its repeats with their flags, :g whose command takes
+away, joins or adds lines as it goes, :norm inside :norm and inside a
+macro, and runs of random keys around all of it -- and the two left the
+same bytes behind in every one; they are in the table, which G70 types into
+each build, and the vi before this patch gets 281 of them wrong. Of 9,246
+runs, 9,000 of them random, 9,153 ended the same in both; the rest are the
+cases named above and in the earlier patches, and vim waiting for Enter
+under a page of messages. Every row of the earlier patches' checks ends as
+it did. ^C in the middle of :g/ab/norm Axyz on 300,000 lines stops it at
+once, keeps the lines it did, and one u takes all of them back. All of it
+again with the address and undefined-behaviour sanitizers compiled in:
+nothing read or wrote outside the text. vi.c was compiled with every
+optional feature off, every one on (regex search too) and each one off in
+turn, and warns of nothing it did not before.
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -286,6 +286,29 @@
+ # define VI_VISUAL 0
+ # define IF_VI_VISUAL(...)
+ #endif
++// :s again with & and g&, :s :& :&& :~ (vim's), :g/pat/cmd runs a : line on
++// each line that holds pat, and :norm types keys at each line of its range
++#if ENABLE_FEATURE_VI_COLON && ENABLE_FEATURE_VI_SEARCH
++# define VI_SUB 1
++#else
++# define VI_SUB 0
++#endif
++#if VI_SUB && ENABLE_FEATURE_VI_YANKMARK
++# define VI_GLOBAL 1
++# define IF_VI_GLOBAL(...) __VA_ARGS__
++#else
++# define VI_GLOBAL 0
++# define IF_VI_GLOBAL(...)
++#endif
++#if VI_MACROS && ENABLE_FEATURE_VI_COLON
++# define VI_NORM 1
++# define IF_VI_NORM(...) __VA_ARGS__
++// :norm in :norm, no deeper than this
++# define NORM_MAX 16
++#else
++# define VI_NORM 0
++# define IF_VI_NORM(...)
++#endif
+ // a key no terminal sends, first in what "." keeps of a change made over a
+ // selection: "." makes one as big at the cursor first (vim's redo_VIsual)
+ #define VIS_REDO 0x80
+@@ -415,6 +438,11 @@
+ 	char last_at;            // the register @ typed last, for @@
+ 	smallint from_mq;        // the key just read was typed by @, not by a hand
+ 	char *last_colon;        // the last : line, for @:
++# if VI_NORM
++	int norm_depth;          // :norm typing keys, and from inside how many
++	char *norm_save[NORM_MAX];  // the keys @ was typing when each began
++	char *norm_savep[NORM_MAX];
++# endif
+ 	int unnamed_reg;         // 1 + the register vim's "" stands for, 0: its own
+ #endif
+ #if VI_VISUAL
+@@ -441,6 +469,11 @@
+ 	char *last_search_pattern; // last pattern from a '/' or '?' search
+ 	smallint search_word;      // it came from '*' or '#': whole words only
+ #endif
++#if VI_SUB
++	char *last_sub_pat;      // the last :s: what it looked for, what it put in
++	char *last_sub_rep;
++	smallint last_sub_g;     // and g, all on the line, for :&& and g&
++#endif
+ #if ENABLE_FEATURE_VI_SETOPTS
+ 	int char_insert__indentcol;		// column of recent autoindent or 0
+ 	int newindent;		// autoindent value for 'O'/'cc' commands
+@@ -480,8 +513,24 @@
+ #define MARK_LT  56	// '< and '>: the one of the two that comes first, or last
+ #define MARK_GT  57
+ // a mark whose line is cut stays, at the line after (vim's one_adjust_nodel)
+-#define MARK_STAYS(i) ((i) >= 26 && (i) != MARK_PC && (i) != MARK_PPC)
++#define MARK_STAYS(i) ((i) >= 26 && (i) < (int)ARRAY_SIZE(mark) && (i) != MARK_PC && (i) != MARK_PPC)
++#if VI_GLOBAL
++// mark i, :g's lines after mark[]
++# define N_MARKS ((int)ARRAY_SIZE(mark) + gm_n)
++# define MK(i) (*((i) < (int)ARRAY_SIZE(mark) ? &mark[i] : &gm[(i) - (int)ARRAY_SIZE(mark)]))
++#else
++# define N_MARKS ((int)ARRAY_SIZE(mark))
++# define MK(i) (mark[i])
++#endif
+ 	smallint mark_off;	// "cc" is at work and has moved the marks itself
++#if VI_GLOBAL
++	// the lines :g has yet to run its command on, top first. they are
++	// marks past the last of mark[], and move as those do, but a line that
++	// goes takes its mark with it, as vim's ml_setmarked()
++	struct vi_mark *gm, *gm_all;
++	int gm_n;
++	int bold_n;              // error lines so far: one stops :g, as vim
++#endif
+ 	smallint put_chars;	// a put of chars, not whole lines, is going in
+ 	smallint mark_jmp;	// this command is a jump: 2 when it counts as one wherever it lands
+ 	int mark_from;		// where the cursor was when it began, and
+@@ -639,6 +688,16 @@
+ #define last_at                 (G.last_at            )
+ #define from_mq                 (G.from_mq            )
+ #define last_colon              (G.last_colon         )
++#define norm_depth              (G.norm_depth         )
++#define norm_save               (G.norm_save          )
++#define norm_savep              (G.norm_savep         )
++#define last_sub_pat            (G.last_sub_pat       )
++#define last_sub_rep            (G.last_sub_rep       )
++#define last_sub_g              (G.last_sub_g         )
++#define gm                      (G.gm                 )
++#define gm_all                  (G.gm_all             )
++#define gm_n                    (G.gm_n               )
++#define bold_n                  (G.bold_n             )
+ #define unnamed_reg             (G.unnamed_reg        )
+ #define vmode                   (G.vmode              )
+ #define vorig                   (G.vorig              )
+@@ -1447,6 +1506,12 @@
+ 		}
+ 		macq_flush();
+ 	}
++# if VI_NORM
++	if (norm_depth) {	// as vim: escape, so an insert ends and the rest is called off
++		from_mq = 1;
++		return 27;
++	}
++# endif
+ 	from_mq = 0;
+ 	c = key_held ? key_held : readit();
+ 	key_held = 0;
+@@ -1595,7 +1660,7 @@
+ 		c = get_one_char();
+ 		if (c == 27) {
+ #if VI_MACROS
+-			if (from_mq)
++			if (from_mq IF_VI_NORM(&& !(norm_depth && !macq_start)))
+ 				break;	// as vim: from @, escape runs the line
+ #endif
+ 			// as vim: escape leaves the line unrun
+@@ -1630,7 +1695,7 @@
+ 	standout_start();
+ 	write1("[Hit return to continue]");
+ 	standout_end();
+-	while ((c = get_one_char()) != '\n' && c != '\r')
++	while ((c = get_one_char()) != '\n' && c != '\r' IF_VI_NORM(&& !(norm_depth && c == 27)))
+ 		continue;
+ 	redraw(TRUE);		// force redraw all
+ }
+@@ -1750,6 +1815,7 @@
+ {
+ 	va_list args;
+ 
++	IF_VI_GLOBAL(bold_n++;)
+ 	va_start(args, format);
+ 	strcpy(status_buffer, ESC_BOLD_TEXT);
+ 	vsnprintf(status_buffer + (sizeof(ESC_BOLD_TEXT)-1),
+@@ -1993,9 +2059,9 @@
+ 
+ 	if (mark_off)
+ 		return;
+-	for (i = 0; i < ARRAY_SIZE(mark); i++)
+-		if (mark[i].line >= from)
+-			mark[i].line += k;
++	for (i = 0; i < N_MARKS; i++)
++		if (MK(i).line >= from)
++			MK(i).line += k;
+ }
+ 
+ // The line of mark i was cut. A small letter is gone with it, and so is a
+@@ -2003,7 +2069,7 @@
+ // stays at that spot, line l.
+ static void mark_gone(int i, int l)
+ {
+-	mark[i].line = MARK_STAYS(i) ? l : 0;
++	MK(i).line = MARK_STAYS(i) ? l : 0;
+ }
+ 
+ // "cc" on k lines from line l: vim cuts all but the first and empties that
+@@ -2013,10 +2079,10 @@
+ {
+ 	int i;
+ 
+-	for (i = 0; i < ARRAY_SIZE(mark); i++) {
+-		if (mark[i].line >= l + k)
+-			mark[i].line -= k - 1;
+-		else if (mark[i].line > l)
++	for (i = 0; i < N_MARKS; i++) {
++		if (MK(i).line >= l + k)
++			MK(i).line -= k - 1;
++		else if (MK(i).line > l)
+ 			mark_gone(i, l + 1);
+ 	}
+ }
+@@ -2038,10 +2104,15 @@
+ {
+ 	int i;
+ 
+-	for (i = 0; i < ARRAY_SIZE(mark); i++) {
+-		if (mark[i].line == line) {
+-			mark[i].line += down;
+-			mark[i].col = (mark[i].col > less ? mark[i].col - less : 0) + more;
++	for (i = 0; i < N_MARKS; i++) {
++		if (MK(i).line == line) {
++			// a line J takes up into the one above is gone, to :g
++			if (down < 0 && i >= (int)ARRAY_SIZE(mark)) {
++				MK(i).line = 0;
++				continue;
++			}
++			MK(i).line += down;
++			MK(i).col = (MK(i).col > less ? MK(i).col - less : 0) + more;
+ 		}
+ 	}
+ }
+@@ -2063,17 +2134,19 @@
+ 	part = !(cp == 0 && *q == '\n');	// not whole lines
+ 	// "3cc": whole lines but for the last newline. nothing is left to join
+ 	tail = (cp == 0 && (q + 1 >= end || q[1] == '\n'));
+-	for (i = 0; i < ARRAY_SIZE(mark); i++) {
+-		m = mark[i].line;
++	for (i = 0; i < N_MARKS; i++) {
++		m = MK(i).line;
+ 		if (m < l + part)
+ 			continue;
+ 		if (m >= l + k + part) {
+-			mark[i].line -= k;
+-		} else if (part && !tail && (m == l + k || MARK_STAYS(i))) {
++			MK(i).line -= k;
++		} else if (part && !tail
++		 && ((m == l + k && i < (int)ARRAY_SIZE(mark)) || MARK_STAYS(i))) {
+ 			// (vim takes the lines between out first: a big
+-			// letter there stays, on the line that then joins)
+-			mark[i].line = l;
+-			mark[i].col += cp;
++			// letter there stays, on the line that then joins.
++			// to :g that line is gone)
++			MK(i).line = l;
++			MK(i).col += cp;
+ 		} else {
+ 			mark_gone(i, l);
+ 		}
+@@ -2410,10 +2483,10 @@
+ 	int i;
+ 
+ 	mark_off = 0;
+-	for (i = 0; was_size != size && i < ARRAY_SIZE(mark); i++) {
+-		if (mark[i].line > top + was_size)
+-			mark[i].line += size - was_size;
+-		else if (mark[i].line > top)
++	for (i = 0; was_size != size && i < N_MARKS; i++) {
++		if (MK(i).line > top + was_size)
++			MK(i).line += size - was_size;
++		else if (MK(i).line > top)
+ 			mark_gone(i, top + 1);
+ 	}
+ 	for (i = 0; was && i < 26; i++)
+@@ -3903,6 +3976,62 @@
+ 	return p;
+ }
+ 
++#if VI_NORM
++static void one_key(int c);
++// :norm: the keys are typed here and now, as @ types them; when they run
++// out, what waits for a key gets escape, as vim
++static void run_norm(const char *keys)
++{
++	int d = norm_depth;
++
++	norm_save[d] = macq_start;
++	norm_savep[d] = macq;
++	macq_start = macq = xstrdup(keys);
++	norm_depth++;
++	while ((macq_start && *macq) IF_FEATURE_VI_DOT_CMD(|| (ioq_start && *ioq)))
++		one_key(get_one_char());
++	if (cmd_mode IF_VI_VISUAL(|| vmode))
++		one_key(get_one_char());	// escape
++	macq_flush();
++	norm_depth--;
++	macq_start = norm_save[d];
++	macq = norm_savep[d];
++}
++#endif
++
++#if ENABLE_FEATURE_VI_UNDO && (VI_GLOBAL || VI_NORM)
++// :g and :norm over lines: one step, and ^R too comes back to where its
++// first change was made, as vim's ("was": the top of the stack before)
++static void undo_one_cur(struct undo_object *was)
++{
++	struct undo_object *u, *o;
++
++	undo_queue_commit();
++	u = o = undo_stack_tail;
++	if (u == was)
++		return;		// it changed nothing
++	while (o && (o->u_type & UNDO_INS_CHAIN))
++		o = o->prev;
++	for (; o && u != o; u = u->prev)
++		u->cur = o->cur;
++}
++#endif
++
++#if VI_GLOBAL
++// ":g/pat/cmd", ":global /pat/cmd": where the pattern's delimiter is
++static char *global_at(char *p)
++{
++	if (*p++ != 'g')
++		return NULL;
++	if (strncmp(p, "lobal", 5) == 0)
++		p += 5;
++	p = skip_whitespace(p);
++	if (*p == '\0' || isalnum(*p) || strchr("\\\"|!", *p))
++		return NULL;	// (not :g!, which this vi does not have)
++	return p;
++}
++#endif
++
+ # if ENABLE_FEATURE_VI_SET && ENABLE_FEATURE_VI_SETOPTS
+ static void setops(char *args, int flg_no)
+ {
+@@ -4114,6 +4243,9 @@
+ 	int cmdlen;
+ 	char *useforce;
+ 	char *q, *r;
++# if VI_GLOBAL
++	char *gp;
++# endif
+ 	int b, e;
+ // check how many addresses we got
+ # define GOT_ADDRESS (got & 1)
+@@ -4470,8 +4602,127 @@
+ #  endif /* FEATURE_VI_SETOPTS */
+ # endif /* FEATURE_VI_SET */
+ 
++# if VI_GLOBAL
++	} else if ((gp = global_at(buf)) != NULL) {	// :g/pat/cmd
++		char c = *gp, *pat = gp + 1, *gcmd;
++		int l, n;
++#  if ENABLE_FEATURE_VI_UNDO
++		struct undo_object *undo_was = undo_stack_tail;
++#  endif
++
++		if (gm_all) {
++			status_line_bold("Cannot do :global recursive");
++			goto ret;
++		}
++		gcmd = strchr_backslash(pat, c);
++		if (gcmd)
++			*gcmd++ = '\0';
++		else
++			gcmd = pat + strlen(pat);
++		if (*pat) {
++			free(last_search_pattern);
++			last_search_pattern = xasprintf("/%s", pat);
++		} else if (last_search_pattern[1] == '\0') {
++			status_line_bold("No previous search");
++			goto ret;
++		}
++		pat = last_search_pattern + 1;
++		free(last_sub_pat);	// as vim: :s and & look for it too
++		last_sub_pat = xstrdup(pat);
++#  if ENABLE_FEATURE_VI_REGEX_SEARCH
++		{	// a pattern that does not compile matches nothing
++			struct re_pattern_buffer preg;
++			const char *err;
++
++			re_syntax_options = RE_SYNTAX_POSIX_BASIC & (~RE_DOT_NEWLINE);
++			if (ignorecase)
++				re_syntax_options |= RE_ICASE;
++			memset(&preg, 0, sizeof(preg));
++			err = re_compile_pattern(pat, strlen(pat), &preg);
++			regfree(&preg);
++			if (err) {
++				status_line_bold("bad search pattern '%s': %s", pat, err);
++				goto ret;
++			}
++		}
++#  endif
++		// first every line that holds it, then the command on each
++		// that is still there, as vim
++		b = count_lines(text, q);
++		e = count_lines(text, r);
++		gm = gm_all = xmalloc((e - b + 1) * sizeof(gm[0]));
++		for (l = b; l <= e; l++, q = next_line(q)) {
++			if (char_search(q, pat, (FORWARD << 1) | LIMITED)) {
++				gm[gm_n].line = l;
++				gm[gm_n++].col = 0;
++			}
++		}
++		if (gm_n == 0) {
++			status_line_bold("Pattern not found: %s", pat);
++		} else {
++			gcmd = xstrdup(gcmd);	// a : typed by :norm writes over buf
++			while (gm_n > 0) {
++				l = gm->line;
++				gm++;
++				gm_n--;
++				if (l == 0)
++					continue;	// its line went
++				n = strlen(gcmd);
++				dot = find_line(l);
++				if (n) {
++					char *one = xmemdup(gcmd, n + 1);
++					int errs = bold_n;
++
++					colon(one);
++					free(one);
++					if (bold_n != errs)
++						break;	// an error ends it, as vim
++				}
++			}
++			if (!*gcmd)	// :p, as vim's: the cursor stays on the last
++				dot_skip_over_ws();
++			free(gcmd);
++			IF_FEATURE_VI_UNDO(undo_one_cur(undo_was);)
++		}
++		free(gm_all);
++		gm = gm_all = NULL;
++		gm_n = 0;
++# endif
++# if VI_NORM
++	} else if (cmdlen >= 4 && strncmp(cmd, "normal", cmdlen) == 0) {	// :norm keys
++		int l;
++
++		if (!*args) {
++			status_line_bold("Argument required");
++			goto ret;
++		}
++		if (norm_depth >= NORM_MAX) {
++			status_line_bold("Recursive use of :normal too deep");
++			goto ret;
++		}
++		args = xstrdup(args);	// a : typed by it writes over buf
++		if (!GOT_ADDRESS) {
++			run_norm(args);
++		} else {	// at the start of each line of the range, as vim
++#  if ENABLE_FEATURE_VI_UNDO
++			struct undo_object *undo_was = undo_stack_tail;
++#  endif
++			if (!GOT_RANGE)
++				b = e;
++			for (l = b; l <= e; l++) {
++				// lines that went: the last line, as vim
++				int last = count_lines(text, end - 1);
++
++				dot = find_line(l < last ? l : last);
++				run_norm(args);
++			}
++			IF_FEATURE_VI_UNDO(undo_one_cur(undo_was);)
++		}
++		free(args);
++# endif
+ # if ENABLE_FEATURE_VI_SEARCH
+-	} else if (cmd[0] == 's') {	// substitute a pattern with a replacement pattern
++	} else if (cmd[0] == 's' || cmd[0] == '&' || cmd[0] == '~'
++	        || cmd[0] == 1) {	// substitute a pattern with a replacement pattern
+ 		char c;
+ 		char *F, *R, *flags;
+ 		size_t len_F, len_R;
+@@ -4489,34 +4740,72 @@
+ 		int undo = 0;
+ #   endif
+ #  endif
++		char kind = buf[0];
++
+ 		buf = skip_whitespace(buf + 1); // spaces allowed: "s  /find/repl/"
+-		// F points to the "find" pattern
+-		// R points to the "replace" pattern
+-		// replace the cmd line delimiters "/" with NULs
+ 		c = buf[0];	// what is the delimiter
+-		F = buf + 1;	// start of "find"
+-		R = strchr_backslash(F, c);	// middle delimiter
+-		if (!R)
+-			goto colon_s_fail;
+-		len_F = R - F;
+-		*R++ = '\0';	// terminate "find"
+-		flags = strchr_backslash(R, c);
+-		if (flags) {
+-			*flags++ = '\0';	// terminate "replace"
+-			gflag = *flags;
+-		}
++		if (kind == 's' && c && !isalnum(c) && !strchr("\\\"|", c)) {
++			// F points to the "find" pattern
++			// R points to the "replace" pattern
++			// replace the cmd line delimiters "/" with NULs
++			F = buf + 1;	// start of "find"
++			R = strchr_backslash(F, c);	// middle delimiter
++			if (R) {
++				len_F = R - F;
++				*R++ = '\0';	// terminate "find"
++				flags = strchr_backslash(R, c);
++				if (flags)
++					*flags++ = '\0';	// terminate "replace"
++				else
++					flags = R + strlen(R);
++			} else {	// as vim: ":s/x" puts in nothing
++				len_F = strlen(F);
++				R = flags = F + len_F;
++			}
+ 
+-		if (len_F) {	// save "find" as last search pattern
+-			free(last_search_pattern);
+-			last_search_pattern = xstrdup(F - 1);
+-			last_search_pattern[0] = '/';
+-		} else if (last_search_pattern[1] == '\0') {
+-			status_line_bold("No previous search");
+-			goto ret;
++			if (len_F) {	// save "find" as last search pattern
++				free(last_search_pattern);
++				last_search_pattern = xstrdup(F - 1);
++				last_search_pattern[0] = '/';
++			} else if (last_search_pattern[1] == '\0') {
++				status_line_bold("No previous search");
++				goto ret;
++			} else {
++				F = last_search_pattern + 1;
++			}
+ 		} else {
+-			F = last_search_pattern + 1;
+-			len_F = strlen(F);
++			// :s, :& and :~ do the last :s again, with the last search
++			// for :~; g& comes here as ^A: as :~, and with no :s before
++			// it puts in nothing, as vim's ":%s//~/&"
++			flags = buf;
++			if (kind != 1 && !last_sub_rep) {
++				status_line_bold("No previous substitute");
++				goto ret;
++			}
++			F = kind == 's' || kind == '&' ? last_sub_pat : last_search_pattern + 1;
++			if (!*F) {
++				status_line_bold("No previous search");
++				goto ret;
++			}
++			R = last_sub_rep ? last_sub_rep : (char *)"";
+ 		}
++		// flags: & the last one's, g every match on the line
++		if (*flags == '&') {
++			gflag = last_sub_g;
++			flags++;
++		}
++		if (*flags == 'g')
++			gflag = 1;
++		{	// what & and g& do again: the text looked for, the text put in
++			char *f = xstrdup(F), *t = xstrdup(R);
++
++			free(last_sub_pat);
++			free(last_sub_rep);
++			last_sub_pat = F = f;
++			last_sub_rep = R = t;
++			last_sub_g = gflag;
++		}
++		len_F = strlen(F);
+ 
+ 		if (!GOT_ADDRESS) {	// no addr given
+ 			q = begin_line(dot);      // start with cur line
+@@ -4591,7 +4880,7 @@
+ #  endif
+ 				}
+ 				// check for "global"  :s/foo/bar/g
+-				if (gflag == 'g') {
++				if (gflag) {
+ 					if ((found + len_R) < end_line(ls)) {
+ 						q = found + len_R;
+ 						goto vc4;	// don't let q move past cur line
+@@ -4601,7 +4890,8 @@
+ 			q = next_line(ls);
+ 		}
+ 		if (subs == 0) {
+-			status_line_bold("No match");
++			IF_VI_GLOBAL(if (!gm_all))	// vim: no line of :g's is an error
++				status_line_bold("No match");
+ 		} else {
+ 			dot_skip_over_ws();
+ #  if ENABLE_FEATURE_VI_VERBOSE_STATUS
+@@ -4715,10 +5005,6 @@
+ 	IF_FEATURE_VI_COLON_EXPAND(free(exp);)
+ 	dot = bound_dot(dot);	// make sure "dot" is valid
+ 	return;
+-# if ENABLE_FEATURE_VI_SEARCH
+- colon_s_fail:
+-	status_line(":s expression missing delimiters");
+-# endif
+ #endif /* FEATURE_VI_COLON */
+ }
+ 
+@@ -6759,6 +7045,20 @@
+ 			keep_index = TRUE;	// and no move: "j" still aims where it did
+ 		}
+ 		break;
++#if VI_SUB
++	case '&':			// &- :s again, here or on as many lines as the count
++		{
++			char *one = cmdcnt > 1 ? xasprintf(".,.+%ds", cmdcnt - 1) : xstrdup("s");
++
++# if VI_MACROS
++			free(last_colon);	// vim types ":s" for it: @: does it again
++			last_colon = xstrdup(one);
++# endif
++			colon(one);
++			free(one);
++		}
++		break;
++#endif
+ 	case ':':			// :- the colon mode commands
+ #if VI_VISUAL
+ 		if (vis) {
+@@ -6870,6 +7170,14 @@
+ 			break;
+ 		}
+ #endif
++#if VI_SUB
++		if (c1 == '&') {	// g&- vim's :%s//~/&: the last :s again on every line, with the last search
++			char one[] = "%\001&";
++
++			colon(one);
++			break;
++		}
++#endif
+ 		if (c1 != 'g') {
+ 			buf[0] = 'g';
+ 			// c1 < 0 if the key was special. Try "g<up-arrow>"
+@@ -7617,13 +7925,119 @@
+ }
+ #endif
+ 
++// what one key does, typed or from :norm
++static void one_key(int c)
++{
++#if ENABLE_FEATURE_VI_YANKMARK
++#define cur_line edit_file__cur_line
++#endif
++	IF_VI_MACROS(char *dot_was;)
++
++#if ENABLE_FEATURE_VI_UNDO
++	// a key typed in command mode starts a new step for "u", made
++	// from where the cursor is now. text typed with no change
++	// before it (after "i", "A") has no such place: its own start
++	// is where "u" goes.
++	if (cmd_mode == 0)
++		undo_cmd1 = 1;	// the next change is this command's first
++	if (cmd_mode == 0 IF_VI_MACROS(&& (!from_mq
++	 || (!undo_group IF_FEATURE_VI_UNDO_QUEUE(&& !undo_q))))
++	) {
++		undo_group = 0;
++		undo_cur = dot - text;
++		undo_lines = (c > 0 && c < 0x7f && strchr("dpPoO:", c));
++# if ENABLE_FEATURE_VI_YANKMARK
++		mark_snap(mark_was);
++# endif
++	} else if (!undo_group IF_FEATURE_VI_UNDO_QUEUE(&& !undo_q)) {
++		undo_cur = -1;
++	}
++#endif
++#if ENABLE_FEATURE_VI_YANKMARK
++	use_reg_one = 0;
++	// save a copy of the current line- for the 'U" command
++	if (begin_line(dot) != cur_line) {
++		cur_line = begin_line(dot);
++		text_yank(begin_line(dot), end_line(dot), Ureg, PARTIAL);
++	}
++#endif
++#if ENABLE_FEATURE_VI_YANKMARK
++	// a count before "a, times the one after it
++	if (precnt && c != '"' && !(isdigit(c) && (c != '0' || cmdcnt))) {
++		if (c != '0')	// "0" there is the move, and takes no count
++			cmdcnt = precnt * (cmdcnt ? cmdcnt : 1);
++		precnt = 0;
++	}
++#endif
++#if VI_VISUAL
++	if (vmode && c == KEYCODE_DELETE)
++		c = 'x';	// over a selection the delete key is x
++#endif
++#if ENABLE_FEATURE_VI_DOT_CMD
++	// If c is a command that changes text[],
++	// (re)start remembering the input for the "." command.
++	if (!adding2q
++	 && ioq_start == NULL
++	 && cmd_mode == 0 // command mode
++	 && c > '\0' // exclude NUL and non-ASCII chars
++	 && c < 0x7f // (Unicode and such)
++	 && strchr(IF_VI_VISUAL(vmode ? "cCdDxXJpPrRsS<>~uU" :) modifying_cmds, c)
++	) {
++		// as vim: an operator whose move fails has changed
++		// nothing, and "." goes on meaning the change before.
++		// over a selection, r called off by escape
++		lmc_was_len = -1;
++		if (strchr(IF_VI_VISUAL(vmode ? "r" :) "cdCD<>rJ~", c)) {
++			lmc_was_len = lmc_len;
++			memcpy(lmc_was, last_modifying_cmd, lmc_len);
++			dotcnt_was = dotcnt;
++			IF_FEATURE_VI_YANKMARK(dotreg_was = dotreg;)
++		}
++		start_new_cmd_q(c);
++#if VI_VISUAL
++		if (vmode) {
++			last_modifying_cmd[0] = VIS_REDO;
++			last_modifying_cmd[lmc_len++] = c;
++		}
++#endif
++	}
++#endif
++	IF_VI_MACROS(dot_was = dot;)
++	do_cmd(c);		// execute the user command
++#if VI_MACROS
++	// as vim: h or l that cannot move fails, and what @ types stops
++	if (dot == dot_was && (c == 'h' || c == 'l') && cmd_mode == 0)
++		macq_flush();
++#endif
++#if ENABLE_FEATURE_VI_YANKMARK
++	mark_jumped();
++#endif
++#if ENABLE_FEATURE_VI_DOT_CMD
++	// Back in command mode the command is over, and so is what "."
++	// remembers of it. One that left early and went on remembering
++	// took the next "." into its own text, and repeating that never
++	// ended: it repeated itself.
++	if (cmd_mode == 0)
++		adding2q = 0;
++	if (lmc_was_len >= 0) {
++		if (cmd_error) {
++			lmc_len = lmc_was_len;
++			memcpy(last_modifying_cmd, lmc_was, lmc_len);
++			dotcnt = dotcnt_was;
++			IF_FEATURE_VI_YANKMARK(dotreg = dotreg_was;)
++		}
++		lmc_was_len = -1;
++	}
++#endif
++}
++#undef cur_line
++
+ static void edit_file(char *fn)
+ {
+ #if ENABLE_FEATURE_VI_YANKMARK
+ #define cur_line edit_file__cur_line
+ #endif
+ 	int c;
+-	IF_VI_MACROS(char *dot_was;)
+ #if ENABLE_FEATURE_VI_USE_SIGNALS
+ 	int sig;
+ #endif
+@@ -7703,6 +8117,15 @@
+ 		}
+ 		at_rest = 0;
+ 		IF_VI_MACROS(macq_flush();)
++#if VI_NORM
++		while (norm_depth > 0)
++			free(norm_save[--norm_depth]);
++#endif
++#if VI_GLOBAL
++		free(gm_all);
++		gm = gm_all = NULL;
++		gm_n = 0;
++#endif
+ 	}
+ 	// int_handler() can jump to "restart",
+ 	// must install handler *after* initializing "restart"
+@@ -7744,102 +8167,7 @@
+ #if ENABLE_FEATURE_VI_CRASHME
+ 		last_input_char = c;
+ #endif
+-#if ENABLE_FEATURE_VI_UNDO
+-		// a key typed in command mode starts a new step for "u", made
+-		// from where the cursor is now. text typed with no change
+-		// before it (after "i", "A") has no such place: its own start
+-		// is where "u" goes.
+-		if (cmd_mode == 0)
+-			undo_cmd1 = 1;	// the next change is this command's first
+-		if (cmd_mode == 0 IF_VI_MACROS(&& (!from_mq
+-		 || (!undo_group IF_FEATURE_VI_UNDO_QUEUE(&& !undo_q))))
+-		) {
+-			undo_group = 0;
+-			undo_cur = dot - text;
+-			undo_lines = (c > 0 && c < 0x7f && strchr("dpPoO:", c));
+-# if ENABLE_FEATURE_VI_YANKMARK
+-			mark_snap(mark_was);
+-# endif
+-		} else if (!undo_group IF_FEATURE_VI_UNDO_QUEUE(&& !undo_q)) {
+-			undo_cur = -1;
+-		}
+-#endif
+-#if ENABLE_FEATURE_VI_YANKMARK
+-		use_reg_one = 0;
+-		// save a copy of the current line- for the 'U" command
+-		if (begin_line(dot) != cur_line) {
+-			cur_line = begin_line(dot);
+-			text_yank(begin_line(dot), end_line(dot), Ureg, PARTIAL);
+-		}
+-#endif
+-#if ENABLE_FEATURE_VI_YANKMARK
+-		// a count before "a, times the one after it
+-		if (precnt && c != '"' && !(isdigit(c) && (c != '0' || cmdcnt))) {
+-			if (c != '0')	// "0" there is the move, and takes no count
+-				cmdcnt = precnt * (cmdcnt ? cmdcnt : 1);
+-			precnt = 0;
+-		}
+-#endif
+-#if VI_VISUAL
+-		if (vmode && c == KEYCODE_DELETE)
+-			c = 'x';	// over a selection the delete key is x
+-#endif
+-#if ENABLE_FEATURE_VI_DOT_CMD
+-		// If c is a command that changes text[],
+-		// (re)start remembering the input for the "." command.
+-		if (!adding2q
+-		 && ioq_start == NULL
+-		 && cmd_mode == 0 // command mode
+-		 && c > '\0' // exclude NUL and non-ASCII chars
+-		 && c < 0x7f // (Unicode and such)
+-		 && strchr(IF_VI_VISUAL(vmode ? "cCdDxXJpPrRsS<>~uU" :) modifying_cmds, c)
+-		) {
+-			// as vim: an operator whose move fails has changed
+-			// nothing, and "." goes on meaning the change before.
+-			// over a selection, r called off by escape
+-			lmc_was_len = -1;
+-			if (strchr(IF_VI_VISUAL(vmode ? "r" :) "cdCD<>rJ~", c)) {
+-				lmc_was_len = lmc_len;
+-				memcpy(lmc_was, last_modifying_cmd, lmc_len);
+-				dotcnt_was = dotcnt;
+-				IF_FEATURE_VI_YANKMARK(dotreg_was = dotreg;)
+-			}
+-			start_new_cmd_q(c);
+-#if VI_VISUAL
+-			if (vmode) {
+-				last_modifying_cmd[0] = VIS_REDO;
+-				last_modifying_cmd[lmc_len++] = c;
+-			}
+-#endif
+-		}
+-#endif
+-		IF_VI_MACROS(dot_was = dot;)
+-		do_cmd(c);		// execute the user command
+-#if VI_MACROS
+-		// as vim: h or l that cannot move fails, and what @ types stops
+-		if (dot == dot_was && (c == 'h' || c == 'l') && cmd_mode == 0)
+-			macq_flush();
+-#endif
+-#if ENABLE_FEATURE_VI_YANKMARK
+-		mark_jumped();
+-#endif
+-#if ENABLE_FEATURE_VI_DOT_CMD
+-		// Back in command mode the command is over, and so is what "."
+-		// remembers of it. One that left early and went on remembering
+-		// took the next "." into its own text, and repeating that never
+-		// ended: it repeated itself.
+-		if (cmd_mode == 0)
+-			adding2q = 0;
+-		if (lmc_was_len >= 0) {
+-			if (cmd_error) {
+-				lmc_len = lmc_was_len;
+-				memcpy(last_modifying_cmd, lmc_was, lmc_len);
+-				dotcnt = dotcnt_was;
+-				IF_FEATURE_VI_YANKMARK(dotreg = dotreg_was;)
+-			}
+-			lmc_was_len = -1;
+-		}
+-#endif
++		one_key(c);
+ 
+ 		// poll to see if there is input already waiting. if we are
+ 		// not able to display output fast enough to keep up, skip
