@@ -1,10 +1,10 @@
 # what vi must do with its keys: real vim's answer, row by row.
 #
 # 0003-vi-does-vim-keys.patch, 0004-vi-star-hash-search-as-vim.patch,
-# 0005-vi-marks-as-vim.patch, 0006-vi-counts-and-screen-as-vim.patch and
-# 0007-vi-macros-as-vim.patch make the stick's vi answer as vim does, and
-# gate G70 holds it to this table at every build. a row is three fields with
-# one tab between them:
+# 0005-vi-marks-as-vim.patch, 0006-vi-counts-and-screen-as-vim.patch,
+# 0007-vi-macros-as-vim.patch and 0008-vi-visual-as-vim.patch make the
+# stick's vi answer as vim does, and gate G70 holds it to this table at
+# every build. a row is three fields with one tab between them:
 #
 #   keys    typed at a terminal, one at a time, into a vi that opened the text
 #   text    the file before
@@ -3821,3 +3821,680 @@ gg0wGqa:s/zz/y/\r\x22BylcwZ\eqddu@apjnqAjq	alpha\n\tbeta (gamma) delta\n\nepsilo
 gg0xqA2jjq>>o\eGu	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\n	1\nl2\nl3\n\t@l4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\n
 gg0ywmaqAddq@au	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\t@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
 gg0~;qAw\x05q3l\x22bpggyy@a	l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\n	L1\n@l2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\nl30\nl31\nl32\nl33\nl34\nl35\nl36\nl37\nl38\nl39\nl40\n
+#
+# v and V light a selection, and the operator typed next works on all of it, as vim (0008)
+#
+# each move stretches the selection, each operator takes all of it: d x c s y > < ~ u U J r, X D C S R Y over whole lines
+vld	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vlo\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v$o\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+veo\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vjo\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vjj$o\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vko\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vbo\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vwo\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vG:d\r	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@\n
+vgg:d\r	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v}:d\r	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@nine (ten eleven) twelve\nlast line here\n
+v{:d\r	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+V:d\r	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Vj:d\r	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	\t@seven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Vk:d\r	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+VG:d\r	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@\n
+Vggy$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v2ly$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two threeon@e\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vjly$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@one two three\nfo\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v$jy$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@one two three\nfour five six\n\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vjoy$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@one two three\nf\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vjohy$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@one two three\nf\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vk$oy$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@one two three\n\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v  y$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two threeon@e\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v\x08y$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@o\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v\x08\x08\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3v\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	on@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+3V\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n@\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vjjvy$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\t\tseven eigh@tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+Vvy$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@o\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vVy$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+veey$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two threeone tw@o\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vwwwy$p	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@one two three\nf\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v3e\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two thre@e\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vj0\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v$k\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two thre@e\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vjk\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vlll\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one@ two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vE\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	on@e two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vW\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+vB\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v|rx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@xne two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v5|rx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@xxxxxwo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+v2j$hrx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@xxxxxxxxxxxxx\nxxxxxxxxxxxxx\nxxxxxxxxxxxx\n\nnine (ten eleven) twelve\nlast line here\n
+wvlrx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @xxo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv$rx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @xxxxxxxxx\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wverx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @xxx three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvjrx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @xxxxxxxxx\nxxxxxfive six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvjj$rx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @xxxxxxxxx\nxxxxxxxxxxxxx\nxxxxxxxxxxxx\n\nnine (ten eleven) twelve\nlast line here\n
+wvkrx	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @xwo three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvbU	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ONE Two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvwU	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO Three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvGU	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO THREE\nFOUR FIVE SIX\n\tSEVEN EIGHT\n\nNINE (TEN ELEVEN) TWELVE\nLast line here\n
+wvggU	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ONE Two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv}U	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO THREE\nFOUR FIVE SIX\n\tSEVEN EIGHT\n\nnine (ten eleven) twelve\nlast line here\n
+wv{U	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ONE Two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wVU	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ONE TWO THREE\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wVjU	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ONE TWO THREE\nFOUR FIVE SIX\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wVku	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wVGu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wVggu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv2lu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvjlu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv$ju	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvjou	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvjohu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one@ two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvk$o~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO THREE\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv  ~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv\x08~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one@ Two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv\x08\x08~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	on@E Two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+w3v~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+w3V~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@ONE TWO THREE\nFOUR FIVE SIX\n\tSEVEN EIGHT\n\nnine (ten eleven) twelve\nlast line here\n
+wvjjv~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\t@seven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wVvu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvVu	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvee~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO THREE\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvwww~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO THREE\nFOUR Five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv3e~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO THREE\nFOUR five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvj0~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO THREE\nFour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv$k~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO THREE\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvjk~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @Two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvlll~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvE~	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one @TWO three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvW<	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wvB<	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv|<	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv5|<	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+wv2j$h<	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\nseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vl<	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v$<	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$ve<	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\nseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vj>	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n\t@four five six\n\t\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vjj$>	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n\t@four five six\n\t\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vk>	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	\t@one two three\n\tfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vb>	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n\t@four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vw>	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n\t@four five six\n\t\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vG>	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n\t@four five six\n\t\tseven eight\n\n\tnine (ten eleven) twelve\n\tlast line here\n
+j$vgg>	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	\t@one two three\n\tfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v}>	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n\t@four five six\n\t\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v{>	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	\t@one two three\n\tfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$VJ	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six@ seven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$VjJ	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six@ seven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$VkJ	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@ four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$VGJ	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six seven eight nine (ten eleven) twelve@ last line here\n
+j$VggJ	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three@ four five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v2lJ	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six@ seven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vjlJ	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six@ seven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v$jJ	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six@ seven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vjoYP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vjohYP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vk$oYP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	@one two three\nfour five six\none two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v  YP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v\x08YP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v\x08\x08YP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$3vYP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$3VYP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\n\tseven eight\n\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vjjvyP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five six\n\tseven eight\n@\nnine (ten eleven) twelve\nlast line here\n
+j$VvyP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five si@xx\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vVyP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@four five six\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$veeyP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five si@x\n\tseven eightx\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vwwwyP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five si@x\n\tseven eight\n\nx\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v3eyP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five si@x\n\tseven eight\n\nninex\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vj0yP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five si@x\n\tx\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v$kyP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two thr@e\nfour five sixe\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vjkyP	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\nfour five si@x\nx\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vlllRZ\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Z\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$vERZ\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Z\n\nnine (ten eleven) twelve\nlast line here\n
+j$vWRZ\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Z\n\nnine (ten eleven) twelve\nlast line here\n
+j$vBRZ\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Z\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v|RZ\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Z\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v5|RZ\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Z\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n
+j$v2j$hRZ\e	one two three\nfour five six\n\tseven eight\n\nnine (ten eleven) twelve\nlast line here\n	one two three\n@Z\nnine (ten eleven) twelve\nlast line here\n
+vlRZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+v$SZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+veSZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+vjSZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\n\nef gh\n  ij\n
+vjj$SZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\nef gh\n  ij\n
+vkSZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+vbSZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+vwSZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\n\nef gh\n  ij\n
+vGSZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\n
+vggCZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+v}CZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\nef gh\n  ij\n
+v{CZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+VCZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+VjCZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\n\nef gh\n  ij\n
+VkCZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+VGCZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\n
+VggCZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+v2lCZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+vjlsZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\n\nef gh\n  ij\n
+v$jsZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\nef gh\n  ij\n
+vjosZ\e	ab\ncd\n\nef gh\n  ij\n	@Zd\n\nef gh\n  ij\n
+vjohsZ\e	ab\ncd\n\nef gh\n  ij\n	@Zd\n\nef gh\n  ij\n
+vk$osZ\e	ab\ncd\n\nef gh\n  ij\n	@Zcd\n\nef gh\n  ij\n
+v  sZ\e	ab\ncd\n\nef gh\n  ij\n	@Zcd\n\nef gh\n  ij\n
+v\x08sZ\e	ab\ncd\n\nef gh\n  ij\n	@Zb\ncd\n\nef gh\n  ij\n
+v\x08\x08sZ\e	ab\ncd\n\nef gh\n  ij\n	@Zb\ncd\n\nef gh\n  ij\n
+3vcZ\e	ab\ncd\n\nef gh\n  ij\n	@Zcd\n\nef gh\n  ij\n
+3VcZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\nef gh\n  ij\n
+vjjvcZ\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n@\nef gh\n  ij\n
+VvcZ\e	ab\ncd\n\nef gh\n  ij\n	@Zb\ncd\n\nef gh\n  ij\n
+vVcZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\ncd\n\nef gh\n  ij\n
+veecZ\e	ab\ncd\n\nef gh\n  ij\n	@Z\n\nef gh\n  ij\n
+vwwwcZ\e	ab\ncd\n\nef gh\n  ij\n	@Zf gh\n  ij\n
+v3ecZ\e	ab\ncd\n\nef gh\n  ij\n	@Z gh\n  ij\n
+vj0D	ab\ncd\n\nef gh\n  ij\n	@\nef gh\n  ij\n
+v$kD	ab\ncd\n\nef gh\n  ij\n	@cd\n\nef gh\n  ij\n
+vjkD	ab\ncd\n\nef gh\n  ij\n	@cd\n\nef gh\n  ij\n
+vlllD	ab\ncd\n\nef gh\n  ij\n	@cd\n\nef gh\n  ij\n
+vED	ab\ncd\n\nef gh\n  ij\n	@cd\n\nef gh\n  ij\n
+vWD	ab\ncd\n\nef gh\n  ij\n	@\nef gh\n  ij\n
+vBD	ab\ncd\n\nef gh\n  ij\n	@cd\n\nef gh\n  ij\n
+v|D	ab\ncd\n\nef gh\n  ij\n	@cd\n\nef gh\n  ij\n
+v5|D	ab\ncd\n\nef gh\n  ij\n	@cd\n\nef gh\n  ij\n
+v2j$hX	ab\ncd\n\nef gh\n  ij\n	@ef gh\n  ij\n
+jjwvlX	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n  @ij\n
+jjwv$X	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n  @ij\n
+jjwveX	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n  @ij\n
+jjwvjX	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n@\n
+jjwvjj$X	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n@\n
+jjwvkX	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n  @ij\n
+jjwvbX	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n  @ij\n
+jjwvwx	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@h\n  ij\n
+jjwvGx	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@j\n
+jjwvggx	ab\ncd\n\nef gh\n  ij\n	@f gh\n  ij\n
+jjwv}x	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@\n
+jjwv{x	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n@f gh\n  ij\n
+jjwVx	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n  @ij\n
+jjwVjx	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n@\n
+jjwVkx	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n  @ij\n
+jjwVGd	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n@\n
+jjwVggd	ab\ncd\n\nef gh\n  ij\n	  @ij\n
+jjwv2ld	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@gh\n  ij\n
+jjwvjld	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ij\n
+jjwv$jd	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@\n
+jjwvjod	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ ij\n
+jjwvjohd	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ ij\n
+jjwvk$od	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n@f gh\n  ij\n
+jjwv  d	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@gh\n  ij\n
+jjwv  o\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwv\x08o\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwv\x08\x08o\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjw3vo\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjw3Vo\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwVvd	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@f gh\n  ij\n
+jjwvVd	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n  @ij\n
+jjwveed	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@\n  ij\n
+jjwveeo\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwvwwwo\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwv3eo\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwvj0o\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwv$ko\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwvjko\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwvlllo\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwvEo\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n@ef gh\n  ij\n
+jjwvW:d\r	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n  @ij\n
+jjwvB:d\r	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n  @ij\n
+jjwv|:d\r	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n  @ij\n
+jjwv5|:d\r	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\n  @ij\n
+jjwv2j$h:d\r	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n@\n
+vjcZ\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	@Z x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+v}d	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	@\n
+vapy$p	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n@foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+vipip~	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	@FOO(BAR, BAZ)\n  X = "HI THERE" + 'Q'\n{\n  INNER\n}\nEND\n
+vjap~	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	@FOO(BAR, BAZ)\n  X = "HI THERE" + 'Q'\n{\n  INNER\n}\nEnd\n
+va(\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz@)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+vi"J	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)@ x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+viw>	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	\t@foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+vaWcZ\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	@Zbaz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+vlhiwd	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	@(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+jvjy$p	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'@  x = "hi there" + 'q'\n{\n{\n  inner\n}\nend\n
+jvjj$~	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n@  X = "HI THERE" + 'Q'\n{\n  INNER\n}\nend\n
+jvip~	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	@FOO(BAR, BAZ)\n  X = "HI THERE" + 'Q'\n{\n  INNER\n}\nEND\n
+jVap\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\n@end\n
+jvjipJ	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q' { inner }@ end\n
+jvi(>	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n\t  @x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+jva{cZ\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n@Z\nend\n
+jviwd	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n@x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+jvaWy$p	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'  @x\n{\n  inner\n}\nend\n
+jViw~	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n@  x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+jjjv$~	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n@  INNER\n}\nend\n
+jjjVj\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n@}\nend\n
+jjjv{J	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz) x = "hi there" + 'q' {@ inner\n}\nend\n
+jjjVip>	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	\t@foo(bar, baz)\n\t  x = "hi there" + 'q'\n\t{\n\t  inner\n\t}\n\tend\n
+jjjvapapcZ\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	@Z\n
+jjjvi(d	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n@ inner\n}\nend\n
+jjjva{y$p	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{@{\n  inner\n}\n  inner\n}\nend\n
+jjjvi'~	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n@  inner\n}\nend\n
+jjjviW\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n @ inner\n}\nend\n
+jjjViw\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n @ inner\n}\nend\n
+Gv$J	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\n@end\n
+GVj>	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\n\t@end\n
+Gv{cZ\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	@Znd\n
+GVapd	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	@\n
+Gvjipy$p	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n@foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n
+Gvi(~	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\n@End\n
+Gva{\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\n@end\n
+Gvi'\e	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\n@end\n
+GviWJ	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\n@end\n
+Gvlhiwy$p	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner\n}\nenden@d\n
+vj~	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	@P1A\nP1b\n\np2a\np2b\np2c\n\n\np3\n
+vjj$\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n@\np2a\np2b\np2c\n\n\np3\n
+vipJ	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a@ p1b\n\np2a\np2b\np2c\n\n\np3\n
+Vap>	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	\t@p1a\n\tp1b\n\np2a\np2b\np2c\n\n\np3\n
+vjipcZ\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	@Zp2a\np2b\np2c\n\n\np3\n
+vi(cZ\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	@Z1a\np1b\n\np2a\np2b\np2c\n\n\np3\n
+vi"d	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	@1a\np1b\n\np2a\np2b\np2c\n\n\np3\n
+viwy$p	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1ap1@a\np1b\n\np2a\np2b\np2c\n\n\np3\n
+vaW~	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	@P1A\np1b\n\np2a\np2b\np2c\n\n\np3\n
+jvl~	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\n@P1b\n\np2a\np2b\np2c\n\n\np3\n
+jV\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\n@p1b\n\np2a\np2b\np2c\n\n\np3\n
+jv}J	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1@b\np2a\np2b\np2c\n\n\np3\n
+jvap>	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	\t@p1a\n\tp1b\n\np2a\np2b\np2c\n\n\np3\n
+jvipipcZ\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	@Z\np2a\np2b\np2c\n\n\np3\n
+jvjapcZ\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\n@Zp3\n
+jvi{d	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\n@1b\n\np2a\np2b\np2c\n\n\np3\n
+jva"y$p	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b@p\n\np2a\np2b\np2c\n\n\np3\n
+jvaw~	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\n@P1B\n\np2a\np2b\np2c\n\n\np3\n
+jViw\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1@b\n\np2a\np2b\np2c\n\n\np3\n
+jjjv$J	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a@ p2b\np2c\n\n\np3\n
+jjjVj>	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\n\t@p2a\n\tp2b\np2c\n\n\np3\n
+jjjv{cZ\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n@Z2a\np2b\np2c\n\n\np3\n
+jjjVipcZ\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\n@Z\n\n\np3\n
+jjjvjipd	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\n@2c\n\n\np3\n
+jjjvi(y$p	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a@p\np2b\np2c\n\n\np3\n
+jjjva{~	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\n@P2a\np2b\np2c\n\n\np3\n
+jjjvi'\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\n@p2a\np2b\np2c\n\n\np3\n
+jjjviWJ	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a@ p2b\np2c\n\n\np3\n
+jjjvlhiwJ	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a@ p2b\np2c\n\n\np3\n
+Gvj>	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a\np2b\np2c\n\n\n\t@p3\n
+Gvjj$>	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a\np2b\np2c\n\n\n\t@p3\n
+GvipcZ\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a\np2b\np2c\n\n\n@Z\n
+Gvipipd	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a\np2b\np2c\n\n@\n
+Gvjapy$p	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a\np2b\np2c\n\n@\n\np3\n\np3\n
+Gva(~	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a\np2b\np2c\n\n\n@P3\n
+Gvi"\e	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a\np2b\np2c\n\n\n@p3\n
+GviwJ	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a\np2b\np2c\n\n\n@p3\n
+GvaW>	p1a\np1b\n\np2a\np2b\np2c\n\n\np3\n	p1a\np1b\n\np2a\np2b\np2c\n\n\n\t@p3\n
+# the cases the checking turned up: the column j and k aim at, the line's end, marks under a put, i{ by an indented }, p over V from an empty register
+jj2V\e%	foo(bar, baz)\n  x = \x22hi\x22\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi"\n{\n  inner [a b@]\n}\nend\n
+jj2Vl%	foo(bar, baz)\n  x = \x22hi\x22\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi"\n{\n  inner [a b@]\n}\nend\n
+jj2Vh%	foo(bar, baz)\n  x = \x22hi\x22\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi"\n{\n  inner [a b@]\n}\nend\n
+jj2V%	foo(bar, baz)\n  x = \x22hi\x22\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi"\n{\n  inner [a b@]\n}\nend\n
+jjvj%	foo(bar, baz)\n  x = \x22hi\x22\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi"\n{\n  inner [a b@]\n}\nend\n
+jjvl%	foo(bar, baz)\n  x = \x22hi\x22\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi"\n{\n  inner [a b]\n@}\nend\n
+jjvh%	foo(bar, baz)\n  x = \x22hi\x22\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi"\n{\n  inner [a b]\n@}\nend\n
+jjv%	foo(bar, baz)\n  x = \x22hi\x22\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi"\n{\n  inner [a b]\n@}\nend\n
+jj%	foo(bar, baz)\n  x = \x22hi\x22\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi"\n{\n  inner [a b]\n@}\nend\n
+$vizj\e	one two three\nfour five six\n  seven eight\n	one two three\nfour five si@x\n  seven eight\n
+$vjkizj\e	one two three\nfour five six\n  seven eight\n	one two three\nfour five si@x\n  seven eight\n
+$vr\ej\e	one two three\nfour five six\n  seven eight\n	one two three\nfour five si@x\n  seven eight\n
+$vip\x16j\e	one two three\nfour five six\n  seven eight\n	one two three\nfour five six\n@  seven eight\n
+jwvi(j\e	one two three\nfour five six\n  seven eight\n	one two three\nfour five six\n  sev@en eight\n
+jjvaWkk\e	one two three\nfour five six\n  seven eight\n	one tw@o three\nfour five six\n  seven eight\n
+$v.j\e	one two three\nfour five six\n  seven eight\n	one two three\nfour five si@x\n  seven eight\n
+$vZXj\e	one two three\nfour five six\n  seven eight\n	one two three\nfour five si@x\n  seven eight\n
+jj$hvhR\egv.k\e	one two three\nfour five six\n  seven eight\n	one two three\nfour five @six\n\n
+$2vj\e	one two three\nfour five six\n  seven eight\n	one two three\nfour five si@x\n  seven eight\n
+$F"vjk\e	p1a\np1b\n\np2a\n	p1@a\np1b\n\np2a\n
+$F"vjkd	p1a\np1b\n\np2a\n	p1@p1b\n\np2a\n
+lvjkiwd	p1a\np1b\n\np2a\n	@\np1b\n\np2a\n
+maj$v$}\e	ab\ncd\n\nef gh\n	ab\ncd\n@\nef gh\n
+maj$v$}d	ab\ncd\n\nef gh\n	ab\nc@ef gh\n
+j$v$}d	ab\ncd\n\nef gh\n	ab\nc@ef gh\n
+j$v}d	ab\ncd\n\nef gh\n	ab\nc@ef gh\n
+3<<u	one\nfour\n\tseven\n\nnine\n	@one\nfour\n\tseven\n\nnine\n
+3<<u\x12	one\nfour\n\tseven\n\nnine\n	@one\nfour\nseven\n\nnine\n
+<2ju	one\nfour\n\tseven\n\nnine\n	@one\nfour\n\tseven\n\nnine\n
+Vjj<u	one\nfour\n\tseven\n\nnine\n	@one\nfour\n\tseven\n\nnine\n
+Vjj>u	one\nfour\n\tseven\n\nnine\n	@one\nfour\n\tseven\n\nnine\n
+:1,2\r	one\nfour\n\tseven\n\nnine\n	one\n@four\n\tseven\n\nnine\n
+vj\e:\x27<,\x27>\r	one\nfour\n\tseven\n\nnine\n	one\n@four\n\tseven\n\nnine\n
+jvj:\x27<,\x27>\r	one\nfour\n\tseven\n\nnine\n	one\n@four\n\tseven\n\nnine\n
+jvj\e:\x27<\r	one\nfour\n\tseven\n\nnine\n	one\n@four\n\tseven\n\nnine\n
+jvj\e:2,3\r	one\nfour\n\tseven\n\nnine\n	one\nfour\n\t@seven\n\nnine\n
+jj:2,3\r	one\nfour\n\tseven\n\nnine\n	one\nfour\n\t@seven\n\nnine\n
+jjVj\e:2,3\r	one\nfour\n\tseven\n\nnine\n	one\nfour\n\t@seven\n\nnine\n
+jvj:\x08\x08\x08\x08\x085\r	one\nfour\n\tseven\n\nnine\nsix\n	one\nfour\n\tseven\n\n@nine\nsix\n
+jvj:\x08\x08\x08\x08\x085,6\r	one\nfour\n\tseven\n\nnine\nsix\n	one\nfour\n\tseven\n\nnine\n@six\n
+jvj:\x08\x08\x08\x27>\r	one\nfour\n\tseven\n\nnine\nsix\n	one\n@four\n\tseven\n\nnine\nsix\n
+jvj:\x08\x08\x08\x08\x08\x27>\r	one\nfour\n\tseven\n\nnine\nsix\n	one\nfour\n\t@seven\n\nnine\nsix\n
+jvjj:\x08\x08\x08\x08\x08\x27>\r	one\nfour\n\tseven\n\nnine\nsix\n	one\nfour\n\tseven\n@\nnine\nsix\n
+jvjj\e:\x27>\r	one\nfour\n\tseven\n\nnine\nsix\n	one\nfour\n\tseven\n@\nnine\nsix\n
+Gvkk:\x08\x08\x08\x08\x08\x27<\r	one\nfour\n\tseven\n\nnine\nsix\n	one\nfour\n\tseven\n@\nnine\nsix\n
+4j$\x04\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\nef gh\n  i@j\n
+4j$v\x04\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\nef gh\n  @ij\n
+4j$v$\x04\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\nef gh\n  i@j\n
+4j$v$\x04d	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\nef gh\n  @i\n
+v$\x15\e	ab\ncd\n\nef gh\n  ij\n	a@b\ncd\n\nef gh\n  ij\n
+v$\x15d	ab\ncd\n\nef gh\n  ij\n	@cd\n\nef gh\n  ij\n
+j$v$\x15d	ab\ncd\n\nef gh\n  ij\n	@\n\nef gh\n  ij\n
+v$\x04d	ab\ncd\n\nef gh\n  ij\n	@j\n
+v$\x04\e	ab\ncd\n\nef gh\n  ij\n	ab\ncd\n\nef gh\n  @ij\n
+jv$\x04d	ab\ncd\n\nef gh\n  ij\n	ab\n@j\n
+ra\x16b	ab\ncd\n\nef gh\n  ij\n	@ab\ncd\n\nef gh\n  ij\n
+vlr\x16b	ab\ncd\n\nef gh\n  ij\n	@bb\ncd\n\nef gh\n  ij\n
+r\x16\x01	ab\ncd\n\nef gh\n  ij\n	@\x01b\ncd\n\nef gh\n  ij\n
+vj\x03\e	ab\ncd\n\nef gh\n  ij\n	ab\n@cd\n\nef gh\n  ij\n
+vj\x03d	ab\ncd\n\nef gh\n  ij\n	ab\n@cd\n\nef gh\n  ij\n
+2jviwd	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@epsilon zeta\nlast line here\n
+2jdiw	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@\nepsilon zeta\nlast line here\n
+2gvd	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+v\e2gvd	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@lpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+Gyaw	p1a\np2b\n\n\n	p1a\np2b\n\n@\n
+Gk	p1a\np2b\n\n\n	p1a\np2b\n@\n\n
+Gyl	p1a\np2b\n\n\n	p1a\np2b\n\n@\n
+yl2jyiwp	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@\nepsilon zeta\nlast line here\n
+yl2jyiwP	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@\nepsilon zeta\nlast line here\n
+yl2jdiwp	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@a\nepsilon zeta\nlast line here\n
+yl2jviwyp	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@\n\nepsilon zeta\nlast line here\n
+yljyiwp	alpha\n\nbeta\n	alpha\n@\nbeta\n
+yljdiw	alpha\n\nbeta\n	alpha\n@\nbeta\n
+yljdiwu	alpha\n\nbeta\n	alpha\n@\nbeta\n
+jciwX\e	alpha\n\nbeta\n	alpha\n@X\nbeta\n
+jciwX\ej.	alpha\n\nbeta\n	alpha\nX\n@X\n
+jviwd	alpha\n\nbeta\n	alpha\n@beta\n
+jviwy\e	alpha\n\nbeta\n	alpha\n@\nbeta\n
+yljviwyp	alpha\n\nbeta\n	alpha\n@\n\nbeta\n
+yljdiwp	alpha\n\nbeta\n	alpha\n@a\nbeta\n
+v$yj$ma0P`a	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\n	l1 ab\nl1 a@b\nl2 ab\nl3 ab\nl4 ab\nl5 ab\n
+v$yjmaP`a	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\n	l1 ab\n@l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\n
+vk$cZ\eP\x12.gv	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\n	l1 a@b\nl1 ab\nZl2 ab\nl3 ab\nl4 ab\nl5 ab\n
+v$yjj$mavp`a	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\n	l1 ab\nl2 ab\nl3 a@l1 ab\n\nl4 ab\nl5 ab\n
+yyjj$mavp`a	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\n	l1 ab\nl2 ab\nl3 @a\nl1 ab\n\nl4 ab\nl5 ab\n
+yyjjmavp`a	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\n	l1 ab\nl2 ab\n@\nl1 ab\n3 ab\nl4 ab\nl5 ab\n
+yyjjma$vp`a	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\n	l1 ab\nl2 ab\n@l3 a\nl1 ab\n\nl4 ab\nl5 ab\n
+v$yjjmaV3p`a	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\n	l1 ab\nl2 ab\n@l1 ab\n\nl1 ab\n\nl1 ab\n\nl4 ab\nl5 ab\n
+di{	a\nb\n{\nc\n}\n	a\nb\n{\n@}\n
+vi{	a\nb\n{\nc\n}\n	a\nb\n{\n@c\n}\n
+vi{	a\nb\n{\n}\n	@a\nb\n{\n}\n
+di{	a\nb\n{\n}\n	a\nb\n{\n@}\n
+yi{	a\nb\n\t{\n\t}\n	a\nb\n\t{\n@\t}\n
+vi{	a\nb\n\t{\n\t}\n	a\nb\n\t@{\n\t}\n
+vi(	a (b) c\n	a (@b) c\n
+di(	a (b) c\n	a (@) c\n
+vi(	a\n(b)\n	a\n(@b)\n
+vi(	a ()\n	@a ()\n
+va(	a ()\n	a (@)\n
+j$vy0gvw\x04	x\n\ten\n	x\n\te@n\n
+j$vy0gv\x04	x\n\ten\n	x\n\t@en\n
+j$vy0gvw	x\n\ten\n	x\n\te@n\n
+j$vy0gvwk	x\n\ten\n	@x\n\ten\n
+j$vy0gvk	x\n\ten\n	@x\n\ten\n
+j$v0o\x04	x\n\ten\n	x\n\te@n\n
+j$v0ow\x04	x\n\ten\n	x\n\te@n\n
+j$v0owk	x\n\ten\n	@x\n\ten\n
+j$hvlw\x04	x\n\ten\n	x\n\te@n\n
+j$hhvl\x04	x\n\ten\n	x\n\t@en\n
+x$hhvlwk	ab\nabcd\n	@b\nabcd\n
+j0vlwk	abcde\nab\n	ab@cde\nab\n
+j0vlwww\x04	abcde\nab\n	abcde\na@b\n
+wv2wdw.3v2/e\rwv.>wgvw\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo   x = "hi there" + 'q'\n{\n  inner [a b]\n}\n\te@n\n
+wv2wdw.3v2/e\rwv.gvw\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo   x = "hi there" + 'q'\n{\n  inner [a b]\n}\ne@n\n
+wv2wdw.3v2/e\rwv.>wgv\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo   x = "hi there" + 'q'\n{\n  inner [a b]\n}\n\t@en\n
+wv2wdw.3v2/e\rwv.>wgvl\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo   x = "hi there" + 'q'\n{\n  inner [a b]\n}\n\t@en\n
+Gwdwv\x1b>wgvw\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n\te@n\n
+G$vx>wgvw\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n\te@n\n
+G$vh\x1bx>wgvw\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n\te@d\n
+G$v\x1bx>wgvw\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n\te@n\n
+G$v\x1bx>wgv\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n\t@en\n
+G$v\x1bx>wgvl\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n\te@n\n
+G$v\x1bxgvw\x04	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\ne@n\n
+5ljwk	abcdefghij\nab\n	a@bcdefghij\nab\n
+5ljlk	abcdefghij\nab\n	abcde@fghij\nab\n
+5ljek	abcdefghij\nab\n	a@bcdefghij\nab\n
+5ljWk	abcdefghij\nab\n	a@bcdefghij\nab\n
+5ljEk	abcdefghij\nab\n	a@bcdefghij\nab\n
+5ljvwk	abcdefghij\nab\n	ab@cdefghij\nab\n
+5ljvlk	abcdefghij\nab\n	ab@cdefghij\nab\n
+5ljvek	abcdefghij\nab\n	ab@cdefghij\nab\n
+5ljv\x1bwk	abcdefghij\nab\n	a@bcdefghij\nab\n
+j5lkwj	ab\nabcdefghij\n	ab\n@abcdefghij\n
+j5lkbj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lkBj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lkfzj	a\nabcdefghij\n	a\nabcde@fghij\n
+j5lktzj	a\nabcdefghij\n	a\nabcde@fghij\n
+j5lkFzj	a\nabcdefghij\n	a\nabcde@fghij\n
+j5lkTzj	a\nabcdefghij\n	a\nabcde@fghij\n
+j5lk%j	a\nabcdefghij\n	a\nabcde@fghij\n
+j5lk{j	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lk0j	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lk^j	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lk|j	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lk-j	a\nabcdefghij\n	a\nabcde@fghij\n
+j5lk+j	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lkGj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lkggj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lkHj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lkLj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lkMj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lk\x08j	a\nabcdefghij\n	a\nabcde@fghij\n
+j5lk\x20j	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lk#j	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lk*j	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lknj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lkNj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lk`aj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lk'aj	a\nabcdefghij\n	a\n@abcdefghij\n
+j5lk;j	a\nabcdefghij\n	a\nabcde@fghij\n
+j5lk,j	a\nabcdefghij\n	a\nabcde@fghij\n
+yiwjVp	\nab\ncd\nef\n	\n@\ncd\nef\n
+yiwjVP	\nab\ncd\nef\n	\n@\ncd\nef\n
+yiwjvp	\nab\ncd\nef\n	\n@b\ncd\nef\n
+yiwjVjp	\nab\ncd\nef\n	\n@\nef\n
+yiwGVp	\nab\ncd\nef\n	\nab\ncd\n@\n
+yiwjV2p	\nab\ncd\nef\n	\n@\n\ncd\nef\n
+yiwjVpu	\nab\ncd\nef\n	\n@ab\ncd\nef\n
+yiwjvjp	\nab\ncd\nef\n	\n@d\nef\n
+yiwjvlp	\nab\ncd\nef\n	\n@\ncd\nef\n
+yiwjVp`[	\nab\ncd\nef\n	\n@\ncd\nef\n
+# random runs of keys with v and V among them
+2V%taV	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl2@ ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+2V\e	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n@\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+2V|\x19j<gvYgv\x12ix\e	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl2 ab\n@l3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+2j$2Vb\x15G<	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@\nepsilon zeta\nlast line here\n
+2j$2v+\x05U	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eigh@T\nNine ten\neleven twelve\n
+2j$2vDx\x12j3V~ix\e	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n  nner [a b]\n@x}\nEND\n
+2j$2v\x22Adyy3V0Hb~ix\epyy3gv|ta\x22bP>>>>2.	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	\t\t\t@4 ab\n\tl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+2j$2vtaY\x12\x22ayy	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n@{\n  inner [a b]\n}\nend\n
+2j$3VJvrxgvix\ePVi(nLggs\e	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	@\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+2j$3Vk$%X\x122V;<	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n@p2b\n\n\np3 x\n
+2j$3v2>ix\ema2vWeS\e	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n@\np2b\n\n\np3 x\n
+2j$3vH\x15;oix\e	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n@\np2a\np2b\n\n\np3 x\n
+2j$3v^Opix\evi\x22taO3VR\ejma	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n\n@p2b\n\n\np3 x\n
+2j$3vrx~ix\e	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n@xX\n  inner [a b]\n}\nend\n
+2j$V2w\x15$S\e~ViWwu~	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\nnine ten\neleven twelve\n
+2j$VP\x22ayywdw	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\nepsilon@ \nlast line here\n
+2j$Va($DPp~3v'a\x22apP	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  @Seven eight\nnine ten\neleven twelve\n  seven eight\n
+2j$Va\x22?o\r\x22apo\e	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl2 ab\nl4 ab\n@\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+2j$Vi'Bta$2>ma3gvkr9ix\e2vH}D	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	@p2a\np2b\n\n\np3 x\n
+2j$Vi\x22k$-Yujwvb?o\r^:s/e/E/\rudwyyvi'k$:\e\x22ayyx	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@wo three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+2j$Viw\x20kC\edw2.yiw3vR\eyiw3gv2w{:s/e/E/\ryyo\ek	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	@p1a\n\np1b\n\n
+2j$VuJj	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\nepsilon zeta\n@last line here\n
+2j$v-PgvmaPVibj$5|/e\rXveJpix\e.	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np3 x\n@xx2a\np2b\n
+2j$vBYJwj	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\np2a\n@p2b\n\n\np3 x\n
+2j$vWdma\x12x2VJyiwddV,L`ac\e\x12.	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n@\n
+2j$v\x20r9dd	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl2 ab\n@l4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+2j$va(^r9wo\e	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl2 ab\n99999\nl4 ab\n@\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+2j$va[LPyyyiww	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\nast @line here\n
+2j$vcZ\e2ve\x05JddjgvU	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n@}\nend\n
+2j$vi'\x15\x04r9\x12o\e3vW\x05+c\e>>ddJva\x22`aC\e	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@\n
+2j$vi\x22{uVi[\x08ggrx\x22ayy	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@xxxxxxxxxxxxx\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+2j$viwn\x22AdvfeWes\e	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n@ [a b]\n}\nend\n
+2j$vl+\x22ap3VEGw~dwyy	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n@[A B]\n}\nEND\n
+2j$v|\x04\x20\x22ayk>>Vpu	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\n@\tl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+2v2>\x22ayyp2V;;:d\r2.va[\x04$Xgvo\e	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\t\talpha\n\tbeta (gamma) delta\n@\n
+2vM?o\r\x22bP.o\ema2gv2j+o>>	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	\t@23 ab\n\n\tl24 ab\n
+2v^v.Jjva(DpvaB0+'aD	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz) x = "hi there" + 'q'\n  @inner [a b]\n
+2vw^YV\x05/e\rggrx2vk$cZ\edd	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	  @x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n
+3VS\eJdwv-Ugv	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@[a b]\n}\nend\n
+3v$k$lR\egv3vBFoUdwko\e	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	\n@\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+3vB;wcZ\egvu.	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@zbar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n
+3v\x08\emamav3l2j\x05s\ekdw\x22ayy	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@zeta\nlast line here\n
+3vk$^rxgv|Xkdd\x22ayy2Vk$w,~Jma	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	{@ INNER [A B]\n}\nend\n
+G2V'a{~~.yyvi[b3l}>	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	\t@l1 AB\n\tL2 AB\n\tL3 AB\n\tL4 AB\n\tL5 AB\n\tL6 AB\n\tL7 AB\n\tL8 AB\n\tL9 AB\n\tL10 AB\n\tL11 AB\n\tL12 AB\n\tL13 AB\n\tL14 AB\n\tL15 AB\n\tL16 AB\n\tL17 AB\n\tL18 AB\n\tL19 AB\n\tL20 AB\n\tL21 AB\n\tL22 AB\n\tL23 AB\n\tL24 AB\n
+G2VXdw3vx	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  @inner [a b]\n
+G2VnfeHvv\x22Ad	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n
+G2v2j\x22Adx2gv|oj2.	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n@\n
+G2vJP	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\n@l24 ab\n
+G2v\x22bP.	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\n@ab\n
+G2vn+BS\egv3v'aMy.	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n@{\n  inner [a b]\n}\n\n
+G3V,vp.	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n@even twelve\n
+G3V`a\x20c\eVib\x19`adddpVi[v	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n\np2a\np2b\n\n@\n
+G3v-2w$~ix\e\x22ayygv	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\nxELEVEN TWELV@E\n
+G3vO2v+kVp>>	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n\np2a\np2b\n\n\t@p3 x\n
+G3vj$hbPk3gv%:\ePVD.o\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\n@\n
+GV%\x19:\e	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\n@l23 ab\nl24 ab\n
+GV?o\r0\x20<dd.Jvi(+E\x22aygv2gvFoHpddJ	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	@l1 ab\n
+GVa'/e\rggwuxyyix\e3V:d\r	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@alpha\n
+GVaWgg/e\rS\edd>>yiwvip/e\rc\e\x22ayyix\e	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@x\n
+GVap\x202j:\eo\e	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n\np2a\np2b\n\n@\n\np3 x\n
+GVi(}R\e2gv%D	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n\np2a\np2b\n\n@\n
+GVi\x22wC\e.~Vipwnu~\x12va[;jggUwo\ew	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ONE TWO THREE\n\n@FOUR FIVE SIX\n  SEVEN EIGHT\nNINE TEN\n\n
+GViwR\e	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n@\n
+GVrx	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n@xxx\n
+Gv'a2jc\e\x22ayyix\eVaw^}L:s/e/E/\r\x22ayy	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n@xnd\n
+Gv2j\x22aykxuv3l0\x04oviw5|xwPJ	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n\np2a\np2b\n\nw5|xwP@J\np3 x\n
+Gv;X\x12Pvi{\x19/e\rcZ\edd	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\n@nine ten\n
+GvM\x04Y	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n@end\n
+Gv`aFohV	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\n@last line here\n
+GvaB%P	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\n@nd\n
+GvapOjp	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n@\n
+Gveovk$\x04taS\ex2.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\n@\n
+Gvi(2>	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nnine ten\n\t\t@eleven twelve\n
+Gvip2>gv;JjvaBM^R\e\x12o\e.	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	\n\n@\n
+Gvi{js\ekyiwwv/e\r\x19u	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n\np2a\np2b\n\n\n@3 x\n
+Gvw5|lc\e.V-ggFo\x22AdyiwPu	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+V2jgvuvi'vJ	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha@ beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+VHrxyiw\x22ayyP	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@xxxxxxxxxxxxx\nxxxxxxxxxxxxx\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n
+V^j'ap	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	@\np2a\np2b\n\n\np3 x\n
+Va[+U2.Pgv	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	ALPHA\n\t@BETA (GAMMA) DELTA\n\nepsilon zeta\nlast line here\n
+VawOdwPv2wfej$:s/e/E/\r\x12xJViW~uxyy	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	two onE three\nfour fivE six\n  Even eight@nine ten\neleven twelve\n
+Vi'?o\r{cZ\evkdvi\x223ljj$XP.x	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@\n  x = "hi there" + 'q'\n{\n\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n
+Vi[,2w\x04rxva[w<x3v3lc\e\x12	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	@x\nxxxxx\nxxxxx\nxxxxx\nxxxxxx\nxxxxxx\nxxxxxx\nxxxxxx\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+VibXw.\x22ayyVa(B\x19Y3vwnP	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@{\n
+Vk$\e~>>	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	\t@one two threE\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+V}EVyyyiwkVc\e>>>>	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n@\np2a\np2b\n\n\np3 x\n
+j2Vj$L~dw>>~2vggFoJix\e2v,\x19u	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	@p1xa\n\np2a\np2b\n\n\nP3 X\n
+j2v2wu2gv\epVi(L5|cZ\eddgv	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl2 ab\nl24 @ab\n
+j2v\x05L:s/e/E/\r~2.vaBh$s\e.k	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi thEre" + 'q'\n{\n  innEr [a b]\n@}\ne\n
+j2vn$LS\e.>>2.gvbgg\x22ap2.j	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@\n
+j3V0x2.xjgv5|:d\r\x12\x12	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	@p1a\n
+j3Vh`as\ewVip0FolxVap:d\ryy	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@alpha\n
+j3v:d\rppk3v?o\rH3l:\eyy3V2wtaY~w	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	One @two three\n  seven eight\nfour five six\nfour five six\nnine ten\neleven twelve\n
+j3v\x15'a\x05udduxVa'>.vaw2>	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\t\t\t\t@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+j3vhGrxmak2.	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	@xxx\nxxx\n\nxxx\nxxx\n\n\nx3 x\n
+jV+ta3lgvPyyva(MLvddP	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\n@l24 ab\nl23 ab\n
+jV;w3l~ma~	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n @ X = "HI THERE" + 'Q'\n{\n  inner [a b]\n}\nend\n
+jV\x08kS\eu2gvk2>2.yyp3V%E<\x22ayyo\ep	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	\t\t\t\tl1 ab\n\t\t\tl1 ab\n\n\t\t\t@l1 ab\n\t\t\tl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+jVa(2>ix\ev,k$\x20~k	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1@a\n\t\tXp1b\n\np2a\np2b\n\n\np3 x\n
+jVa[\evR\e	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n@\n\nepsilon zeta\nlast line here\n
+jVaw\x19Wc\e2.>>gv\x05h,rxo\edd.vGLj$Ju	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\nx2b\n@\np3 x\n
+jViWH\x15\e\x22ayypPvD~u.2gvVyiw.	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\nw@.Foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n
+jVib+\x22apgv?o\r%:s/e/E/\r	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\t@bEta (epsilon zeta\nlast line here\n
+jViww\x04xk	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	@p1a\n3 x\n
+jVs\eyy	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\n@\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+jv%j%gv2VhD.\x22ayyv{/e\rJgvx	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@ two three\n
+jv2j\x05v.~p	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour five six\n  seven eight\nN@ine ten\neleven twelve\n
+jvE2>k\x22ayy3gvJ.\x22ayyugv%\x22Adpu	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\n@l2 ab l3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+jvUdwup	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  @  x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n
+jv\x19>pddv\x08B:d\rmaJ.	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p2a p2@b\n\np3 x\n
+jva'{taYuu2Vn\x20tay\x22ayykJ2V2j\x08Wr9~	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	9@9999999999\n99999\n99999\n99999\n99999\n99999\n99999\n99999\n999999\n999999\n999999\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+jva[/e\r>dwPgv{WLU2vX\x22ayy	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	@l1 ab\n
+jvawggjeJ	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delt@a\nepsilon zeta\nlast line here\n
+jvhc\epjp	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nofur five six\n  @fseven eight\nnine ten\neleven twelve\n
+jviW-?o\r^:d\rxvip-\x22bP\x12	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	  @inner [a b]\n}\nend\n
+jvi\x22vmakV+~o\evMfeJ..	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	FOO(BAR, BAZ)\nX = "HI THERE" + 'Q' { inner [a b] }@ end\n
+jvi{\x19H\x19Vdwdw	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	}\n@\n
+jvl\x22AdvaB%+?o\r\x22Ad\x12ix\ew	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\nxp2a\n@p2b\n\n\np3 x\n
+jv{cZ\ekva\x22`a$fe\x22ayyy2v'aO	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@Zbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+jw2VfeFovP	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\nl2 @b\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+jw2v-+:d\rgvu.yiw2v\x20+E\ejdw	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\nepsilon zeta\nlas@line here\n
+jw2vDV'aV\x12>>	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n@\nepsilon zeta\nlast line here\n
+jw2v\x08~2.Vip0}s\e	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	@\n
+jw2vj\x15vk	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n
+jw3V%/e\r`aVxkvr9vR\e2.~	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n@\nnd\n
+jw3V\x04\x19cZ\eo\e	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\nZ\n@\n
+jw3V{\x22apo\eudwgv2>uvP	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	seven@  eight\nnine ten\neleven twelve\n
+jw3v;~w>>2Ve5|2wgv.~J	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n\tfour fiVe six@ seven eight\nnine ten\neleven twelve\n
+jw3v\x045|'aydw3VS\eo\evL\e	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\n\n@\n
+jw3vggC\eJpV5|H\x22Ad.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@last line here\n
+jwV/e\r:s/e/E/\r	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  @x = "hi thEre" + 'q'\n{\n  inner [a b]\n}\nend\n
+jwVFoFo\x19rxdwvtab:\eP\x22ayyugvu>>dw	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	\t@(bar, baz)\n\n{\n  inner [a b]\n}\nend\n
+jwV\x05+EOdwviw-\x15'aJwdwk2V+\x04\x22bPj\x22ayyx	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha@ne here\n
+jwVaB\x22Ad\x12k	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@alpha\n\nepsilon zeta\nlast line here\n
+jwVaw}'a\x22apvMW/e\rD\x12gv+2>.	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@\n
+jwVi'|,<.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+jwVi[dyiw~yy	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\nP@2a\np2b\n\n\np3 x\n
+jwViwUo\eVa(\x22ay.gv0En\x22ayJdd	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour FIVE six\n  @seven eight\nnine ten\neleven twelve\n
+jwVuix\e\x12u3gv%\x22bPix\e\x12p	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\n@xl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+jwv/e\r:d\r2gv5|\x19:d\r.Pvi[j${\x19\x22ay	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	@l1 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+jwv2whVJo\e	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\np1b\np2a p2b\n@\n\n\np3 x\n
+jwvC\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@\n  seven eight\nnine ten\neleven twelve\n
+jwvL\x15|p2.xvi{3ly\x22ayyvi[-omaJ2.	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	psilon zeta@ last line here\n
+jwv\x08\x19:s/e/E/\r	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n  @x = "hi thEre" + 'q'\n{\n  inner [a b]\n}\nend\n
+jwv^fexViW%C\egvuP	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@four  six\n\n  seven eight\nnine ten\neleven twelve\n
+jwvaB\x08++Pdwx	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour @en\neleven twelve\n
+jwva\x223lgg\x19\x22bPdwgvW5|V\x22ayy.ix\e3v+^~dw.\x12	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	  @SEVEN EIGHT\nNINE TEN\nELEVEN TWELVE\n
+jwvc\e>>~	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\t\tE@ta (gamma) delta\n\nepsilon zeta\nlast line here\n
+jwvi(M3l:d\rvap{3ly2.V}v\x12	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nnine ten\neleven twelv@e\n
+jwvi\x22b^\x22bPix\euyiw	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\n@ive six\n  seven eight\nnine ten\neleven twelve\n
+jwvj$W0rx	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one two three\nfour @xxxxxxxx\nxxxxxxxxxxxxx\nxine ten\neleven twelve\n
+jwvp\x22ayyvi(wo>>Vfegg'a\x22ayPudd	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\n@l3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+jwv{s\e.2V^\x08c\e\x22ayygv	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	eleven t@welve\n
+v+\x155|u\x22ayyjdwvi(}y\x122.2v\x19r9xp2.	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	l1 ab\n999@9\n99999\n99999\n99999\n99999\n99999\n99999\n999999\n999999\n999999\n999999\n999999\n999999\n999999\n999999\n999999\n999999\n999999\n999999\n999999\n999999\n999999\n
+v5|2joxyygvva[\x08H\x15:s/e/E/\rP.	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p:s/e/E/\nP@.2a\np2b\n\n\np3 x\n
+vG2wDix\e	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	@x\n
+vU>>yygvvj$k}<kkdw2vggow	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	Alpha\n@beta (gamma) delta\n\nepsilon zeta\nlast line here\n
+v\x22Ad~>>jvE^/e\r~	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	\t1a\np1@B\n\nP2a\np2b\n\n\np3 x\n
+va(2>~\x12wVi'?o\rR\e2v:\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n  seven eight\nnine ten\neleven twelve\n
+va[\x08Forx\x22ayydwmavi(\x20GOjjgv3vb:\e.p	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	ttwo@ hree\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+vcZ\eku	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@foo(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n
+vi'\x05Es\e2gv2j|2ju>>Va(hS\e.pyiw	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	\n@\n{\n  inner [a b]\n}\nend\n
+vi[ta?o\rYx3gv\x20`aU.ix\ev2>	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	\t\t@fo(xBAR, BAZ)\n  X = "HI THERE" + 'Q'\n{\n  INNER [A b]\n}\nend\n
+viwGR\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+vkH}>va'WlWVo\e	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	\t@l1 ab\n\tl2 ab\n\tl3 ab\n\tl4 ab\n\tl5 ab\n\tl6 ab\n\tl7 ab\n\tl8 ab\n\tl9 ab\n\tl10 ab\n\tl11 ab\n\tl12 ab\n\tl13 ab\n\tl14 ab\n\tl15 ab\n\tl16 ab\n\tl17 ab\n\tl18 ab\n\tl19 ab\n\tl20 ab\n\tl21 ab\n\tl22 ab\n\tl23 ab\n\tl24 ab\n
+vu	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+w2V$3l%\x22bPV/e\rC\e	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@\n}\nend\n
+w2V\x05-,vw	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+w2V{\x04$r9xPVi[L:\e	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@9999999999999\n9999999999999999999999\n9\n9999999999999\n9\n999\n
+w2v3lWrxjdd	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one xxxxxxxxx\n  @seven eight\nnine ten\neleven twelve\n
+w2vLOVa'}BBoix\edd	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n\n@epsilon zeta\n
+w2vh\x20J2vR\ew	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	\n@{\n  inner [a b]\n}\nend\n
+w2v|k:d\r	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	@l2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+w3VY2v/e\rLx	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	@l24 ab\n
+w3V}fe\x22bPdw	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	@\n
+w3v2j%R\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\nnine ten\neleven twelve\n
+w3vW2wR\eix\e\x12vi(BB\x22bPkdd~vU	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	L@4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+w3vgg>vaWG\x22bPpvr9.\x22ayy.	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	\t@9d\n
+w3v}cZ\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @Z\n
+wV?o\r$U3vM2j\x05pjix\e\x22ayy	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\n\n@xp3 x\n
+wVYmaVngg}D	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\n
+wVa(E^s\eyyx.va({C\egvxj3vy	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	epsilon zeta\n@last line here\n
+wVa[LMPu2.yiw2V}cZ\edd2.	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	@p1a\n
+wVap~ju\x22ayyVi{s\e2.yy	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	@\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+wVi'G?o\r/e\rV	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\n\tbeta (gamma) delta\n\nepsilon z@eta\nlast line here\n
+wVi[j$k$R\e	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\n@\n\np2a\np2b\n\n\np3 x\n
+wVi{WH}VkdwvHC\ex	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	@\n\np2a\np2b\n\n\np3 x\n
+wv$ggfe\x22Ado\eVe\ejvU	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	eta (gamma) delta\n\n\nepsilon zeta\nlast l@Ine here\n
+wv/e\rvdwVi{G/e\rUddPva'gg{R\egvddP	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	@end\n
+wv<ma\x12v3lDdwvapw+vma	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	alpha\nepsilon zeta\nlast @line here\n
+wvHM|yyiwxP	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+wv\eyiwkma	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo@(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n
+wv`aggGYmavib2wM>pdwma	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	\tfoo(bar, baz)\n@(bar, baz)\n  x = "hi there" + 'q'\n{\n  inner [a b]\n}\nend\n\t  x = "hi there" + 'q'\n\t{\n  inner [a b]\n}\nend\n
+wvaBl/e\r\x22ay3vj$:d\r	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	p1a\n@p2a\np2b\n\n\np3 x\n
+wvap\x08{\eju2v/e\rknP	foo(bar, baz)\n  x = \x22hi there\x22 + 'q'\n{\n  inner [a b]\n}\nend\n	foo(bar, baz)\n@re" + 'q'\n{\n  inner [a b]\n}\nend\n
+wvgv	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	one @two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n
+wvi[>J2gvYyiwp	l1 ab\nl2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n	\t@\tl1 ab l2 ab\nl3 ab\nl4 ab\nl5 ab\nl6 ab\nl7 ab\nl8 ab\nl9 ab\nl10 ab\nl11 ab\nl12 ab\nl13 ab\nl14 ab\nl15 ab\nl16 ab\nl17 ab\nl18 ab\nl19 ab\nl20 ab\nl21 ab\nl22 ab\nl23 ab\nl24 ab\n
+wvipc\eo\e>>x	p1a\np1b\n\np2a\np2b\n\n\np3 x\n	\n@\n\np2a\np2b\n\n\np3 x\n
+wvk$-HcZ\ewu	alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n	@alpha\n\tbeta (gamma) delta\n\nepsilon zeta\nlast line here\n
+wvta0{s\ewjvi(0k}vyiw~vB2>pix\e	one two three\nfour five six\n  seven eight\nnine ten\neleven twelve\n	wo three\nfour five six\n  seven eight\nnine ten\n\t\tetwelv@xeleven Twelve\n

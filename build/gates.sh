@@ -1486,6 +1486,10 @@ G51
   # 0007: vi records macros -- the status words for q are in there
   strings busybox 2>/dev/null | has '^recording @$' \
     || { g46=FAIL; printf '    built vi has no q: the macro patch is not in the binary\n' >&2; }
+  # 0008: vi selects with v and V -- the status words for both are in there
+  strings busybox 2>/dev/null | has '^-- VISUAL --$' \
+    && strings busybox 2>/dev/null | has '^-- VISUAL LINE --$' \
+    || { g46=FAIL; printf '    built vi has no v or V: the visual patch is not in the binary\n' >&2; }
   # 0004, 0005 and 0006 add no words of their own to look for: G70 types their keys
   g "G46 carried patches applied and in effect" "$g46"
 
