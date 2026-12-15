@@ -18,7 +18,7 @@ command -v docker >/dev/null || { echo "no docker" >&2; exit 1; }
 rm -rf "$OUT/terminfo"
 docker run --rm -i --network host -v "$OUT":/out alpine:3.20 sh -e <<'INNER'
 apk add --no-cache ncurses-terminfo >/dev/null
-for t in linux vt52 vt100 vt102 vt220 vt320 dumb ansi \
+for t in linux vt52 vt100 vt102 vt220 vt320 vt420 vt520 dumb ansi \
          xterm xterm-color xterm-256color screen screen-256color tmux tmux-256color \
          dvtm dvtm-256color foot alacritty st-256color; do
   f=/usr/share/terminfo/$(printf %.1s "$t")/$t
