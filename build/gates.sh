@@ -87,6 +87,7 @@
 #   G70 the built vi answers every key in its table the way vim does
 #   G71 a serial line asks its terminal what it is and how big, and term keeps it
 #   G72 the built vi's and less's screens are what they hold, and they scroll rather than redraw
+#   G73 every login says where everything is, a shell inside one does not, and help names it all
 # ────────────────────────────────────────────────────────────────────────────
 # the gates -- every claim this repo makes, checked before it ships
 # ────────────────────────────────────────────────────────────────────────────
@@ -1049,6 +1050,44 @@ while time.time() < end:
 os.kill(pid, 9); sys.exit(1)
 G69
   g "G69 the tutorial waits on each of its three pages" "$g69"
+
+  # G73 -- after the first boot's tutorial, a login was a bare prompt: nothing
+  # said help, learn list or vlock existed. /etc/shrc now prints a start-here
+  # card on every login and none in a shell started from one; help names the
+  # catalog and the lock. /tmp is a private tmpfs so the boot's tutorial
+  # marker is not written on the host.
+  local g73=FAIL
+  python3 - "$bb35" "$PWD/overlay/etc/shrc" <<'G73' >/dev/null 2>&1 && g73=ok
+import os, pty, re, select, sys, time
+bb, shrc = sys.argv[1], sys.argv[2]
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp("unshare", ["unshare", "-rm", bb, "ash", "-c",
+        "mount -t tmpfs none /tmp && mkdir /tmp/home /tmp/bin && cd /tmp/home && "
+        "%s --install -s /tmp/bin && "
+        "exec env -i HOME=/tmp/home TERM=vt100 PATH=/tmp/bin ENV=%s %s ash -i" % (bb, shrc, bb)])
+out = b""
+def until(pat, secs=10):
+    global out
+    end = time.time() + secs
+    while time.time() < end and not re.search(pat, out):
+        r, _, _ = select.select([fd], [], [], 0.2)
+        if r:
+            try: out += os.read(fd, 65536)
+            except OSError: break
+    return bool(re.search(pat, out))
+ok = until(rb"start here")
+os.write(fd, ("exec %s ash -i\n" % bb).encode())
+os.write(fd, b"echo M$((40+2))\n")
+ok = until(rb"M42") and ok
+ok = ok and out.count(b"start here") == 1
+os.write(fd, b"help\n")
+ok = until(rb"fingerprint") and ok
+ok = ok and b"learn list" in out and b"vlock -a" in out
+os.kill(pid, 9); os.waitpid(pid, 0)
+sys.exit(0 if ok else 1)
+G73
+  g "G73 every login says where everything is" "$g73"
 
   # G17 -- stick.img is coherent with the pinned artifacts: right PARTUUIDs, p2
   # byte-equal to xos.img, ESP carries the exact signed UKI.

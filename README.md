@@ -475,8 +475,10 @@ one means and what to do, worst first, is in `docs/refusals.md` -- verity panics
 wrong fingerprint words, recon and ledger alarms, the dead-man switch, luks, the
 tunnel, build gates, repro, the arsenal pins, clone, and the operational (non-security)
 notes. the docs do not ship on the stick, so the operational subset is there too:
-`help` at the prompt lists the commands, and `help <alarm>` (e.g. `help recon`) says
-what that one means and the one thing to do about it.
+every login opens with a short start-here card. `help` at the prompt lists the
+commands, `learn list` every command on the stick with a line on what it does, and
+`help <alarm>` (e.g. `help recon`) says what that one means and the one thing to do
+about it. `vlock -a` locks the screens before you walk away.
 
 ## the parts
 
@@ -601,7 +603,7 @@ live tool can touch nothing real.
 
 the first boot greets you with `tutorial` -- three short pages that say where you
 are, how to keep more than one shell alive, and to run `learn` when ready. from
-there `learn` teaches the whole shipped command surface -- the 203 commands: applets,
+there `learn` teaches the whole shipped command surface -- the 204 commands: applets,
 builtins, binaries and xos's own verbs (`irc`, `scrub`, `recon_accept`, `clone`) this image contains --
 in dependency order. 35 levels, 964 questions, generated
 not fixed: each rolls its own filenames, values and file contents, and is graded by

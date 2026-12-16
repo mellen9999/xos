@@ -185,11 +185,18 @@ _help() {
 			echo "xos -- what you can type here:"
 			echo "  tutorial       the three-page intro again"
 			echo "  learn          learn the shell from nothing (also learn c, learn arsenal)"
+			echo "  learn list     every command on this stick, one line each"
+			echo "  learn CMD      what one command does, with examples"
+			[ -f "$HOME/tools/arsenal" ] \
+				&& echo "  sh ~/tools/arsenal   every carried tool, and how to run it"
+			echo "  abduco -c NAME a session that keeps running when you step away"
+			echo "  vlock -a       lock every screen until a passphrase is typed"
 			echo "  scrub          read every byte now and prove the stick is untampered"
 			echo "  clone          copy this whole stick onto a spare"
 			echo "  irc            reach libera over tls in one word"
 			echo "  term           the terminal on this line: what it is, how big, how fast"
 			echo "  recon_accept   tell xos a changed machine is expected now"
+			echo "  poweroff       save out and switch off (reboot: restart)"
 			echo
 			echo "an alarm at boot? help WORD:"
 			echo "  verity recon ledger luks tunnel vault deadman fingerprint" ;;
@@ -539,6 +546,20 @@ irc() {
 	echo "  send:  echo hi      > $dir/#chan/in"
 	echo "  read:  tail -f $dir/#chan/out"
 }
+# every login says where everything is: a console's shell, its respawn after
+# exit, a serial line, an ssh session. a shell started from one of those
+# inherits XOS_WELCOMED and says nothing, so `sh` or a script's -i stays quiet.
+_welcome() {
+	{
+		echo "xos -- start here:"
+		echo "  help         everything you can type, and what a boot alarm means"
+		echo "  learn        the course, from nothing"
+		echo "  learn list   every command on this stick; learn CMD: what one does"
+		echo "  vlock -a     lock the screens before you walk away"
+		echo "  poweroff     save out and switch off"
+	} | _fit
+}
+
 # start here. a booted stranger has a prompt and no way to know the tutorial,
 # the curriculum or the reference exist -- so the first shell of the boot runs
 # the tutorial: three short pages, then it points at learn. printed once per
@@ -550,7 +571,10 @@ irc() {
 case "$-" in
 	*i*) if [ -t 1 ] && [ ! -e /tmp/.xos-greeted ]; then
 		: > /tmp/.xos-greeted 2>/dev/null
-		if command -v tutorial >/dev/null 2>&1; then tutorial
-		else echo "xos -- run learn to start, or help for the commands you can type"; fi
+		command -v tutorial >/dev/null 2>&1 && tutorial
+	fi
+	if [ -t 1 ] && [ -z "${XOS_WELCOMED:-}" ]; then
+		export XOS_WELCOMED=1
+		_welcome
 	fi ;;
 esac
