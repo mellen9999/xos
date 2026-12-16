@@ -1,0 +1,87 @@
+the terminal comes back after a stop: ash puts it back when a job is
+stopped or killed, and less hands it back at ^Z and takes it at fg.
+
+a program that sets the terminal raw (no echo, no line buffering) and
+is then stopped with ^Z, or killed by a signal, never sets it back.
+bash restores its own terminal settings when that happens; ash has the
+same code, copied from bash, but left out under #if 0. so on the fort
+^Z in less, or a crashed raw program, left the shell typing blind:
+nothing echoed and nothing on the screen said why.
+
+ash now runs that code (it is the JOBS build's, so only an interactive
+shell with job control does it). the doubt left beside it upstream was
+a program brought back with fg finding the terminal cooked -- vi
+already handles that, and less now does too: at ^Z it hands back the
+terminal it found, as vi does, and at fg takes it raw again and draws
+its whole page, since the screen was the shell's meanwhile. 'r' marks
+the screen unknown the same way, so it no longer leaks what was on it.
+
+How it was checked: ttycheck.py runs ash -i on a pty: after sh -c 'stty
+raw -echo; kill -9 $$' and after less stopped with ^Z, the shell's stty
+says icanon and echo, where each left -icanon -echo; after fg less draws
+its page again and G works without Enter, where it waited for a line.
+G46 runs it.
+
+--- a/shell/ash.c
++++ b/shell/ash.c
+@@ -3865,7 +3865,7 @@
+ /* current job */
+ static struct job *curjob; //lots
+ 
+-#if 0
++#if JOBS
+ /* Bash has a feature: it restores termios after a successful wait for
+  * a foreground job which had at least one stopped or sigkilled member.
+  * The probable rationale is that SIGSTOP and SIGKILL can preclude task from
+--- a/miscutils/less.c
++++ b/miscutils/less.c
+@@ -1847,7 +1847,9 @@
+ 		/* TODO: (1) also bind ^R, ^L to this?
+ 		 * (2) re-measure window size?
+ 		 */
+-		G.shown_n = 0;	/* what is on the screen is not known: all of it */
++		/* what is on the screen is not known: all of it. width, not
++		 * shown_n, so buffer_print frees what it had (0 leaked it) */
++		G.shown_width = 0;
+ 		buffer_print();
+ 		break;
+ 	/*case 'R':
+@@ -1919,6 +1921,27 @@
+ {
+ 	winch_counter++;
+ }
++
++/* ^Z: hand the shell its terminal back while stopped, as vi does. less
++ * stopped raw, so a shell that does not restore the terminal was left
++ * blind (no echo, no line editing), and after fg under one that does,
++ * less read nothing until Enter. back from SIGCONT: raw again, redrawn.
++ */
++static void tstp_handler(int sig UNUSED_PARAM)
++{
++	int save_errno = errno;
++
++	/* tcsetattr from the background would stop us early with SIGTTOU */
++	signal(SIGTTOU, SIG_IGN);
++	tcsetattr(kbd_fd, TCSANOW, &term_orig);
++	raise(SIGSTOP);
++	tcsetattr(kbd_fd, TCSANOW, &term_less);
++	/* the screen was the shell's meanwhile: nothing on it is known.
++	 * width is never 0, so the next buffer_print redraws every line */
++	G.shown_width = 0;
++	winch_counter++;
++	errno = save_errno;
++}
+ #endif
+ 
+ int less_main(int argc, char **argv) MAIN_EXTERNALLY_VISIBLE;
+@@ -2021,6 +2044,10 @@
+ 	bb_signals(BB_FATAL_SIGS, sig_catcher);
+ #if ENABLE_FEATURE_LESS_WINCH
+ 	signal(SIGWINCH, sigwinch_handler);
++	/* a shell without job control ignores ^Z for us: keep it ignored,
++	 * or a stop would have no one to continue it */
++	if (signal(SIGTSTP, tstp_handler) == SIG_IGN)
++		signal(SIGTSTP, SIG_IGN);
+ #endif
+ 
+ 	buffer = xmalloc((max_displayed_line+1) * sizeof(char *));

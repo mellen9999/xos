@@ -1537,6 +1537,11 @@ G51
   done
   { ./busybox awk 'BEGIN { print 1 > "/dev/full" }' 2>&1 || :; } | has '^awk: write error: /dev/full$' \
     || { g46=FAIL; printf '    built awk does not say which file it lost: 0025 is not in the binary\n' >&2; }
+  # 0026: a program stopped with ^Z or killed while it held the terminal raw
+  # left the shell typing blind; ash puts the terminal back, less hands it
+  # back at ^Z and takes it again at fg. ttycheck.py drives both on a pty
+  python3 patches/busybox/ttycheck.py "$PWD/busybox" >&2 \
+    || { g46=FAIL; printf '    ash or less left the terminal raw: 0026 is not in the binary\n' >&2; }
   # 0023: tar tv shows a name's escape as ?. and PATH_TRAVERSAL_PROTECTION
   # (busybox.config.features), not a patch but the same kind of hole: cpio
   # will not write above the directory it unpacks in
