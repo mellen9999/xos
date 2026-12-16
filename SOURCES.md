@@ -36,10 +36,11 @@ and `#`, a search that stands where vim's does, marks kept as vim keeps them,
 counts, registers, the screen and the insert-mode keys as vim has them, macros
 with `q` and `@`, a selection with `v` and `V`, `^C`, `U` and `R` that lose
 nothing, `:g`, `:norm`, `&` and `g&`, a block with `^V`, `^O` and `^I` through
-the jumps made, and a screen scrolled rather than drawn again), and less
-scrolls its screen too. each patch says why at its top, a patch that does not
-apply stops the build, a landed patch is never edited -- a change is the next
-patch -- and gates G46, G70 and G72 look for them in the built binary.
+the jumps made, and a screen scrolled rather than drawn again), less scrolls
+its screen too, and a script's `read` still waits after a trap has run (it
+spun on a cpu for good). each patch says why at its top, a patch that does
+not apply stops the build, a landed patch is never edited -- a change is the
+next patch -- and gates G46, G70 and G72 look for them in the built binary.
 
 Note what dropping bash cost this table, and what refilled it. bash was the
 only entry anchored to a maintainer's PGP signature -- the strongest link here

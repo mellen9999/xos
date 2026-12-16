@@ -1,0 +1,38 @@
+ash: a read after a trapped signal waits, not spins.
+
+ash's signal handler sets bb_got_signal, the flag shell_builtin_read
+polls on so a signal can always cut a read short, and nothing outside
+interactive line editing ever cleared it. so in a script, once any
+trapped signal had come in -- trap 'echo caught' TERM; kill -15 $$, the
+very thing level 34 of learn teaches -- every later read found the flag
+set, got EINTR at once, saw the trap already run, and went round again:
+100% of a cpu for good. read -t did not save it, since each time round
+arms its timer afresh. learn's c track has stepped around it by
+ignoring ^C instead of catching it (learn/lib/ctrack).
+
+readcmd now sets the flag to the signal still waiting for its trap, if
+any, before each try: a signal not yet acted on still cuts the read
+short, and one already handled no longer does.
+
+How it was checked: trap ':' USR1; kill -USR1 $$; read -t 1 x returns
+142 after a second, where it spun until killed; the same with a line on
+stdin reads the line; and a USR1 sent while read waits runs its trap
+and ends the read, as before. G46 runs the first.
+
+--- a/shell/ash.c
++++ b/shell/ash.c
+@@ -14652,6 +14652,14 @@
+ 	 * to jump out of it.
+ 	 */
+  again:
++	/* bb_got_signal is how a signal reaches the poll in
++	 * shell_builtin_read, and only line editing ever cleared it: after one
++	 * trapped signal every read got EINTR at once, the trap had already
++	 * run, and "goto again" spun on it at 100% cpu for good -- -t never ran
++	 * out either, being armed afresh each time round. say only what is
++	 * still to be acted on.
++	 */
++	bb_got_signal = pending_sig;
+ 	INTOFF;
+ 	r = shell_builtin_read(&params);
+ 	INTON;

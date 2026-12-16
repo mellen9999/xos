@@ -1507,6 +1507,10 @@ G51
   # vi and abduco are run on a usb-serial line and keep its ixon
   ./busybox stty lock </dev/null 2>&1 | has "'lock'" \
     && { g46=FAIL; printf '    built stty does not take lock: 0013 is not in the binary\n' >&2; }
+  # 0016: after a trapped signal a read still reads -- here an EOF, at once.
+  # without it the read spins on a flag nothing clears, until timeout kills it
+  timeout 5 ./busybox ash -c 'trap : USR1; kill -USR1 $$; read x; [ $? = 1 ]' </dev/null \
+    || { g46=FAIL; printf '    built ash spins on a read after a trap: 0016 is not in the binary\n' >&2; }
   # 0004, 0005, 0006 and 0012 add no words of their own to look for: G70
   # types their keys. 0014 and 0015 add none: G72 counts the bytes a scroll costs
   g "G46 carried patches applied and in effect" "$g46"
