@@ -62,9 +62,10 @@ for host in ${*:-${ARSENAL_HOSTS:-titan}}; do
 		mkdir -p \"\$b\"
 		cp \"\$R/wrapper\" \"\$b/arsenal\"
 		chmod +x \"\$b/arsenal\"
-		# not installed until it runs: the school must start and list its
-		# missions on this host's busybox.
-		ARSENAL_ROOT=\"\$R\" \"\$R/bb/ash\" \"\$R/learn\" list >/dev/null 2>&1 ||
+		# not installed until it runs: the school must load every lib and
+		# open its ledger on this host's busybox. help does; list answers
+		# before any of that.
+		ARSENAL_ROOT=\"\$R\" \"\$R/bb/ash\" \"\$R/learn\" help >/dev/null 2>&1 ||
 			{ echo 'arsenal learn does not run after the copy' >&2; exit 4; }
 		printf 'ok %s -> %s/arsenal\n' \"\$(cat \"\$R/VERSION\")\" \"\$b\"
 	"; then :; else
