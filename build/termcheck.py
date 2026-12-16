@@ -82,7 +82,7 @@ for name, pin, size, da2, da1, cpr, want_t, want_s in cases:
 # -- term: what it saves, what it refuses, and that it saves nothing off a serial line
 src = open('overlay/etc/shrc').read()
 verb = re.search(r'^_TERMS=.*?\n', src, re.M).group(0) + re.search(r'^_NOCSI=.*?\n', src, re.M).group(0) \
-    + fns('overlay/etc/shrc', ('_nocsi', '_prompt', 'term'))
+    + fns('overlay/etc/shrc', ('_nocsi', '_prompt', '_fit', 'term'))
 
 
 def term(tty, body, home):
@@ -122,6 +122,19 @@ with tempfile.TemporaryDirectory() as home:
     out = term(None, 'term wy60; echo "now=$TERM"; case "$PS1_CMD" in *"[\\\\$]"*) echo plainmark ;; esac', home)
     if 'now=wy60' not in out or 'plainmark' not in out or 'not found' in out or os.listdir(os.path.join(home, 'xos/term')):
         miss('term on an ssh line kept something, or did not set the session: %r' % out)
+
+# -- help and term on any width: every line fits the screen (bar a word longer
+# than a line), no word is lost or moved, and at 132 columns nothing changes
+desk = fns('overlay/etc/shrc', ('_fit', 'help', '_help'))
+for cols in (20, 40, 52, 80, 132):
+    for say in ('help', 'help recon', 'help fingerprint', 'help nosuch', 'term'):
+        with tempfile.TemporaryDirectory() as home:
+            raw = term(None, 'stty rows 24 cols 200\n' + desk + say.replace('help', '_help'), home)
+            got = term(None, 'stty rows 24 cols %d\n' % cols + desk + say, home)
+            raw, got = (re.sub(r'by \d+(\s+)columns,', r'by N\1columns,', o) for o in (raw, got))
+        wide = [ln for ln in got.split('\n') if len(ln) >= cols and ' ' in ln.strip()]
+        if wide or got.split() != raw.split() or (cols == 132 and got != raw):
+            miss('%s at %d columns: %s' % (say, cols, wide or 'words lost or moved: %r' % got))
 
 # -- one list of terminals, three places
 lst = open('arsenal/build-terminfo.sh').read()

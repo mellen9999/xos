@@ -132,7 +132,53 @@ recon_accept() {
 # the message xos just printed. docs/refusals.md is the full reference, but it
 # does not ship in the image -- this is the copy that is there at the prompt,
 # kept to the handful you can act on from a running shell. terse on purpose.
+# _fit -- text written for 80 columns, readable on any screen: a phone over
+# ssh, a 40-column terminal. a line that fits passes untouched, and one that
+# does not breaks between words -- an indented "  name    what it does" line
+# under its own text. narrower than 80, a run of plain lines is one paragraph
+# first, so it is not broken twice. the width is that of the screen the text
+# goes to -- stdout, as the text itself arrives on a pipe; 3 carries it past
+# the command substitution, whose own stdout is the pipe it reads back
+_fit() {
+	local c
+	{ c=$(stty size <&3 2>/dev/null); } 3>&1
+	c=${c#* }
+	case "$c" in ''|*[!0-9]*) c=80 ;; esac
+	awk -v w=$((c - 1)) -v j=$((c < 80)) '
+		# the words of s, laid at width w: the first line starts with f, the rest
+		# with h (the hang -- spaces as wide as what sat before the text). a word
+		# longer than a line has one to itself
+		function lay(s, f, h,   n, a, i, l) {
+			n = split(s, a, " "); l = f
+			for (i = 1; i <= n; i++) {
+				if (l != f && l != h && length(l) + 1 + length(a[i]) > w) { print l; l = h }
+				l = l (l == f || l == h ? "" : " ") a[i]
+			}
+			if (l != h || n == 0) print l
+		}
+		function flush() { if (p != "") lay(p, "", ""); p = "" }
+		/^$/ { flush(); print; next }
+		/^ / {
+			flush()
+			if (length($0) <= w) { print; next }
+			# "  name    what it does": the text wraps under its own column
+			if (!(match($0, /^ +([^ ]+ )*[^ ]+  +/) && RLENGTH <= w / 2)) match($0, /^ +/)
+			lay(substr($0, RLENGTH + 1), substr($0, 1, RLENGTH), sprintf("%" RLENGTH "s", ""))
+			next
+		}
+		j { p = p (p == "" ? "" : " ") $0; next }
+		length($0) <= w { print; next }
+		{ lay($0, "", "") }
+		END { flush() }
+	'
+}
 help() {
+	local s r
+	s=$(_help "$@"); r=$?
+	printf '%s\n' "$s" | _fit
+	return $r
+}
+_help() {
 	case "${1:-}" in
 		'')
 			echo "xos -- what you can type here:"
@@ -183,8 +229,8 @@ help() {
 			echo "verify. compare against the words you wrote down -- if they are wrong, set this"
 			echo "stick aside and boot the one whose words match." ;;
 		*)
-			echo "help: no topic '$1'."
-			echo "try: help   (or help verity|recon|ledger|luks|tunnel|vault|deadman|fingerprint)"
+			echo "help: no topic '$1'. the topics are:"
+			echo "  verity recon ledger luks tunnel vault deadman fingerprint"
 			return 1 ;;
 	esac
 }
@@ -198,7 +244,7 @@ help() {
 # draw plain there.
 _TERMS="vt52 vt100 vt102 vt220 vt320 vt330 vt340 vt420 vt510 vt520 vt525 wy50 wy60 wy75 wy85 wy99gt wy120 wy160 wy185 wy325 wy350 wy370 wy520 tvi910 tvi912 tvi920c tvi925 tvi950 tvi955 adm3a adm5 h19 hz1500 ibm3151 qvt101 ansi dumb"
 term() {
-	local t f n r c b
+	local t f n r c b z
 	t=$(tty 2>/dev/null) || { echo "term: not a terminal"; return 1; }
 	t=${t#/dev/}
 	# only a serial line is the same line at the next login. an ssh session's
@@ -207,8 +253,9 @@ term() {
 	n=- r=- c=- b=-
 	[ -n "$f" ] && [ -f "$f" ] && read -r n r c b < "$f"
 	case "${1:-}" in
-		'')
-			echo "this line ($t): TERM=$TERM, $(stty size 2>/dev/null | tr ' ' x) (rows x columns), $(stty speed 2>/dev/null) baud"
+		'') {
+			z=$(stty size 2>/dev/null)
+			echo "this line ($t): TERM=$TERM, ${z% *} rows by ${z#* } columns, $(stty speed 2>/dev/null) baud"
 			if [ -z "$f" ]; then
 				echo "  not a serial line: term sets this session, and keeps nothing"
 			elif [ -f "$f" ]; then
@@ -226,7 +273,8 @@ term() {
 				case "$t" in vt*) r="$r $t" ;; wy*) c="$c $t" ;; tvi*) b="$b $t" ;; *) set -- "$@" "$t" ;; esac
 			done
 			echo "the names xos knows:"
-			echo "  dec      $r"; echo "  wyse     $c"; echo "  televideo$b"; echo "  others    $*" ;;
+			printf '  %-10s%s\n' dec "$r" wyse "$c" televideo "$b" others " $*"
+			} | _fit ;;
 		ask)
 			[ -n "$f" ] || { echo "term: not a serial line -- there is nothing to ask"; return 1; }
 			rm -f "$f"
