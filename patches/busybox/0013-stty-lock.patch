@@ -20,10 +20,14 @@ off, the host never waits, and the terminal's XOFF lands in the program
 as a key typed (in vi's insert mode, a ^S in the file). init locks ixon
 on each serial login, and no program can take it away again.
 
-A program that clears ixon gets no error -- the kernel keeps the old
-bit and says nothing. stty itself reads the line back and does say so:
-stty -ixon on a locked line fails, "cannot perform all requested
-operations". As root, stty lock lifts it.
+A program that clears a locked flag gets no error: the kernel keeps
+the old bit and says nothing. stty reads the line back after setting
+it, and took a locked flag left as it was for a failure -- stty raw set
+everything else, then said it had failed, and a script that restores
+the line only on success left it raw with no echo: the next read never
+ends. stty now reads the locks too, and a locked flag left as it was is
+no failure: stty raw on a locked line is raw, ixon still on. stty -a
+shows each flag as it is. As root, stty lock lifts every lock.
 
 How it was checked: in the self-test boot with a usb-serial adapter,
 vi and abduco are each started on that line while its login holds it,
@@ -128,7 +132,7 @@ and the line's flags are read while they run: ixon.
  		case param_ispeed:
  			set_speed_or_die(input_speed, argnext, &mode);
  			stty_state |= (STTY_require_set_attr | STTY_speed_was_set);
-@@ -1513,6 +1535,11 @@
+@@ -1513,8 +1535,13 @@
  		}
  	}
  
@@ -138,9 +142,34 @@ and the line's flags are read while they run: ixon.
 +		perror_on_device_and_die("%s");
 +
  	if (stty_state & STTY_require_set_attr) {
- 		struct termios new_mode;
+-		struct termios new_mode;
++		struct termios new_mode, held;
  
-@@ -1556,5 +1583,8 @@
+ 		if (tcsetattr(STDIN_FILENO, TCSADRAIN, &mode))
+ 			perror_on_device_and_die("%s");
+@@ -1532,6 +1559,21 @@
+ 		if (tcgetattr(STDIN_FILENO, &new_mode))
+ 			perror_on_device_and_die("%s");
+ 
++		/* a locked flag stays as it was, and that is no failure here, as it is
++		 * none for any other program: stty raw on a line with ixon locked is
++		 * raw, ixon still on. (a raw that half-happened and said it failed
++		 * left the caller to restore nothing: no echo, no newline, a hang) */
++		memset(&held, 0, sizeof(held));
++		if (ioctl(STDIN_FILENO, TIOCGLCKTRMIOS, &held) == 0) {
++			mode.c_iflag = (mode.c_iflag & ~held.c_iflag) | (new_mode.c_iflag & held.c_iflag);
++			mode.c_oflag = (mode.c_oflag & ~held.c_oflag) | (new_mode.c_oflag & held.c_oflag);
++			mode.c_cflag = (mode.c_cflag & ~held.c_cflag) | (new_mode.c_cflag & held.c_cflag);
++			mode.c_lflag = (mode.c_lflag & ~held.c_lflag) | (new_mode.c_lflag & held.c_lflag);
++			for (k = 0; k < NCCS; k++)
++				if (held.c_cc[k])
++					mode.c_cc[k] = new_mode.c_cc[k];
++		}
++
+ 		if (memcmp(&mode, &new_mode, sizeof(mode)) != 0) {
+ /*
+  * I think the below chunk is not necessary on Linux.
+@@ -1556,5 +1598,8 @@
  		}
  	}
  
