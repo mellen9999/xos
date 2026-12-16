@@ -1529,7 +1529,7 @@ if signed_ready A21; then
 	# every marker is typed split by quotes: the console echoes the typed line,
 	# so a marker typed whole matched its own echo and these checks could not
 	# fail. only the command's OUTPUT carries the joined word.
-	printf '%s\n' 'touch /tmp/p3ro/vaultprobe 2>&1 | grep -qi read-only && echo VAULT-P3-"RO"; touch "$HOME/vaultprobe" 2>/dev/null && echo VAULT-HOME-"OK"; . /etc/shrc 2>/dev/null; recon_accept 2>&1 | grep -q "vault mode" && echo VAULT-ACCEPT-"REFUSED"; grep -qx 00-hello "$HOME/.local/state/learn/passed" && echo VAULT-LEARN-"KEPT"; cd /tmp/p3ro; echo VAULT-PROBE-"DONE"' >&9
+	printf '%s\n' 'touch /tmp/p3ro/vaultprobe 2>&1 | grep -qi read-only && echo VAULT-P3-"RO"; touch "$HOME/vaultprobe" 2>/dev/null && echo VAULT-HOME-"OK"; . /etc/shrc 2>/dev/null; recon_accept 2>&1 | grep -q "vault mode" && echo VAULT-ACCEPT-"REFUSED"; grep -qx 00-hello "$HOME/.local/state/learn/passed" && echo VAULT-LEARN-"KEPT"; cd /tmp/p3ro; echo 400 > /proc/sys/kernel/pid_max; ( trap "" TERM; while :; do sleep 1000 & done ) 2>/dev/null & echo VAULT-PROBE-"DONE"' >&9
 	a21t=0
 	while [ "$a21t" -lt 30 ] && ! grep -aq 'VAULT-PROBE-DONE' "$a21log"; do sleep 1; a21t=$((a21t+1)); done
 	sleep 2
@@ -1539,11 +1539,17 @@ if signed_ready A21; then
 	# makes either one end qemu; only init's says "xos: reboot" first. the
 	# probe left the console shell cd'd into p3, which kept it busy: the
 	# unmount went lazy, close failed, and the master key outlived the restart.
+	# and it left a fork bomb running (pid_max cut to 400 so it fills in a
+	# second; its sleeps ignore TERM): init is a shell, and a shell that
+	# cannot fork exits -- PID 1 exiting is a kernel panic.
 	printf '\001c' >&9; sleep 1; printf 'sendkey ctrl-alt-delete\n' >&9
 	a21t=0
 	while [ "$a21t" -lt 30 ] && kill -0 "$qp21" 2>/dev/null; do sleep 1; a21t=$((a21t+1)); done
 	exec 9>&-; kill "$qp21" 2>/dev/null; wait "$qp21" 2>/dev/null; rm -f "$a21fifo"
 	# not anchored: the monitor's "(qemu) " prompt shares the line.
+	! grep -aq 'Kernel panic' "$a21log" \
+		&& ok "init lived through a full process table" \
+		|| bad "a fork bomb killed init: $(grep -ao 'Kernel panic.*' "$a21log" | head -1 | tr -d '\r')"
 	grep -aq 'xos: reboot' "$a21log" \
 		&& ok "ctrl-alt-del shut the stick down through init, not the kernel's write-nothing restart" \
 		|| bad "ctrl-alt-del rebooted without init (nothing written, p3 never closed) -- or was not seen"
