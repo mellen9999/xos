@@ -71,20 +71,37 @@ esac
 
 printf '=== xos arsenal ===  run:  ~/tools/xexec <name> [args]\n'
 printf 'how to use it:  arsenal <name> (recipes)   arsenal chains (workflows)\n\n'
+# a standalone install (install.sh, or push to a phone) stamps its copy with
+# VERSION; the stick's provision never does. there the lock describes the
+# stick, not this host, so an attested tool that is absent is expected, not
+# an alarm.
+standalone=""; [ -f "$T/VERSION" ] && standalone=1
 present=""
 for f in "$T"/*; do
   [ -e "$f" ] || continue
   b=$(basename "$f")
-  # r2/rabin2/rax2 are argv0 aliases of radare2 (the attested entry), not tools
-  # in their own right -- radare2's catalog line names them, so don't list them
-  # here as separate, unattested files.
-  case "$b" in arsenal|arsenal.lock|arsenal-catalog|arsenal-playbook|xexec|learn|lib|pools|levels|phrases|atlas|view|canvas.py|qr|chart|r2|rabin2|rax2|terminfo) continue ;; esac
+  case "$b" in
+    # what runs the arsenal rather than what it carries: this index, the
+    # school and its corpus, the renderers listed under readers, and a
+    # standalone install's stamp, wrapper and busybox. r2/rabin2/rax2 are
+    # argv0 aliases of radare2 (the attested entry), not tools in their own
+    # right -- radare2's catalog line names them.
+    arsenal|arsenal.lock|arsenal-catalog|arsenal-playbook|xexec|learn|lib|pools|levels|phrases|ref|rekeys|syntax|atlas|view|canvas.py|qr|chart|r2|rabin2|rax2|VERSION|wrapper|bb|busybox) continue ;;
+    # data the lock attests and the tools read -- the ca roots, nmap's tables,
+    # the terminfo db: carried, so the lock check below counts them, but not
+    # a tool to list.
+    cacert.pem|nmapdata|terminfo) present="$present $b "; continue ;;
+  esac
   present="$present $b "
   d=$(desc "$b")
   [ -n "$d" ] || d="(no description -- present, unattested by catalog)"
   printf '  %-13s %s\n' "$b" "$d"
 done
-[ -n "$present" ] || printf '  (nothing in %s -- run arsenal/provision.sh)\n' "$T"
+if [ -n "$standalone" ]; then
+  [ -n "$(printf '%s' "$present" | tr -d ' ')" ] || printf '  no tools carried here -- they ride the stick. the school runs anyway: arsenal learn\n'
+else
+  [ -n "$present" ] || printf '  (nothing in %s -- run arsenal/provision.sh)\n' "$T"
+fi
 
 # integrity: anything in the lock that is NOT on disk is a LOUD miss, not a shrug.
 if [ -f "$LOCK" ]; then
@@ -94,11 +111,13 @@ if [ -f "$LOCK" ]; then
     # file's magic db rides beside file but installs to $HOME/.magic.mgc (where
     # libmagic auto-discovers it), not into tools/, so check it there.
     [ "$name" = file.mgc ] && { [ -f "$(dirname "$T")/.magic.mgc" ] || miss="$miss $name"; continue; }
-    # terminal entries for the ncurses tools: data under tools/, not a tool
-    [ "$name" = terminfo ] && { [ -d "$T/terminfo" ] || miss="$miss $name"; continue; }
     case "$present" in *" $name "*) ;; *) miss="$miss $name" ;; esac
   done < "$LOCK"
-  [ -n "$miss" ] && printf '\n  ! attested in arsenal.lock but MISSING here:%s\n' "$miss"
+  if [ -n "$miss" ] && [ -n "$standalone" ]; then
+    printf '\n  %d more ride the stick (arsenal.lock) -- not carried on this host\n' "$(echo $miss | wc -w)"
+  elif [ -n "$miss" ]; then
+    printf '\n  ! attested in arsenal.lock but MISSING here:%s\n' "$miss"
+  fi
 fi
 
 # python tools are pure .py run BY the carried interpreter: xexec stages the
@@ -111,14 +130,23 @@ if [ -d "$T/python" ]; then
   [ -d "$T/impacket" ] && printf '  impacket  ~/tools/xexec -t ~/tools/python bin/python3 ~/tools/impacket/secretsdump.py -h   (70 tools in ~/tools/impacket/)\n'
 fi
 
-printf '\nreaders (offline knowledge):\n'
-printf '  kiwix-serve  serve zims:  ~/tools/xexec kiwix-serve --port 8080 /run/media/*/XOS-KNOW/zim/*.zim  -> links http://localhost:8080\n'
-printf '  mutool       read a pdf:  ~/tools/xexec mutool draw -F txt FILE.pdf | less\n'
-printf '  links        browse the served zim or any html/http\n'
-printf '  frotz        play interactive fiction:  ~/tools/xexec frotz /run/media/*/XOS-KNOW/games/if/spider-and-web.z5\n'
-printf '  viquest      learn vi by playing:  ~/tools/xexec viquest\n'
-printf '  atlas        the world in characters:  ~/tools/xexec -t ~/tools/python bin/python3 ~/tools/atlas\n'
-printf '  view         a picture or pdf page in characters:  ~/tools/xexec -t ~/tools/python bin/python3 ~/tools/view FILE\n'
+# a reader is named only where it is carried: a line that points at a tool
+# this host does not have is a dead end. atlas and view run on the carried
+# python, so they need it as well.
+rd=""
+reader() {  # NAME LINE
+  [ -e "$T/$1" ] || return 0
+  case "$1" in atlas|view) [ -d "$T/python" ] || return 0 ;; esac
+  [ -n "$rd" ] || { printf '\nreaders (offline knowledge):\n'; rd=1; }
+  printf '  %s\n' "$2"
+}
+reader kiwix-serve 'kiwix-serve  serve zims:  ~/tools/xexec kiwix-serve --port 8080 /run/media/*/XOS-KNOW/zim/*.zim  -> links http://localhost:8080'
+reader mutool      'mutool       read a pdf:  ~/tools/xexec mutool draw -F txt FILE.pdf | less'
+reader links       'links        browse the served zim or any html/http'
+reader frotz       'frotz        play interactive fiction:  ~/tools/xexec frotz /run/media/*/XOS-KNOW/games/if/spider-and-web.z5'
+reader viquest     'viquest      learn vi by playing:  ~/tools/xexec viquest'
+reader atlas       'atlas        the world in characters:  ~/tools/xexec -t ~/tools/python bin/python3 ~/tools/atlas'
+reader view        'view         a picture or pdf page in characters:  ~/tools/xexec -t ~/tools/python bin/python3 ~/tools/view FILE'
 
 # wordlists/ and docs/ ride beside tools/ on p3, staged by build-wordlists.sh
 # and build-docs.sh (never auto-populated like tools/ is from a lock, since

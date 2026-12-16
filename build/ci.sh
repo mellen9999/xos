@@ -347,8 +347,24 @@ schoolship() {
     _landed "$t/p3/tools/$it" || { echo "  FAIL: the stick (provision-lib.sh) does not ship $it" >&2; bad=1; }
     _landed "$t/home/share/xos-arsenal/$it" || { echo "  FAIL: install.sh does not ship $it" >&2; bad=1; }
   done
+  # the index lists tools, never the school it shares a dir with: on both
+  # installs, no school file may show as an unattested tool. the stick keeps
+  # its loud miss for an attested tool that is absent; a standalone copy,
+  # where the lock describes the stick, counts them instead.
+  local ls_s ls_h
+  cp arsenal/arsenal.lock "$t/p3/tools/arsenal.lock"
+  ls_s=$(XOS_TOOLS="$t/p3/tools" sh arsenal/arsenal 2>&1)
+  ls_h=$(XOS_TOOLS="$t/home/share/xos-arsenal" sh arsenal/arsenal 2>&1)
+  case "$ls_s$ls_h" in *unattested*)
+    echo "  FAIL: the index lists the school's own files as tools:" >&2
+    printf '%s\n%s\n' "$ls_s" "$ls_h" | grep unattested >&2; bad=1 ;; esac
+  case "$ls_s" in *"MISSING here"*) ;; *) echo "  FAIL: the stick's index no longer names an attested tool that is absent" >&2; bad=1 ;; esac
+  case "$ls_h" in *"MISSING here"*) echo "  FAIL: a standalone index calls the stick's tools missing" >&2; bad=1 ;; esac
+  case "$ls_h" in *"no tools carried here"*) ;; *) echo "  FAIL: a standalone index with no tools does not say so" >&2; bad=1 ;; esac
+  case "$ls_s$ls_h" in *"XOS-KNOW"*) echo "  FAIL: the index names a reader that is not carried" >&2; bad=1 ;; esac
   rm -rf "$t"
   [ "$bad" = 0 ] && printf '  \033[1;32mboth installers ship: %s\033[0m\n' "$items"
+  [ "$bad" = 0 ] && printf '  \033[1;32mthe index lists neither install'\''s school as tools\033[0m\n'
   return $bad
 }
 
