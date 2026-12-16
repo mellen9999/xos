@@ -132,7 +132,8 @@ tampered image never gets as far as printing them.
 you are at a shell, as root. there is nothing else to log in to.
 
 `tether: yes` means the dead-man switch is armed: pull the stick and the
-machine powers off within seconds. that is how you leave.
+machine powers off within seconds. that is how you leave. `poweroff`, or
+ctrl-alt-del to restart, write your work out to the stick first.
 
 ## 7. the first session
 
