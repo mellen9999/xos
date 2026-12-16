@@ -719,6 +719,9 @@ grep -q 'abduco-child-alive: yes' <<< "$out" \
 tty_n=$(grep -oP 'ttys-spawned: \K[0-9]+' <<< "$out" | head -1)
 [ "${tty_n:-0}" -ge 2 ] && ok "$tty_n virtual terminals spawned" \
 	|| bad "only ${tty_n:-0} virtual terminals"
+grep -qw 'init-ctty: 0' <<< "$out" \
+	&& ok "init holds no terminal: a ^C on a console line cannot reach PID 1, where it means ctrl-alt-del" \
+	|| bad "init has a controlling terminal ($(grep -o 'init-ctty: .*' <<< "$out" | head -1)) -- a ^C typed there reboots the machine"
 # the console supervisor honours its device argument. a POSIX gotcha
 # (`_dev=$1 _fail=0 _t0` sets the vars only for the command `_t0`) left it
 # empty and spun forever on every real boot; no test caught it because test

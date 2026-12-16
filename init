@@ -1507,6 +1507,10 @@ if cmdline_has xos.test; then
 	while [ ! -s /tmp/console.up ] && [ "$_w" -lt 10 ]; do sleep 1; _w=$((_w + 1)); done
 	[ -s /tmp/console.up ] && echo 'console-device-ok: yes' || echo 'console-device-ok: no (BAD)'
 	echo "ttys-spawned: $spawned"
+	# init holds no terminal, now that SIGINT means ctrl-alt-del: a line that
+	# became its controlling terminal would turn a ^C typed there into a
+	# reboot. the 7th field of /proc/1/stat is that terminal, 0 for none
+	echo "init-ctty: $(cut -d' ' -f7 /proc/1/stat 2>/dev/null)"
 	# usb-serial proof (A20): which serial lines enumerated, and that the loop
 	# above set the first one to the vt320 baud. reported unconditionally -- the
 	# list is empty on a boot with no adapter, present when qemu attaches one.
