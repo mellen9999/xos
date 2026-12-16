@@ -1489,7 +1489,7 @@ if signed_ready A21; then
 	# every marker is typed split by quotes: the console echoes the typed line,
 	# so a marker typed whole matched its own echo and these checks could not
 	# fail. only the command's OUTPUT carries the joined word.
-	printf '%s\n' 'touch /tmp/p3ro/vaultprobe 2>&1 | grep -qi read-only && echo VAULT-P3-"RO"; touch "$HOME/vaultprobe" 2>/dev/null && echo VAULT-HOME-"OK"; . /etc/shrc 2>/dev/null; recon_accept 2>&1 | grep -q "vault mode" && echo VAULT-ACCEPT-"REFUSED"; echo VAULT-PROBE-"DONE"' >&9
+	printf '%s\n' 'touch /tmp/p3ro/vaultprobe 2>&1 | grep -qi read-only && echo VAULT-P3-"RO"; touch "$HOME/vaultprobe" 2>/dev/null && echo VAULT-HOME-"OK"; . /etc/shrc 2>/dev/null; recon_accept 2>&1 | grep -q "vault mode" && echo VAULT-ACCEPT-"REFUSED"; grep -qx 00-hello "$HOME/.local/state/learn/passed" && echo VAULT-LEARN-"KEPT"; echo VAULT-PROBE-"DONE"' >&9
 	a21t=0
 	while [ "$a21t" -lt 30 ] && ! grep -aq 'VAULT-PROBE-DONE' "$a21log"; do sleep 1; a21t=$((a21t+1)); done
 	sleep 2
@@ -1527,6 +1527,9 @@ if signed_ready A21; then
 	grep -aq 'VAULT-ACCEPT-REFUSED' "$a21log" \
 		&& ok "recon_accept refuses in vault mode and says why" \
 		|| bad "recon_accept did not refuse in vault mode"
+	grep -aq 'VAULT-LEARN-KEPT' "$a21log" \
+		&& ok "learn's progress on p3 is staged into RAM -- a write-protected stick shows how far you got" \
+		|| bad "vault mode left learn's progress behind: learn opened as a fresh install"
 	rm -f $XT/xos-a21*.efi $XT/xos-a21*.img "$a21disk" "$a21log"
 fi
 

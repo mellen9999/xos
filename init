@@ -904,6 +904,8 @@ if cmdline_has xos.test; then
 				if mke2fs -F /dev/mapper/ts >/dev/null 2>&1; then echo ok; else echo FAILED; fi
 				ts_mount
 				printf 'teststate-write: '; if echo "survived-a-reboot" > /tmp/ts/marker; then sync; echo ok; else echo FAILED; fi
+				# a learner's progress, for vault mode (A21) to show it staged
+				mkdir -p /tmp/ts/.local/state/learn && echo 00-hello > /tmp/ts/.local/state/learn/passed
 				# an operator-style wireguard config (Address INCLUDED -- that is
 				# how a human writes one) so a later production boot of this same
 				# disk exercises the real unlock -> wg -> ssh chain end to end.
@@ -1152,6 +1154,14 @@ state_open() {
 			[ -e "/tmp/p3ro/$_d" ] || continue
 			ln -sf "/tmp/p3ro/$_d" "$STATE_DIR/$_d" 2>/dev/null \
 				|| printf '  vault: could not link %s into the home -- it is unavailable this boot\n' "$_d" > /dev/console
+		done
+		# the schools' progress, so a write-protected stick still shows how far
+		# you got: left out, learn opened as a fresh install with every level
+		# locked again. what you do this boot is RAM, like everything else.
+		for _d in learn arsenal-learn; do
+			[ -d "/tmp/p3ro/.local/state/$_d" ] || continue
+			{ mkdir -p "$STATE_DIR/.local/state" && cp -a "/tmp/p3ro/.local/state/$_d" "$STATE_DIR/.local/state/"; } 2>/dev/null \
+				|| printf '  vault: could not stage %s progress into RAM -- it starts empty this boot\n' "$_d" > /dev/console
 		done
 		printf '  vault mode: p3 is write-protected -- running from RAM, the stick stays untouched\n' > /dev/console
 		return 0
