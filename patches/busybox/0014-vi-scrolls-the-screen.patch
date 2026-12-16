@@ -22,7 +22,7 @@ Twenty lines down by ^E at 80x24: 23,491 bytes before, 1,876 now. On
 the same 400 lines of C, 60 j's at 80x24 went from 38,163 bytes to 2,403,
 and 20 ^E's at 132x48 from 40,823 to 1,261.
 
-How it was checked: gate G72 (viscreen.py) is a small terminal that
+How it was checked: gate G72 (screencheck.py) is a small terminal that
 takes everything vi sends; after random keys at 80x24, 132x48 and 40x10
 it has vi draw the whole screen from nothing (^L), and the screen before
 must be the screen after -- 0 differences, and two broken builds of this

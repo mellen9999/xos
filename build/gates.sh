@@ -86,7 +86,7 @@
 #   G69 the first-boot tutorial waits on every page and exits clean
 #   G70 the built vi answers every key in its table the way vim does
 #   G71 a serial line asks its terminal what it is and how big, and term keeps it
-#   G72 the built vi's screen is what it holds, and it scrolls rather than redraws
+#   G72 the built vi's and less's screens are what they hold, and they scroll rather than redraw
 # ────────────────────────────────────────────────────────────────────────────
 # the gates -- every claim this repo makes, checked before it ships
 # ────────────────────────────────────────────────────────────────────────────
@@ -1508,7 +1508,7 @@ G51
   ./busybox stty lock </dev/null 2>&1 | has "'lock'" \
     && { g46=FAIL; printf '    built stty does not take lock: 0013 is not in the binary\n' >&2; }
   # 0004, 0005, 0006 and 0012 add no words of their own to look for: G70
-  # types their keys. 0014 adds none: G72 counts the bytes a scroll costs
+  # types their keys. 0014 and 0015 add none: G72 counts the bytes a scroll costs
   g "G46 carried patches applied and in effect" "$g46"
 
   # G70 -- G46 says the vi patch is IN the binary; this says it is RIGHT. it
@@ -1535,16 +1535,17 @@ G51
   python3 build/termcheck.py "$PWD/busybox" >&2 || g71=FAIL
   g "G71 a serial line knows its terminal, and term keeps what you say" "$g71"
 
-  # G72 -- G70 holds what vi leaves in the file; this holds what it leaves on
-  # the screen. vi draws only what changed and scrolls what the terminal
-  # already shows (0014), which is a second copy of the screen that can part
-  # ways with the real one. viscreen.py is the terminal: random keys at three
-  # sizes, and after every few a ^L, which draws all of it from nothing --
-  # the screen before must be the screen after. and twenty lines scrolled
-  # must cost a few bytes a line, not a screen a line: 0014 in effect.
+  # G72 -- G70 holds what vi leaves in the file; this holds what vi and less
+  # leave on the screen. each draws only what changed and scrolls what the
+  # terminal already shows (0014, 0015), which is a second copy of the screen
+  # that can part ways with the real one. screencheck.py is the terminal:
+  # random keys at three sizes, and after every few a redraw from nothing (^L
+  # in vi, r in less) -- the screen before must be the screen after. and
+  # twenty lines scrolled must cost a few bytes a line, not a screen a line:
+  # both patches in effect.
   local g72=FAIL
-  python3 patches/busybox/viscreen.py "$PWD/busybox" >/dev/null && g72=ok
-  g "G72 vi's screen is what it holds, and it scrolls" "$g72"
+  python3 patches/busybox/screencheck.py "$PWD/busybox" >/dev/null && g72=ok
+  g "G72 vi's and less's screens are what they hold, and they scroll" "$g72"
 
   # G47 -- the arsenal is not the signed image, but README calls it "built and
   # pinned", and a pin is only a pin if it is checked BEFORE the build. the

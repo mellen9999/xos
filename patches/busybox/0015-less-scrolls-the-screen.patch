@@ -1,0 +1,254 @@
+less scrolls the screen, not draws it again; its status line stops at
+the screen's edge.
+
+less drew every line of its screen on every key: one line down by j
+sent the whole screen again, about 700 bytes at 80x24 and 4000 at
+132x48, and a k at the top of the file, which moves nothing, sent it
+too. Down a serial line at 19200 baud that is a third of a second to
+two seconds a key, and reading a file on a vt420 crawled.
+
+Now buffer_print() keeps what it left on each line of the text: the
+line's number and its text, and what else it was drawn by (the width,
+the flags, the search). Before it draws, it looks for the shift of the
+lines the terminal already shows that leaves the most of them right,
+and when that beats leaving them where they are by two lines or more,
+the terminal is told to scroll them: a scroll region over the text (the
+status line kept out of it), line feeds at its foot to move up or
+reverse index at its head to move down, then the region reset. Then it
+draws only the lines that are not right. A new width, a new size, a
+flag or a search changed, or r, draws all of it from nothing, as
+before. Every terminal from the vt100 on has a scroll region, and less
+already spoke only to terminals with CSI.
+
+The status line could run past the screen's edge -- a long file name,
+or -M's line counts at 40 columns -- and on the bottom row the
+terminal wrapped it and scrolled the whole screen up a line, the top
+line of the text gone. print_statusline() already stopped at the edge;
+the two that printed the file name did not, and now go through it.
+Before this, the next key's full redraw hid it a key later; now
+nothing is drawn again that need not be, so it had to be right.
+
+Twenty lines down by j at 80x24: 13,796 bytes before, 1,524 now; at
+132x48 on long wrapped lines, 80,087 before, 2,513 now. Five k's at
+the top: 2,835 before, 90 now.
+
+How it was checked: gate G72 (screencheck.py) is a small terminal that
+takes everything less sends; after random keys -- j, k, pages, halves,
+g and G, counts, searches and n, marks, -N, -S and -M, :n and :p --
+at 80x24, 132x48 and 40x10 it has less draw the whole screen from
+nothing (r), and the screen before must be the screen after. Four
+broken builds of this patch (the lines kept not moved with the scroll;
+the status line inside the region; a flag change not drawing all of
+it; the line number left out of what a line is) are all caught, and
+so is the less before this patch: its status line ran past the edge
+and took the text's first line off the top.
+
+--- a/miscutils/less.c
++++ b/miscutils/less.c
+@@ -207,6 +207,12 @@
+ 	size_t read_size;
+ 	const char **buffer;
+ 	const char **flines;
++	/* what buffer_print left on each line of the text, one string a line
++	 * (its number and the text), and what else it was drawn by: when any
++	 * of those differ, or shown_n is 0, nothing on the screen is known */
++	char **shown;
++	unsigned shown_n, shown_width, shown_opts, shown_pat;
++	unsigned pattern_gen;
+ 	const char *empty_line_marker;
+ 	unsigned num_files;
+ 	unsigned current_file;
+@@ -717,37 +723,38 @@
+ {
+ 	int first, last;
+ 	unsigned percent;
++	char *s;
+ 
+ 	if (less_gets_pos >= 0) /* don't touch statusline while input is done! */
+ 		return;
+ 
+-	clear_line();
+-	printf(HIGHLIGHT"%s", filename);
++	s = xstrdup(filename);
+ 	if (num_files > 1)
+-		printf(" (file %d of %d)", current_file, num_files);
++		xasprintf_inplace(s, "%s (file %d of %d)", s, current_file, num_files);
+ 
+ 	first = safe_lineno(cur_fline);
+ 	last = (option_mask32 & FLAG_S)
+ 			? MIN(first + max_displayed_line, max_lineno)
+ 			: safe_lineno(cur_fline + max_displayed_line);
+-	printf(" lines %d-%d", first, last);
++	xasprintf_inplace(s, "%s lines %d-%d", s, first, last);
+ 
+ 	update_num_lines();
+ 	if (num_lines >= 0)
+-		printf("/%d", num_lines);
++		xasprintf_inplace(s, "%s/%d", s, num_lines);
+ 
+ 	if (at_end()) {
+-		printf(" (END)");
++		xasprintf_inplace(s, "%s (END)", s);
+ 		if (num_files > 1 && current_file != num_files)
+-			printf(" - next: %s", files[current_file]);
++			xasprintf_inplace(s, "%s - next: %s", s, files[current_file]);
+ 	} else if (num_lines > 0) {
+ 		percent = (100 * last + num_lines/2) / num_lines;
+-		printf(" %d%%", percent <= 100 ? percent : 100);
++		xasprintf_inplace(s, "%s %d%%", s, percent <= 100 ? percent : 100);
+ 	}
+ 	if (G.eof_error_ok < 0)
+ 		// Reproducer: strace -oLOG -e fault=read:error=EIO:when=2 less FILE
+-		printf(" %s", bb_msg_read_error);
+-	printf(NORMAL);
++		xasprintf_inplace(s, "%s %s", s, bb_msg_read_error);
++	print_statusline(s);
++	free(s);
+ }
+ #endif
+ 
+@@ -768,8 +775,8 @@
+ 	/* No flags set */
+ #endif
+ 
+-	clear_line();
+ 	if (cur_fline && !at_end()) {
++		clear_line();
+ 		bb_putchar(':');
+ 		return;
+ 	}
+@@ -780,11 +787,12 @@
+ 		// Reproducer: strace -oLOG -e fault=read:error=EIO:when=2 less FILE
+ 		p = bb_msg_read_error;
+ 	if (num_files > 1) {
+-		printf(HIGHLIGHT"%s (file %i of %i)"NORMAL,
+-				p, current_file, num_files);
++		char *s = xasprintf("%s (file %i of %i)", p, current_file, num_files);
++		print_statusline(s);
++		free(s);
+ 		return;
+ 	}
+-	print_hilite(p);
++	print_statusline(p);
+ }
+ 
+ static const char controls[] ALIGN1 =
+@@ -913,13 +921,88 @@
+ 	puts(str);
+ }
+ 
+-/* Print the buffer */
+-static void buffer_print(void)
++/* the screen lines buffer_print knows of i and j: the same, or not */
++static int shown_same(unsigned i, unsigned j, char **key)
+ {
+-	unsigned i;
++	return G.shown[j] && strcmp(G.shown[j], key[i]) == 0;
++}
++
++/* lines the terminal shows already, that the buffer wants further up or
++ * down: find the shift that leaves the most of them right, and if it beats
++ * leaving them be by two lines or more, have the terminal scroll them there
++ * -- a scroll region over the text, the status line kept out of it. down a
++ * serial line a line moved costs a few bytes, not a screen */
++static void shown_scroll(unsigned n, char **key)
++{
++	int d, k, i, m, best = 0, most = 0;
++
++	for (i = 0; i < (int)n; i++)
++		most += shown_same(i, i, key);
++	most += 2;
++	/* line i is to show what line i+k shows now: k > 0, the text moves up */
++	for (d = 1; d < (int)n - 1; d++) {
++		for (k = -d; k <= d; k += 2 * d) {
++			for (m = i = 0; i < (int)n; i++)
++				if (i + k >= 0 && i + k < (int)n)
++					m += shown_same(i, i + k, key);
++			if (m > most) {
++				most = m;
++				best = k;
++			}
++		}
++	}
++	if (!best)
++		return;
++	d = best < 0 ? -best : best;
++	printf(ESC"[1;%ur", n);
++	if (best > 0) {
++		move_cursor(n, 1);
++		for (i = d; i; i--)
++			bb_putchar('\n');
++		for (i = 0; i < d; i++)
++			free(G.shown[i]);
++		memmove(G.shown, G.shown + d, (n - d) * sizeof(G.shown[0]));
++		memset(G.shown + n - d, 0, d * sizeof(G.shown[0]));
++	} else {
++		move_cursor(1, 1);
++		for (i = d; i; i--)
++			printf(ESC"M");
++		for (i = n - d; i < (int)n; i++)
++			free(G.shown[i]);
++		memmove(G.shown + d, G.shown, (n - d) * sizeof(G.shown[0]));
++		memset(G.shown, 0, d * sizeof(G.shown[0]));
++	}
++	printf(ESC"[r");
++}
+ 
+-	move_cursor(0, 0);
+-	for (i = 0; i <= max_displayed_line; i++) {
++/* Print the buffer: what is not on the screen already */
++static void buffer_print(void)
++{
++	unsigned i, n = max_displayed_line + 1;
++	unsigned opts = option_mask32 & ~LESS_STATE_MATCH_BACKWARDS;
++	unsigned pat = pattern_valid ? G.pattern_gen : 0;
++	char *key[n];
++
++	for (i = 0; i < n; i++)
++		key[i] = xasprintf("%c%u:%s", buffer[i] == empty_line_marker ? '~' : '.',
++				buffer[i] == empty_line_marker ? 0 : LINENO(buffer[i]), buffer[i]);
++	if (G.shown_n != n || G.shown_width != width || G.shown_opts != opts || G.shown_pat != pat) {
++		for (i = 0; i < G.shown_n; i++)
++			free(G.shown[i]);
++		G.shown = xrealloc(G.shown, n * sizeof(G.shown[0]));
++		memset(G.shown, 0, n * sizeof(G.shown[0]));
++		G.shown_n = n;
++		G.shown_width = width;
++		G.shown_opts = opts;
++		G.shown_pat = pat;
++	} else
++		shown_scroll(n, key);
++	for (i = 0; i < n; i++) {
++		if (shown_same(i, i, key)) {
++			free(key[i]);
++			continue;
++		}
++		move_cursor(i + 1, 1);
+ 		printf(CLEAR_2_EOL);
+ 		if (option_mask32 & FLAG_N)
+ 			print_lineno(buffer[i]);
+@@ -927,6 +1010,8 @@
+ 			print_found(buffer[i]);
+ 		else
+ 			print_ascii(buffer[i]);
++		free(G.shown[i]);
++		G.shown[i] = key[i];
+ 	}
+ 	if ((option_mask32 & (FLAG_E|FLAG_F))
+ 	 && G.eof_error_ok <= 0
+@@ -1417,6 +1502,7 @@
+ 	}
+ 
+ 	pattern_valid = 1;
++	G.pattern_gen++;
+ 	match_pos = 0;
+ 	fill_match_lines(0);
+ 	while (match_pos < num_matches) {
+@@ -1761,6 +1847,7 @@
+ 		/* TODO: (1) also bind ^R, ^L to this?
+ 		 * (2) re-measure window size?
+ 		 */
++		G.shown_n = 0;	/* what is on the screen is not known: all of it */
+ 		buffer_print();
+ 		break;
+ 	/*case 'R':
