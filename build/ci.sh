@@ -292,12 +292,13 @@ lockguard() {
   if ARSENAL="$t/s" bash -c '. arsenal/provision-lib.sh; lock_check "$ARSENAL"' >/dev/null 2>&1; then
     echo "  FAIL: lock_check passed a staging whose bytes drifted from the lock" >&2; bad=1
   fi
-  # one row may be absent (viquest: its source is not public yet) -- and that
-  # leave covers absence only. staged with the wrong bytes it is refused.
+  # no row may be absent: viquest was the one leave, until its source went
+  # public. missing it is refused, and so is the wrong bytes
   printf 'the-nmap-binary\n' > "$t/s/nmap"
   printf 'viquest  viquest@0(test)  5  %s\n' "$(printf 'game\n' | sha256sum | cut -d' ' -f1)" >> "$t/s/arsenal.lock"
-  if ARSENAL="$t/s" bash -c '. arsenal/provision-lib.sh; lock_check "$ARSENAL"' >/dev/null 2>&1; then :
-  else echo "  FAIL: lock_check refused a staging for lacking the one row allowed to be absent" >&2; bad=1; fi
+  if ARSENAL="$t/s" bash -c '. arsenal/provision-lib.sh; lock_check "$ARSENAL"' >/dev/null 2>&1; then
+    echo "  FAIL: lock_check passed a staging that lacks an attested tool" >&2; bad=1
+  fi
   printf 'not the game\n' > "$t/s/viquest"
   if ARSENAL="$t/s" bash -c '. arsenal/provision-lib.sh; lock_check "$ARSENAL"' >/dev/null 2>&1; then
     echo "  FAIL: lock_check passed a viquest whose bytes are not the attested ones" >&2; bad=1
@@ -315,7 +316,7 @@ lockguard() {
   [ ! -e "$t/p3/tools/provision.sh" ] && [ ! -e "$t/p3/tools/a" ] \
     || { echo "  FAIL: populate shipped a name arsenal.lock does not attest" >&2; bad=1; }
   rm -rf "$t"
-  [ "$bad" = 0 ] && printf '  \033[1;32mmatch passes, a drifted byte is refused, only viquest may be absent, only attested names ship\033[0m\n'
+  [ "$bad" = 0 ] && printf '  \033[1;32mmatch passes, a drifted byte is refused, nothing attested may be absent, only attested names ship\033[0m\n'
   return $bad
 }
 

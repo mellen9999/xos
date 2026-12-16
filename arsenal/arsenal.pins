@@ -50,10 +50,4 @@ minisign      git   https://github.com/jedisct1/minisign                        
 dvtm          git   https://github.com/martanne/dvtm                                       7e39b34896f7e1832f0138afc35fcde2377ee198
 rsync         url   https://download.samba.org/pub/rsync/src/rsync-3.5.1.tar.gz             c55f9c9dc10fb8bec397b399a0fdded53cc9a2d8e30891bb0d63724d25c37bef
 qrencode      git   https://github.com/fukuchi/libqrencode                                  715e29fd4cd71b6e452ae0f4e36d917b43122ce8
-# viquest's source is not public yet: the game is still proving itself. so its
-# ref is a path, the repo mounted read-only from the build host
-# (XOS_VIQUEST_SRC, default ~/projects/viquest), and a host without it skips
-# the tool with a line saying so. the commit pins it all the same -- a sha1
-# over the tree does not care which disk the bytes came off. the day it has a
-# public home, only the ref column changes.
-viquest       git   file:///src/viquest                                                     f3578e9f4bb22ec7825c9bea14900e42d4150470
+viquest       git   https://github.com/mellen9999/viquest                                    8a189f64b7bc58d848d0ee04983c00c039d44f84

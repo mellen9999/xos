@@ -546,10 +546,6 @@ is the post-build attestation, source + sha256:
 | kiwix-serve | serves offline zims (wikipedia, survival docs) on localhost |
 | kiwix-search | greps the zim corpus without a server |
 
-one row is not yours to rebuild yet: viquest's source is not public while the game
-proves itself. its commit is pinned like the rest, and a host without the source
-builds and provisions everything else, and says so.
-
 `sh ~/tools/arsenal` lists every carried tool on the stick itself, one line each,
 and cross-checks `arsenal.lock` so an attested-but-missing or present-but-unattested
 binary shows up loud instead of hiding. `arsenal <tool>` prints that tool's

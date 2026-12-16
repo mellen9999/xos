@@ -34,14 +34,8 @@ OUT="${1:-arsenal}"; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)  # absolute: -v be
 SELF=$(cd "$(dirname "$0")" && pwd)                            # holds arsenal.pins
 [ -f "$SELF/arsenal.pins" ] || { echo "no arsenal.pins beside $0 -- refusing to build unpinned" >&2; exit 1; }
 command -v docker >/dev/null || { echo "no docker" >&2; exit 1; }
-# viquest's source is a repo on this host, not a url (see arsenal.pins). mount
-# it only when it is there: docker would otherwise create the missing path,
-# root-owned, on the host.
-VQ="${XOS_VIQUEST_SRC:-$HOME/projects/viquest}"
-set --
-[ -d "$VQ/.git" ] && set -- -v "$VQ":/src/viquest:ro
 
-docker run --rm -i --network host -v "$OUT":/out -v "$SELF/arsenal.pins":/pins:ro -v "$SELF/patches":/patches:ro "$@" alpine:3.20 sh -e <<'INNER'
+docker run --rm -i --network host -v "$OUT":/out -v "$SELF/arsenal.pins":/pins:ro -v "$SELF/patches":/patches:ro alpine:3.20 sh -e <<'INNER'
 apk add --no-cache build-base git wget tar libpcap-dev linux-headers \
   zlib-dev zlib-static openssl-dev openssl-libs-static bzip2-static \
   ncurses-dev ncurses-static pkgconf perl autoconf automake libtool cargo \
@@ -200,9 +194,6 @@ patch_src() {
 # binary: it replays its own whole world (--selfcheck) before it is allowed
 # into /out.
 ( set -e; log viquest
-  [ -d /src/viquest ] || { log "viquest: no source on this host (XOS_VIQUEST_SRC) -- skipped"; exit 0; }
-  # the mounted repo belongs to the host's user, not the container's root
-  git config --global --add safe.directory /src/viquest/.git
   clone_pinned viquest /s/viquest
   cd /s/viquest
   make static CC=gcc CFLAGS="-O2 -fPIE" LDFLAGS="-static-pie" \

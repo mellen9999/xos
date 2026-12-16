@@ -28,7 +28,7 @@ _lk_script() {
 lock_check() {
   _lk_dir="$1"; _lk_lock="$_lk_dir/arsenal.lock"
   [ -f "$_lk_lock" ] || { echo "  FAIL: no arsenal.lock in $_lk_dir -- cannot verify the staging" >&2; return 1; }
-  _lk_miss=""; _lk_drift=""; _lk_scripts=""; _lk_opt=""
+  _lk_miss=""; _lk_drift=""; _lk_scripts=""
   while read -r _n _src _bytes _sha; do
     case "$_n" in ''|'#'*) continue ;; esac
     case "$_n" in
@@ -44,11 +44,6 @@ lock_check() {
           [ "$_h" = "$_sha" ] || _lk_drift="$_lk_drift $_n"
         fi
         continue ;;
-      # viquest's source is not public yet (arsenal.pins says why), so a host
-      # that cannot build it stages without it: absent is said out loud and
-      # left behind, present is held to its sha like any other row. this arm
-      # goes the day the source has a public home.
-      viquest)  [ -f "$_lk_dir/viquest" ] || { _lk_opt="$_lk_opt $_n"; continue; } ;;
     esac
     # a flat binary (file.mgc included): must exist and hash to its row.
     if [ ! -f "$_lk_dir/$_n" ]; then _lk_miss="$_lk_miss $_n"
@@ -57,7 +52,6 @@ lock_check() {
       [ "$_h" = "$_sha" ] || _lk_drift="$_lk_drift $_n"
     fi
   done < "$_lk_lock"
-  if [ -n "$_lk_opt" ]; then echo "  note: attested, not staged, and allowed to be -- the stick goes without:$_lk_opt" >&2; fi
   [ -z "$_lk_miss$_lk_drift" ] && return 0
   echo "  FAIL: the arsenal staging in $_lk_dir does not match its arsenal.lock." >&2
   [ -n "$_lk_miss" ]  && echo "    attested but not staged:$_lk_miss" >&2
