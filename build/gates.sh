@@ -1524,6 +1524,19 @@ G51
   # 0022: a URL a header could ride in on is refused before any connect
   { timeout 10 ./busybox wget -q -O /dev/null 'http://127.0.0.1:9/a b' 2>&1 || :; } | has 'Unencoded control character' \
     || { g46=FAIL; printf '    built wget sends a URL with a space in it: 0022 is not in the binary\n' >&2; }
+  # 0025: a write that fails is an error. on a full disk awk, grep and wc each
+  # exited 0, so 'awk ... > t && mv t f' put what fitted in place of f; awk
+  # names a file it lost, and with room each still exits 0
+  local a46 x46
+  for a46 in awk grep wc; do
+    case $a46 in awk) x46=1 ;; grep) x46=. ;; wc) x46=-l ;; esac
+    ./busybox "$a46" "$x46" < build.sh > /dev/full 2>/dev/null \
+      && { g46=FAIL; printf '    built %s exits 0 on a full disk: 0025 is not in the binary\n' "$a46" >&2; }
+    ./busybox "$a46" "$x46" < build.sh > /dev/null 2>&1 \
+      || { g46=FAIL; printf '    built %s fails with room to write: 0025 broke it\n' "$a46" >&2; }
+  done
+  { ./busybox awk 'BEGIN { print 1 > "/dev/full" }' 2>&1 || :; } | has '^awk: write error: /dev/full$' \
+    || { g46=FAIL; printf '    built awk does not say which file it lost: 0025 is not in the binary\n' >&2; }
   # 0023: tar tv shows a name's escape as ?. and PATH_TRAVERSAL_PROTECTION
   # (busybox.config.features), not a patch but the same kind of hole: cpio
   # will not write above the directory it unpacks in

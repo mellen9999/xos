@@ -1,0 +1,136 @@
+a write that fails is an error: awk, grep, wc, sha256sum, ls and the
+rest no longer exit 0 when their output never reached the disk.
+
+an applet's last output sits in stdio's buffer until exit() flushes it,
+and exit() cannot report the write failing. so on a full disk
+"grep -v x f > t && mv t f" exited 0 and mv put what fitted in place of
+f -- a 3000-line ledger became 143 lines. fflush_stdout_and_exit (wc,
+the sums) did check, but only what fflush found: a write that failed
+before it left the buffer empty and just the error flag set. awk
+leaves through its own exit, and never looked at the files its
+print > "file" opened either. cat, sed and sort already said so.
+
+stdout_write_failed() flushes stdout and checks the error flag too.
+an applet that returns 0, and fflush_stdout_and_exit, go through it: a
+failure says "write error" (and why, when the flush itself failed) and
+exits non-zero. awk runs it and checks every file it wrote, naming the
+one that lost data, and exits 2 as gawk does. an applet that failed
+already said why and is left alone. a pipe or socket whose reader went
+away is no failure -- with SIGPIPE ignored, "awk ... | head -1" stays
+quiet and 0, as before.
+
+How it was checked: awk, grep, wc -l, sha256sum, ls and hexdump with
+their output on /dev/full each exit non-zero saying "write error",
+where every one exited 0; awk's print > "/dev/full" names the file; an
+"exit 3" keeps its 3; with room, each exits 0 as before; piped into
+head -1 with SIGPIPE ignored, awk and grep stay quiet. G46 runs it.
+
+--- a/include/libbb.h
++++ b/include/libbb.h
+@@ -1161,6 +1161,7 @@
+ int fflush_all(void) FAST_FUNC;
+ void fflush_stdout_and_exit(int retval) NORETURN FAST_FUNC;
+ void fflush_stdout_and_exit_SUCCESS(void) NORETURN FAST_FUNC;
++int stdout_write_failed(void) FAST_FUNC;
+ int fclose_if_not_stdin(FILE *file) FAST_FUNC;
+ FILE* xfopen(const char *filename, const char *mode) FAST_FUNC;
+ /* Prints warning to stderr and returns NULL on failure: */
+--- a/libbb/fflush_stdout_and_exit.c
++++ b/libbb/fflush_stdout_and_exit.c
+@@ -11,10 +11,35 @@
+ /* Attempt to fflush(stdout), and exit with an error code if stdout is
+  * in an error state.
+  */
++/* stdout lost a write: say so, and return 1. Checking only what fflush
++ * finds is not enough -- a write that failed earlier left the buffer
++ * empty and only the error flag set, so "wc -l f >/dev/full" said
++ * nothing and exited 0. A pipe or socket whose reader went away is not
++ * news (the reader chose to stop); a file or device that lost data is.
++ * errno is the reason when this fflush failed, else none is given.
++ * The flag is cleared, so a NOFORK applet after this one starts clean.
++ */
++int FAST_FUNC stdout_write_failed(void)
++{
++	struct stat st;
++
++	errno = 0;
++	if (!(fflush(stdout) | ferror(stdout)))
++		return 0;
++	clearerr(stdout);
++	if (fstat(STDOUT_FILENO, &st) == 0
++	 && (S_ISFIFO(st.st_mode) || S_ISSOCK(st.st_mode))
++	) {
++		return 0;
++	}
++	bb_simple_perror_msg(bb_msg_write_error);
++	return 1;
++}
++
+ void FAST_FUNC fflush_stdout_and_exit(int retval)
+ {
+-	if (fflush(stdout))
+-		bb_simple_perror_msg_and_die(bb_msg_standard_output);
++	if (stdout_write_failed() && retval == 0)
++		retval = xfunc_error_retval ? xfunc_error_retval : EXIT_FAILURE;
+ 	xfunc_error_retval = retval;
+ 	/* In case we are in NOFORK applet. Do not exit() directly,
+ 	 * but use xfunc_die() */
+--- a/libbb/appletlib.c
++++ b/libbb/appletlib.c
+@@ -978,6 +978,13 @@
+ 	argc = string_array_len(argv);
+ 	xfunc_error_retval = applet_main[applet_no](argc, argv);
+ 
++	/* What is still buffered goes out at exit(), where a failed write
++	 * is lost: "grep -v x f >t && mv t f" on a full disk exited 0 and
++	 * mv put what fitted in place of f. An applet that failed already
++	 * said why. */
++	if (xfunc_error_retval == 0 && stdout_write_failed())
++		xfunc_error_retval = EXIT_FAILURE;
++
+ 	/* Note: applet_main() may also not return (die on a xfunc or such) */
+ 	xfunc_die();
+ }
+--- a/editors/awk.c
++++ b/editors/awk.c
+@@ -3711,6 +3711,7 @@
+ static int awk_exit(void)
+ {
+ 	unsigned i;
++	int err;
+ 
+ 	if (!exiting) {
+ 		exiting = TRUE;
+@@ -3718,16 +3719,31 @@
+ 		evaluate(endseq.first, &G.exit__tmpvar);
+ 	}
+ 
+-	/* waiting for children */
++	/* A print that never reached its file is an error, not exit 0: on a
++	 * full disk "awk ... f >t && mv t f" put what fitted in place of f. */
++	err = stdout_write_failed();
++
++	/* waiting for children; closing what print > "file" opened */
+ 	for (i = 0; i < fdhash->csize; i++) {
+ 		hash_item *hi;
+ 		hi = fdhash->items[i];
+ 		while (hi) {
+ 			if (hi->data.rs.F && hi->data.rs.is_pipe)
+ 				pclose(hi->data.rs.F);
++			else if (hi->data.rs.F && hi->data.rs.F != stdin
++			 && hi->data.rs.F != stdout && hi->data.rs.F != stderr
++			) {
++				errno = 0;
++				if (ferror(hi->data.rs.F) | fclose(hi->data.rs.F)) {
++					bb_perror_msg("%s: %s", bb_msg_write_error, hi->name);
++					err = 1;
++				}
++			}
+ 			hi = hi->next;
+ 		}
+ 	}
++	if (err && G.exitcode == 0)
++		G.exitcode = 2;
+ 
+ 	exit(G.exitcode);
+ }
