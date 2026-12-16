@@ -233,6 +233,23 @@ serial_ask() {
 	return 0
 }
 
+# serial_setup DEV -- a usb-serial line as its terminal expects it: the vt
+# baud, 8N1, xon/xoff and no hardware flow control, 80x24 until the terminal
+# says otherwise. at boot, and again when an adapter pulled out comes back --
+# as a new device, with the driver's defaults.
+# busybox stty aborts the WHOLE command at the first option a device rejects,
+# so cramming baud, flow control and geometry into one call let a flag the
+# ftdi ttyUSB refuses take the trailing `rows 24 cols 80` down with it -- the
+# line got its baud (first) and no size (last), and A20's serial-size check
+# caught exactly that. split by concern so a rejected flag can only lose
+# itself: baud+framing, then xon/xoff (before -crtscts, which an ftdi may
+# refuse), then the geometry the brief-height gate is measured on.
+serial_setup() {
+	stty -F "$1" "$SERIAL_BAUD" cs8 -parenb -cstopb 2>/dev/null
+	stty -F "$1" ixon ixoff -crtscts 2>/dev/null
+	stty -F "$1" rows 24 cols 80 2>/dev/null
+}
+
 # serial_line DEV -- set up a serial line for the next login: what `term`
 # (/etc/shrc) saved for it -- a name, a size, a speed, one line of
 # "NAME ROWS COLS BAUD" with - for any not said -- else xos.term, else what
@@ -1340,8 +1357,12 @@ console_loop() {
 	_term0=$_term
 	while : ; do
 		# a usb adapter pulled out takes its device with it. wait for it to come
-		# back, quietly: failing to open it put an error on the screen every 30s
-		while [ -n "$_wire" ] && [ ! -c "$_dev" ]; do sleep 2; done
+		# back, quietly -- failing to open it put an error on the screen every
+		# 30s -- and set the line up again, as it comes back new
+		if [ -n "$_wire" ] && [ ! -c "$_dev" ]; then
+			while [ ! -c "$_dev" ]; do sleep 2; done
+			serial_setup "$_dev"
+		fi
 		_t0=$(date +%s 2>/dev/null || echo 0)
 		# a serial line asks its terminal, at every login: one switched on,
 		# swapped or set to 132 columns since is seen at the next
@@ -1436,16 +1457,7 @@ _conreal=$(cat /sys/class/tty/console/active 2>/dev/null); _conreal=${_conreal##
 for _s in /dev/ttyUSB* /dev/ttyACM*; do
 	[ -c "$_s" ] || continue
 	[ "${_s#/dev/}" = "$_conreal" ] && continue
-	# busybox stty aborts the WHOLE command at the first option a device
-	# rejects, so cramming baud, flow control and geometry into one call let a
-	# flag the ftdi ttyUSB refuses take the trailing `rows 24 cols 80` down with
-	# it -- the line got its baud (first) and no size (last), and A20's
-	# serial-size check caught exactly that. split by concern so a rejected flag
-	# can only lose itself: baud+framing, then xon/xoff (before -crtscts, which
-	# an ftdi may refuse), then the geometry the brief-height gate is measured on.
-	stty -F "$_s" "$SERIAL_BAUD" cs8 -parenb -cstopb 2>/dev/null
-	stty -F "$_s" ixon ixoff -crtscts 2>/dev/null
-	stty -F "$_s" rows 24 cols 80 2>/dev/null
+	serial_setup "$_s"
 	console_loop "$_s" &
 	spawned=$((spawned + 1))
 done
@@ -1499,6 +1511,18 @@ if cmdline_has xos.test; then
 		_v=$!; sleep 1
 		printf 'serial-abduco-flow: %s\n' "$(stty -F "${_ser%% *}" -a 2>/dev/null | tr ' ' '\n' | grep -x -- '-\{0,1\}ixon')"
 		wait "$_v" 2>/dev/null
+		# pulled out and put back: the stand-in at the far end (A20) unplugs the
+		# adapter when it reads this, and plugs it back in. the login must come
+		# back on its own and ask the terminal again. only where a terminal
+		# answered: a silent line has nobody there to do it
+		if [ "$(cat "/tmp/console.term.$_sb" 2>/dev/null)" != "$SERIAL_TERM" ]; then
+			rm -f "/tmp/console.term.$_sb"
+			printf 'xos-test-replug\r\n' >"${_ser%% *}"
+			_w=0
+			until [ -e "/tmp/console.term.$_sb" ] || [ "$_w" -ge 20 ]; do sleep 1; _w=$((_w + 1)); done
+			printf 'serial-replug: %s %s\n' "$(cat "/tmp/console.term.$_sb" 2>/dev/null || echo none)" \
+				"$(stty -F "${_ser%% *}" speed 2>/dev/null)"
+		fi
 	fi
 	# the home as a session will find it: after the real p3 mount (A16) or on
 	# the tmpfs when nothing was unlocked (A9). root-only either way -- the

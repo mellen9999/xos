@@ -260,17 +260,47 @@ boot_usbserial() {
 # stopped at 999;999 (the size) -- as the real terminal would. wait=on holds
 # qemu until the stand-in is connected, so no question is asked of nobody.
 boot_usbserial_vt420() {
-	local usb sock=$XT/xos-a20.sock rpid
+	local usb sock=$XT/xos-a20.sock qmp=$XT/xos-a20.qmp rpid
 	mapfile -t usb < <(usb_stick "$1")
-	rm -f "$sock"
-	python3 - "$sock" <<'PY' &
-import socket, sys, time
+	rm -f "$sock" "$qmp" "$XT/xos-a20.asked"
+	# and when init writes xos-test-replug down the line, the stand-in pulls the
+	# adapter out (qmp device_del) and, 3s on, puts it back: the line's login
+	# must come back and ask again. it counts the times it was asked, for A20
+	python3 - "$sock" "$qmp" "$XT/xos-a20.asked" <<'PY' &
+import json, socket, sys, time
 for _ in range(600):
     try:
         c = socket.socket(socket.AF_UNIX); c.connect(sys.argv[1]); break
     except OSError:
         time.sleep(0.1)
-buf = b''
+
+
+def replug():
+    # out, and once qemu says it is gone, back in 3s later. a reply that is an
+    # error ends the wait as a return does; a socket silent for 15s ends it all
+    q = socket.socket(socket.AF_UNIX); q.settimeout(15)
+    for _ in range(50):
+        try:
+            q.connect(sys.argv[2]); break
+        except OSError:
+            time.sleep(0.1)
+    f = q.makefile('rw')
+    f.readline()
+    for cmd, until in (({'execute': 'qmp_capabilities'}, 'return'),
+                       ({'execute': 'device_del', 'arguments': {'id': 'ser0'}}, 'DEVICE_DELETED'),
+                       ({'execute': 'device_add', 'arguments': {'driver': 'usb-serial', 'id': 'ser0', 'chardev': 'usbtty',
+                                                               'bus': 'xhci.0', 'always-plugged': True}}, 'return')):
+        f.write(json.dumps(cmd) + '\n'); f.flush()
+        while True:
+            r = json.loads(f.readline())
+            if 'error' in r or r.get('event') == until or (until == 'return' and 'return' in r):
+                break
+        if until == 'DEVICE_DELETED':
+            time.sleep(3)
+    q.close()
+
+
+buf, asked = b'', 0
 while True:
     d = c.recv(4096)
     if not d:
@@ -280,15 +310,25 @@ while True:
         if q in buf:
             buf = buf.replace(q, b'', 1)
             c.sendall(a)
+            if q == b'\x1b[>c':
+                asked += 1
+                open(sys.argv[3], 'w').write('%d\n' % asked)
+    if b'xos-test-replug' in buf:
+        buf = b''
+        try:
+            replug()
+        except (OSError, ValueError):
+            pass
 PY
 	rpid=$!
 	timeout 360 qemu-system-x86_64 -machine q35,smm=on -m 512 \
 		"${QEMU_FW[@]}" "${usb[@]}" \
 		-chardev socket,id=usbtty,path="$sock",server=on,wait=on \
-		-device usb-serial,chardev=usbtty,bus=xhci.0,always-plugged=on \
+		-device usb-serial,id=ser0,chardev=usbtty,bus=xhci.0,always-plugged=on \
+		-qmp unix:"$qmp",server=on,wait=off \
 		-nic user,model=virtio-net-pci \
 		-nographic -no-reboot < /dev/null 2>&1
-	kill "$rpid" 2>/dev/null; wait "$rpid" 2>/dev/null; rm -f "$sock"
+	kill "$rpid" 2>/dev/null; wait "$rpid" 2>/dev/null; rm -f "$sock" "$qmp"
 }
 
 flip() { python3 -c "import pathlib;p=pathlib.Path('$1');b=bytearray(p.read_bytes());b[$2]^=1;p.write_bytes(bytes(b))"; }
@@ -1384,6 +1424,16 @@ else
 		-ixon) bad "abduco attached on the serial line turned xon/xoff off" ;;
 		*)     bad "no serial-abduco-flow line: abduco's flags on the serial line were never read" ;;
 	esac
+	# the adapter pulled out and put back: the login comes back on its own, the
+	# line set up again (19200, not the driver's 9600), the terminal asked
+	# again -- and nothing said on the screen while the line was gone
+	grep -q 'serial-replug: vt420 19200' <<< "$ser420" \
+		&& [ "$(cat "$XT/xos-a20.asked" 2>/dev/null)" = 2 ] \
+		&& ok "an adapter pulled out and put back gets its login again, at 19200, the terminal asked again" \
+		|| bad "the line did not come back from a replug ($(grep -o 'serial-replug: .*' <<< "$ser420"), asked $(cat "$XT/xos-a20.asked" 2>/dev/null || echo 0)x)"
+	grep -qE "can't (open|create) /dev/ttyUSB" <<< "$ser420" \
+		&& bad "the pulled-out line put open errors on the console" \
+		|| ok "the pulled-out line was waited for without a word on the console"
 	assert_complete "$ser420" "A20 answering-terminal boot"
 fi
 
