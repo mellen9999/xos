@@ -1,0 +1,305 @@
+vi: ^O and ^I go back and forward through the jumps made, as vim.
+
+What 0011 left named: there was no ^O and no ^I. 0005 kept '' as vim
+keeps it, the place the last jump began, and no more than that one.
+
+Added:
+  every jump puts where it began on a list, the newest last, 100 at most
+    and the oldest off the front: G gg H L M % n N / ? * # { } ' ` u and
+    ^R, the keys that set ''. :g puts its start on once, before it begins,
+    and only when a line matched; nothing it does inside goes on. :5 does
+    not, as in vim. A search or a mark that lands on its own start goes
+    on all the same; a search that finds nothing does not
+  ^O goes to the entry before, ^I (Tab) to the one after, and a count
+    goes that many. ^O from the end first puts where the cursor stands on
+    the list, so ^I comes back to it
+  the list keeps one entry a line: one a later entry shares a line with
+    drops out, and ^O and ^I keep their place in what is left. Entries
+    move with the lines when lines go in or out above them
+  past either end, onto a line the file no longer has, in a selection or
+    after an operator, ^O and ^I ring the bell and the cursor stays; in a
+    selection it stays lit. A file starts the list with one entry, its
+    first line, as vim's does
+
+Now as vim:
+  :norm ran its keys as if inside an operator, so gv and ^O in it rang
+    the bell; they run as typed
+
+Left as it was, and vim differs:
+  ^O in insert mode types a ^O; vim runs one command and comes back to
+    insert. No lesson here teaches it
+  :e! (and :e of the file open) starts the list over, as it does every
+    mark; vim keeps both, and the cursor where it was
+  ( and ) do not move; vim goes a sentence back and on
+  the : line takes ^V as a key like any other; vim's puts the next key in
+    as it is, so :norm with a ^V^O in it differs
+  in a file with no lines, dd, x, dG and dgg make an undo step that holds
+    nothing, so the u after them takes back nothing; vim makes none, and
+    its u takes back the change before
+
+How it was checked: 253 more rows of keys typed at a terminal into vim 9.1
+and into this vi -- jumps of each kind and ^O and ^I after them, counts
+past either end, a search that finds nothing, :g, :norm, u and ^R, and
+runs of random jumps and edits with ^O and ^I among them -- and the two
+left the same bytes behind in every one; they are in the table, which G70
+types into each build, and the vi before this patch gets 118 of them
+wrong. Of 1,599 runs, 1,467 of them random, 1,461 ended the same in
+both; the rest are the cases named above. Every row of the earlier
+patches' checks ends as it did. All of it again with the address and
+undefined-behaviour sanitizers compiled in: nothing read or wrote outside
+the text. vi.c was compiled with every optional feature off, every one on
+(regex search too) and each one off in turn, and warns of nothing it did
+not before.
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -509,17 +509,23 @@
+ 	smallint yank_append;    // it was named "A to "Z: add to it
+ 	// a mark is a line and a column, as in vim, and no place in text[]:
+ 	// a-z, A-Z, where the last jump began ('' and ``), the one before,
+-	// and where the last selection began and ended
++	// where the last selection began and ended, the jump list, and where
++	// the jump under way began
+ 	struct vi_mark {
+ 		int line;	// from 1. 0: not set
+ 		int col;
+-	} mark[56];
++	} mark[56 + 100 + 1];
+ #define MARK_PC  52
+ #define MARK_PPC 53
+ #define MARK_VS  54
+ #define MARK_VE  55
+-#define MARK_LT  56	// '< and '>: the one of the two that comes first, or last
+-#define MARK_GT  57
++#define MARK_JL  56	// the jump list, oldest first (vim's w_jumplist)
++#define JL_N     100	// as long as vim's (JUMPLISTSIZE)
++#define MARK_JP  (MARK_JL + JL_N)	// where the jump under way began
++#define MARK_LT  (MARK_JP + 1)	// '< and '>: the one of the two that comes first, or last
++#define MARK_GT  (MARK_JP + 2)
++	int jl_n, jl_at;	// how many are on the list, and where ^O ^I stand
++	char mark_key;		// the key of the jump under way
+ // a mark whose line is cut stays, at the line after (vim's one_adjust_nodel)
+ #define MARK_STAYS(i) ((i) >= 26 && (i) < (int)ARRAY_SIZE(mark) && (i) != MARK_PC && (i) != MARK_PPC)
+ #if VI_GLOBAL
+@@ -748,6 +754,9 @@
+ #define mark_jmp       (G.mark_jmp      )
+ #define mark_from      (G.mark_from     )
+ #define mark_mods      (G.mark_mods     )
++#define jl_n           (G.jl_n          )
++#define jl_at          (G.jl_at         )
++#define mark_key       (G.mark_key      )
+ #define restart        (G.restart       )
+ #define term_orig      (G.term_orig     )
+ #define cindex         (G.cindex        )
+@@ -2060,31 +2069,109 @@
+ // get somewhere.
+ static void mark_jump(int always)
+ {
++#if VI_GLOBAL
++	if (gm_all)	// vim: :g made its one jump before it began
++		return;
++#endif
+ 	mark[MARK_PPC] = mark[MARK_PC];
+ 	mark_set(MARK_PC, dot);
++	mark[MARK_JP] = mark[MARK_PC];
+ 	mark_jmp = 1 + always;
+ 	mark_from = dot - text;
+ 	mark_mods = modified_count;
+ }
+ 
++// Where a jump began goes on the end of the list, the oldest off its
++// front when it is full, and ^O ^I stand past the end again (vim's
++// setpcmark)
++static void jl_push(struct vi_mark m)
++{
++	if (jl_n == JL_N) {
++		memmove(&mark[MARK_JL], &mark[MARK_JL + 1], (JL_N - 1) * sizeof(mark[0]));
++		jl_n--;
++	}
++	mark[MARK_JL + jl_n++] = m;
++	jl_at = jl_n;
++}
++
+ // The command is over. A search, a mark, ... that failed was no jump: the
+ // place to go back to is the one from before it. Else vim's checkpcmark:
+ // a jump that ends where it began, or whose place was cut since, gives
+ // way to the one before it, if that is still there.
+ static void mark_jumped(void)
+ {
+-	int same;
++	int same, went;
+ 
+ 	if (!mark_jmp)
+ 		return;
++#if VI_GLOBAL
++	if (gm_all)	// :g's own jump is done when :g is
++		return;
++#endif
+ 	same = (mark[MARK_PC].line == count_nl(text, dot) + 1
+ 		&& mark[MARK_PC].col == dot - begin_line(dot));
+-	if ((mark_jmp == 1 && dot - text == mark_from && modified_count == mark_mods)
+-	 || ((same || !mark[MARK_PC].line) && mark[MARK_PPC].line)
+-	) {
++	went = !(mark_jmp == 1 && dot - text == mark_from && modified_count == mark_mods);
++	if (!went || ((same || !mark[MARK_PC].line) && mark[MARK_PPC].line))
+ 		mark[MARK_PC] = mark[MARK_PPC];
+-	}
++	// on the list: every jump that was made. a search or a mark that
++	// found the very place it began was made, all the same
++	if (!cmd_error && mark[MARK_JP].line
++	 && (went || (mark_key && strchr("nN/?*#'`%", mark_key))))
++		jl_push(mark[MARK_JP]);
+ 	mark_jmp = 0;
++	mark_key = 0;
++}
++
++// The list loses each entry a later one shares a line with, and ^O ^I
++// keep their place in what is left (vim's cleanup_jumplist)
++static void jl_clean(void)
++{
++	int from, to = 0, i;
++
++	for (from = 0; from < jl_n; from++) {
++		if (jl_at == from)
++			jl_at = to;
++		for (i = from + 1; i < jl_n; i++)
++			if (mark[MARK_JL + i].line == mark[MARK_JL + from].line)
++				break;
++		if (i == jl_n)
++			mark[MARK_JL + to++] = mark[MARK_JL + from];
++	}
++	if (jl_at == jl_n)
++		jl_at = to;
++	jl_n = to;
++}
++
++// ^O (n < 0) and ^I: n places along the list. The first ^O from its end
++// puts where the cursor is on it, so that ^I comes back (vim's movemark)
++static void jl_go(int n)
++{
++	char *p;
++	int pc = 0;
++
++	jl_clean();
++	if (!jl_n || jl_at + n < 0 || jl_at + n >= jl_n)
++		goto err;
++	if (jl_at == jl_n) {
++		pc = 1;
++		mark[MARK_PPC] = mark[MARK_PC];
++		mark_set(MARK_PC, dot);
++		jl_push(mark[MARK_PC]);
++		if (--jl_at + n < 0)
++			goto err;
++	}
++	jl_at += n;
++	p = mark_pos(MARK_JL + jl_at);
++	if (!p)		// its line is past the end now
++		goto err;
++	dot = p;
++	// vim's checkpcmark: only this ^O set the mark
++	if (pc && mark[MARK_PPC].line && mark[MARK_PC].line == count_nl(text, dot) + 1
++	 && mark[MARK_PC].col == dot - begin_line(dot))
++		mark[MARK_PC] = mark[MARK_PPC];
++	return;
++ err:
++	indicate_error();
+ }
+ 
+ // k lines came in: the marks from line "from" on go down with their text
+@@ -3709,6 +3796,9 @@
+ 	// init the marks
+ 	memset(mark, 0, sizeof(mark));
+ 	mark[MARK_PC].line = 1;
++	// vim's setpcmark as it opens the file: the list starts at its top
++	mark[MARK_JL] = mark[MARK_PC];
++	jl_n = jl_at = 1;
+ 	vi_mode = vmode = 0;
+ #endif
+ 	return rc;
+@@ -4041,7 +4131,9 @@
+ static void run_norm(const char *keys)
+ {
+ 	int d = norm_depth;
++	IF_VI_VISUAL(smallint nest = cmd_nest;)
+ 
++	IF_VI_VISUAL(cmd_nest = 0;)
+ 	norm_save[d] = macq_start;
+ 	norm_savep[d] = macq;
+ 	macq_start = macq = xstrdup(keys);
+@@ -4054,6 +4146,7 @@
+ 	norm_depth--;
+ 	macq_start = norm_save[d];
+ 	macq = norm_savep[d];
++	IF_VI_VISUAL(cmd_nest = nest;)
+ }
+ #endif
+ 
+@@ -4690,13 +4783,20 @@
+ 		// that is still there, as vim
+ 		b = count_lines(text, q);
+ 		e = count_lines(text, r);
+-		gm = gm_all = xmalloc((e - b + 1) * sizeof(gm[0]));
++		gm = xmalloc((e - b + 1) * sizeof(gm[0]));
+ 		for (l = b; l <= e; l++, q = next_line(q)) {
+ 			if (char_search(q, pat, (FORWARD << 1) | LIMITED)) {
+ 				gm[gm_n].line = l;
+ 				gm[gm_n++].col = 0;
+ 			}
+ 		}
++#  if ENABLE_FEATURE_VI_YANKMARK
++		// vim: :g that finds a line is one jump, from where it was typed,
++		// and nothing it runs is another
++		if (gm_n)
++			mark_jump(1);
++#  endif
++		gm_all = gm;
+ 		if (gm_n == 0) {
+ 			status_line_bold("Pattern not found: %s", pat);
+ 		} else {
+@@ -6794,8 +6894,10 @@
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 	// vim's jumps. "''" and "``" go back to where the last one began. u
+ 	// and ctrl-R over a selection are other commands
+-	if (c > 0 && c < 0x7f && strchr(vmode ? "'`GHLM%{}/?nN*#" : "'`GHLM%{}/?nN*#u\x12", c))
++	if (c > 0 && c < 0x7f && strchr(vmode ? "'`GHLM%{}/?nN*#" : "'`GHLM%{}/?nN*#u\x12", c)) {
+ 		mark_jump(strchr("GHLM*#", c) || (strchr("{}", c) && cmdcnt <= 1));
++		mark_key = c;
++	}
+ #endif
+ 	switch (c) {
+ 		//case 0x01:	// soh
+@@ -6914,6 +7016,19 @@
+ 			indicate_error();
+ 		break;
+ #endif
++#if ENABLE_FEATURE_VI_YANKMARK
++	case 15:		// ctrl-O  back along the jump list
++	case 9:			// ctrl-I, tab  on along it
++		// not a move for an operator, nor over a selection: the bell,
++		// and the selection stays (vim's checkclearopq)
++		if (vmode || cmd_nest > 1) {
++			indicate_error();
++			keep_index = TRUE;
++			break;
++		}
++		jl_go(c == 15 ? -(cmdcnt ? cmdcnt : 1) : (cmdcnt ? cmdcnt : 1));
++		break;
++#endif
+ 	default:			// unrecognized command
+ 		buf[0] = c;
+ 		buf[1] = '\0';
+@@ -7273,6 +7388,7 @@
+  dc4:
+ 		if (last_search_pattern[1] == '\0') {
+ 			status_line_bold("No previous search");
++			IF_FEATURE_VI_YANKMARK(mark_key = 0;)
+ 			break;
+ 		}
+ 		do {
+@@ -7290,6 +7406,7 @@
+ 				} else {	// pattern is nowhere in file
+ 					cmdcnt = 0;	// force exit from loop
+ 					msg = "Pattern not found";
++					IF_FEATURE_VI_YANKMARK(mark_key = 0;)
+ 				}
+ 				if (dir == FORWARD)
+ 					status_line_bold(msg, "BOTTOM", "TOP");
