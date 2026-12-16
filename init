@@ -170,16 +170,20 @@ serial_reply() {
 # `term NAME`) skips the model question: the operator said what it is. SIZE,
 # "ROWS COLS" from `term NAME RxC`, skips the size one the same way.
 serial_ask() {
-	local _st _r _rows _cols _e
+	local _st _r _rows _cols _e _heard=
 	if [ -n "$2" ]; then
 		stty rows "${2% *}" cols "${2#* }" 2>/dev/null
 		[ -n "$1" ] && return 0
 	fi
+	# a terminal said to read no ANSI escape (a wy60 in its own mode) is
+	# asked nothing: the questions would land on its screen as text
+	[ -n "$1" ] && ( . /etc/shrc; _nocsi "$1" ) </dev/null >/dev/null 2>&1 && return 0
 	_st=$(stty -g 2>/dev/null) || return 0
 	stty raw -echo 2>/dev/null || return 0
 	_e=$(printf '\033')
 	if [ -z "$1" ]; then
 		_r=$(serial_reply "${_e}[>c" c)
+		_heard=$_r
 		case "$_r" in
 			*'[>1;'*)  _r=vt220 ;;
 			*'[>18;'*) _r=vt330 ;;
@@ -190,7 +194,8 @@ serial_ask() {
 			*'[>64;'*) _r=vt520 ;;
 			*'[>65;'*) _r=vt525 ;;
 			*)	# no DA2, or a model with no terminfo here: ask its class
-				case "$(serial_reply "${_e}[c" c)" in
+				_r=$(serial_reply "${_e}[c" c); _heard=$_heard$_r
+				case "$_r" in
 					*'[?1;'*|*'[?1c'*)   _r=vt100 ;;
 					*'[?6;'*|*'[?6c'*)   _r=vt102 ;;
 					*'[?62;'*|*'[?62c'*) _r=vt220 ;;
@@ -208,6 +213,9 @@ serial_ask() {
 	fi
 	_r=$(serial_reply "${_e}7${_e}[999;999H${_e}[6n${_e}8" R)
 	stty "$_st" 2>/dev/null
+	# no answer: a terminal that reads no ANSI escape may have printed the
+	# questions as text. a return and spaces over them leave its line clean
+	case "$_heard$_r" in *"${_e}["*) ;; *) [ -z "$1" ] && printf '\r%40s\r' '' >&0 ;; esac
 	case "$_r" in *"${_e}["*R) ;; *) return 0 ;; esac
 	_r=${_r##*"${_e}["}; _r=${_r%R}
 	_rows=${_r%%;*}; _cols=${_r#*;}

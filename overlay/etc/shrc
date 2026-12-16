@@ -20,20 +20,22 @@ set -o vi
 # terminals whose terminfo cup is no CSI (G71 holds the two together); `term`
 # draws the prompt again when it changes TERM.
 _NOCSI="dumb vt52 wy50 wy60 wy99gt wy120 wy160 wy325 wy350 tvi910 tvi912 tvi920c tvi925 tvi950 adm3a adm5 h19 hz1500 ibm3151 qvt101"
+# _nocsi NAME -- true when the terminal NAME reads no ANSI escape: one in
+# _NOCSI, a variant of one (wy60-25), or a vt and two digits (vt05 vt50 vt52
+# vt55 vt61 -- never vt52*, which is the vt520 too). dec-vt52 is terminfo's
+# other spelling. init asks it too, before it asks a terminal anything
+_nocsi() {
+	local t=${1#dec-}
+	case " $_NOCSI " in *" $t "*|*" ${t%%-*} "*) return 0 ;; esac
+	case $t in vt[0-9][0-9]|vt[0-9][0-9][!0-9]*|'') return 0 ;; esac
+	return 1
+}
 _prompt() {
-	local e t
+	local e
 	e=$(printf '\033')
-	t=${TERM:-dumb}; t=${t#dec-}	# terminfo's other spelling: dec-vt52
 	PS1='\w \$ '
-	# a variant (wy60-25) is its model; vt and two digits is pre-ANSI
-	# (vt05 vt50 vt52 vt55 vt61), never vt52*, which is the vt520 too
-	case " $_NOCSI " in
-		*" $t "*|*" ${t%%-*} "*) PS1_CMD='\w [\$] ' ;;
-		*) case $t in
-			vt[0-9][0-9]|vt[0-9][0-9][!0-9]*) PS1_CMD='\w [\$] ' ;;
-			*) PS1_CMD="\\w \\[${e}[0;7m\\]\\\$\\[${e}[0m\\] " ;;
-		esac ;;
-	esac
+	if _nocsi "${TERM:-dumb}"; then PS1_CMD='\w [\$] '
+	else PS1_CMD="\\w \\[${e}[0;7m\\]\\\$\\[${e}[0m\\] "; fi
 }
 _prompt
 # the command you got wrong at the real prompt is the best thing learn could

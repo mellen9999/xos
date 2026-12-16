@@ -26,7 +26,9 @@ def fns(path, names):
 
 
 # -- serial_ask: name, pinned, size given, DA2 answer, DA1 answer, CPR answer, term, size
-ask = fns('init', ('serial_reply', 'serial_ask'))
+# serial_ask asks /etc/shrc's _nocsi about a pinned name: here, this tree's
+ask = fns('init', ('serial_reply', 'serial_ask')).replace('/etc/shrc', os.path.abspath('overlay/etc/shrc'))
+WIPE = b'\r' + b' ' * 40 + b'\r'
 cases = [
     ('vt420', '', '', '\x1b[>41;10;0c', None, '\x1b[48;132R', 'vt420', '48 132'),
     ('wyse 520 as a vt420', '', '', '\x1b[>99;1;0c', '\x1b[?64;1;2;6;8;9;15;18;21;22c', '\x1b[24;80R', 'vt420', '24 80'),
@@ -41,17 +43,27 @@ cases = [
     ('pinned and sized: nothing asked', 'wy60', '30 100', '\x1b[>41;10;0c', None, '\x1b[48;132R', 'vt320', '30 100'),
     ('a size that stopped nowhere', '', '', '\x1b[>41;10;0c', None, '\x1b[999;999R', 'vt420', '24 80'),
     ('garbage', '', '', 'z' * 64, None, 'R', 'vt320', '24 80'),
+    ('pinned, no ANSI: asked nothing', 'wy60', '', '\x1b[>41;10;0c', None, '\x1b[48;132R', 'vt320', '24 80'),
+    ('pinned variant, no ANSI', 'wy60-25', '', None, None, None, 'vt320', '24 80'),
+    ('pinned dec-vt52', 'dec-vt52', '', None, None, None, 'vt320', '24 80'),
+    ('pinned vt61', 'vt61', '', None, None, None, 'vt320', '24 80'),
 ]
+# what the terminal must see beyond the questions: nothing at all, the wipe
+# that clears questions a terminal printed as text, or no wipe
+see = {'silent: as before': 'wipe', 'garbage': 'wipe', 'vt420': 'nowipe', 'vt100': 'nowipe',
+       'pinned: no model asked': 'nowipe', 'pinned, no ANSI: asked nothing': 'nothing',
+       'pinned variant, no ANSI': 'nothing', 'pinned dec-vt52': 'nothing', 'pinned vt61': 'nothing'}
 for name, pin, size, da2, da1, cpr, want_t, want_s in cases:
     m, s = pty.openpty()
     sn = os.ttyname(s)
     script = ask + '_term=vt320\nstty -F %s rows 24 cols 80\nserial_ask "%s" "%s" <>%s\necho "term=$_term size=$(stty -F %s size)"\n' % (sn, pin, size, sn, sn)
     p = subprocess.Popen([bb, 'ash', '-c', script], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    buf, t0 = b'', time.time()
+    buf, got, t0 = b'', b'', time.time()
     while p.poll() is None and time.time() - t0 < 10:
         if not select.select([m], [], [], 0.05)[0]:
             continue
-        buf += os.read(m, 1024)
+        c = os.read(m, 1024)
+        buf += c; got += c
         for q, a in ((b'\x1b[>c', da2), (b'\x1b[c', da1), (b'\x1b[6n', cpr)):
             if q in buf:
                 buf = buf.replace(q, b'', 1)
@@ -63,11 +75,14 @@ for name, pin, size, da2, da1, cpr, want_t, want_s in cases:
         miss('serial_ask, %s: %r (want term=%s size=%s)' % (name, out, want_t, want_s))
     if time.time() - t0 > 3:
         miss('serial_ask, %s: %.1fs -- a login waits on this' % (name, time.time() - t0))
+    w = see.get(name)
+    if (w == 'nothing' and got) or (w == 'wipe' and WIPE not in got) or (w == 'nowipe' and WIPE in got):
+        miss('serial_ask, %s: the terminal was sent %r (want %s)' % (name, got, w))
 
 # -- term: what it saves, what it refuses, and that it saves nothing off a serial line
 src = open('overlay/etc/shrc').read()
 verb = re.search(r'^_TERMS=.*?\n', src, re.M).group(0) + re.search(r'^_NOCSI=.*?\n', src, re.M).group(0) \
-    + fns('overlay/etc/shrc', ('_prompt', 'term'))
+    + fns('overlay/etc/shrc', ('_nocsi', '_prompt', 'term'))
 
 
 def term(tty, body, home):
@@ -128,7 +143,7 @@ if nocsi != plain:
     miss("the prompt's _NOCSI is not learn's no-CSI terminals: +%s -%s" % (sorted(nocsi - plain), sorted(plain - nocsi)))
 
 # -- the vi-mode prompt mark: reverse where CSI is read, brackets where it is not
-pr = re.search(r'^_NOCSI=.*?\n', src, re.M).group(0) + fns('overlay/etc/shrc', ('_prompt',))
+pr = re.search(r'^_NOCSI=.*?\n', src, re.M).group(0) + fns('overlay/etc/shrc', ('_nocsi', '_prompt'))
 for t, esc in (('vt420', True), ('vt100', True), ('xterm', True), ('wy60', False), ('vt52', False),
                ('vt52-basic', False), ('adm3a', False), ('dumb', False), ('vt61', False),
                ('vt55', False), ('dec-vt52', False), ('wy60-25', False), ('vt520', True),
