@@ -1256,7 +1256,7 @@ if signed_ready A19; then
 	a19log=$XT/xos-a19-typed.log
 	# the marker is typed split ("OK" quoted) so the console's echo of the typed
 	# line can never satisfy the grep -- only the command's output joins it.
-	boot_typed "$XT/xos-a19p.img" "$a19e" testpass "$a19log" "" 'busybox true && echo TYPED-FG-"OK"' TYPED-FG-OK
+	boot_typed "$XT/xos-a19p.img" "$a19e" testpass "$a19log" "" 'busybox true && echo TYPED-FG-"OK"; echo P3-ERRORS-"$(cat /sys/fs/ext4/$(basename $(readlink -f /dev/mapper/xosstate))/errors_count 2>&1)"; grep " /tmp/home " /proc/mounts | grep -q remount-ro && echo P3-REMOUNT-"RO"; echo A19-PROBE-"DONE"' A19-PROBE-DONE
 	# the serial console shell has working job control: a typed command runs
 	# in the FOREGROUND and prints. it did not, on every serial console, for as
 	# long as the shell was started through cttyhack on /dev/console -- each
@@ -1272,6 +1272,14 @@ if signed_ready A19; then
 	# (busybox stat -f names ext4 "ext2/ext3"). nothing is typed at the shell:
 	# the lab console is a fifo with no controlling terminal, and a typed
 	# command there is backgrounded and never runs.
+	# the count init's unlock warning reads (p3_errors) resolves on a real p3,
+	# and p3 is mounted to stop taking writes at damage, not write on over it
+	grep -aq 'P3-ERRORS-0' "$a19log" \
+		&& ok "ext4's error count on p3 is readable where the unlock warning looks, and is 0" \
+		|| bad "p3's ext4 error count did not read as 0 ($(grep -ao 'P3-ERRORS-[^ ]*' "$a19log" | head -1))"
+	grep -aq 'P3-REMOUNT-RO' "$a19log" \
+		&& ok "p3 is mounted errors=remount-ro" \
+		|| bad "p3 is not mounted errors=remount-ro -- ext4 writes on over damage"
 	grep -aq 'state unlocked -- /tmp/home persists across reboots (0700, ext2/ext3)' "$a19log" \
 		&& ok "the unlocked p3 home is root-only (0700) on its own filesystem" \
 		|| bad "after a real unlock init did not report the p3 home as 0700 ext4 ($(grep -ao 'state unlocked -- [^\n]*' "$a19log" | head -1))"

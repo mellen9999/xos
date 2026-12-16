@@ -12,6 +12,13 @@ to boot this stick again as-is. reflash from source on a machine you trust
 the medium is dying -- replace it. `scrub` reads every covered byte on demand rather
 than waiting to hit the bad one.
 
+**`p3 has met N filesystem error(s)`.** ext4 found damage on p3 -- a stick wearing
+out, or one pulled mid-write -- and xos has no tool to mend it. copy off what
+matters now (`clone` it to a spare, or scp it out). meeting new damage turns p3
+read-only for the rest of the boot rather than writing on over it: saves fail
+with `Read-only file system`. to repair it, on any linux machine with the stick in:
+`cryptsetup open /dev/sdX3 p3 && e2fsck -f /dev/mapper/p3; cryptsetup close p3`.
+
 **the banner speaks the wrong fingerprint words.** different words mean a different
 or superseded image; no words at all mean a tampered one that won't verify. don't
 unlock p3. compare against the words you wrote down -- if they're wrong this isn't

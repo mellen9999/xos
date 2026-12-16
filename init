@@ -307,6 +307,11 @@ fi
 # the operator's emergency `poweroff` exited 0 and did nothing. INT is
 # ctrl-alt-del (kernel/ctrl-alt-del=0, above): the kernel sends it nowhere else.
 STATE_DIR=/tmp/home
+# p3_errors -- how many errors ext4 has recorded on the open p3, from its own
+# count; empty when p3 is not open
+p3_errors() {
+	cat "/sys/fs/ext4/$(basename "$(readlink -f /dev/mapper/xosstate 2>/dev/null)")/errors_count" 2>/dev/null
+}
 # p3_unmount [-l] -- unmount p3 wherever it is: over $HOME, or (vault mode)
 # read-only on the /tmp/p3ro sidecar. fails while anything still holds one.
 p3_unmount() {
@@ -1190,7 +1195,9 @@ state_open() {
 	# under /tmp because the root is read-only.
 	# the tmpfs home was made under umask 077; the persistent one carries
 	# whatever mode mkfs gave its root (0755). same rule for both: root only.
-	if mount -t ext4 -o nosuid,nodev,noexec /dev/mapper/xosstate "$STATE_DIR" 2>/dev/null; then
+	# errors=remount-ro: mkfs leaves ext4 to carry on past damage it finds,
+	# writing on over it; p3 stops taking writes instead, and says so.
+	if mount -t ext4 -o nosuid,nodev,noexec,errors=remount-ro /dev/mapper/xosstate "$STATE_DIR" 2>/dev/null; then
 		chmod 700 "$STATE_DIR" 2>/dev/null \
 			|| printf '  WARNING: the home is not root-only (chmod 700 %s failed)\n' "$STATE_DIR" > /dev/console
 	else
@@ -1220,6 +1227,13 @@ if state_open; then
 		printf '  state unlocked -- %s persists across reboots (0%s, %s)\n' "$HOME" \
 			"$(stat -c %a "$HOME" 2>/dev/null)" "$(stat -f -c %T "$HOME" 2>/dev/null)" > /dev/console
 	fi
+	# ext4 counts the damage it has met on p3 -- a stick wearing out, one
+	# pulled mid-write -- and xos has no e2fsck to mend it. say it at unlock,
+	# while the work can still be copied off.
+	_p3e=$(p3_errors)
+	case "$_p3e" in ''|0|*[!0-9]*) ;; *)
+		printf '  WARNING: p3 has met %s filesystem error(s) -- the stick may be failing: copy off what matters (docs/refusals.md)\n' "$_p3e" > /dev/console ;;
+	esac
 	recon_check "$STATE_DIR"
 	ledger_note "$STATE_DIR"
 
