@@ -76,7 +76,13 @@ cmdline_get() { local _k; _k=$(printf '%s' "$1" | sed 's/[][\\.*^$/]/\\&/g'); pr
 # sweep would still see an echo reply and pin its leased address -- ignoring all
 # echo requests keeps it dark on a network it is only passing through (there is
 # no netfilter in the kernel, so this sysctl is the only layer that drops them).
-HARDEN_SYSCTLS="kernel/kptr_restrict=2 kernel/dmesg_restrict=1 kernel/perf_event_paranoid=3 fs/protected_symlinks=1 fs/protected_hardlinks=1 fs/protected_fifos=2 fs/protected_regular=2 net/ipv4/conf/all/accept_redirects=0 net/ipv4/conf/all/send_redirects=0 net/ipv4/conf/default/send_redirects=0 net/ipv4/conf/all/accept_source_route=0 net/ipv4/conf/all/rp_filter=1 net/ipv4/conf/all/arp_ignore=2 net/ipv4/conf/all/arp_announce=2 net/ipv4/conf/default/arp_ignore=2 net/ipv4/conf/default/arp_announce=2 net/ipv4/icmp_echo_ignore_broadcasts=1 net/ipv4/icmp_echo_ignore_all=1 net/ipv4/tcp_timestamps=0"
+# mmap_min_addr=65536: no program may map the bottom 64k, so a kernel bug that
+# follows a null pointer plus an offset lands on nothing an attacker placed --
+# tinyconfig leaves 4096, which covers the null page alone, and a pc old enough
+# to lack SMAP has no other floor. mmap_rnd_bits=32: the most mmap randomness
+# x86-64 allows (tinyconfig leaves the least, 28) -- sixteen times the guesses.
+# init is already mapped by then; everything it starts is not.
+HARDEN_SYSCTLS="vm/mmap_min_addr=65536 vm/mmap_rnd_bits=32 kernel/kptr_restrict=2 kernel/dmesg_restrict=1 kernel/perf_event_paranoid=3 fs/protected_symlinks=1 fs/protected_hardlinks=1 fs/protected_fifos=2 fs/protected_regular=2 net/ipv4/conf/all/accept_redirects=0 net/ipv4/conf/all/send_redirects=0 net/ipv4/conf/default/send_redirects=0 net/ipv4/conf/all/accept_source_route=0 net/ipv4/conf/all/rp_filter=1 net/ipv4/conf/all/arp_ignore=2 net/ipv4/conf/all/arp_announce=2 net/ipv4/conf/default/arp_ignore=2 net/ipv4/conf/default/arp_announce=2 net/ipv4/icmp_echo_ignore_broadcasts=1 net/ipv4/icmp_echo_ignore_all=1 net/ipv4/tcp_timestamps=0"
 # no tcp_syncookies here: the kernel has no CONFIG_SYN_COOKIES (nothing listens
 # on the LAN -- dropbear binds the tunnel address only), and the key sat in this
 # list for months being skipped in silence. a key with no /proc/sys entry is now
