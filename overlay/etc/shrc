@@ -489,6 +489,11 @@ irc() {
 		esac
 	done
 	nick="${nick:-${IRC_NICK:-xos}}"; host="${host:-irc.libera.chat}"
+	# both become paths below -- /tmp/HOST.sock, which a stale one is removed
+	# from, and ~/irc/HOST/CHAN -- so a slash or a space in either is refused
+	# here rather than left to land somewhere else
+	case "$host" in -*|.*|*[!A-Za-z0-9.-]*) echo "irc: '$host' is not a host name"; return 1 ;; esac
+	case "$chan" in *[/\ ,]*) echo "irc: '$chan' is not a channel name"; return 1 ;; esac
 	local port=6697 sock="/tmp/$host.sock" dir="$HOME/irc/$host" log="/tmp/irc-$host.log" n=0 kflag=""
 	command -v tlstunnel >/dev/null && command -v ii >/dev/null \
 		|| { echo "irc: tlstunnel or ii is missing from this image"; return 1; }
