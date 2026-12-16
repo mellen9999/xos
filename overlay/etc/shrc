@@ -292,8 +292,14 @@ term() {
 			case "$1" in *[!a-z0-9.+-]*) echo "term: '$1' is not a terminal name"; return 1 ;; esac
 			r=- c=-
 			if [ -n "${2:-}" ]; then
-				r=${2%%x*}; c=${2#*x}
-				case "$r$c" in ''|*[!0-9]*) echo "term: the size is ROWSxCOLUMNS, like 48x132"; return 1 ;; esac
+				# each half on its own: tested together, "48" passed as
+				# 48x48 and "x132" saved an empty rows field to the line
+				case "$2" in *x*) r=${2%%x*}; c=${2#*x} ;; *) r= c= ;; esac
+				case "$r" in ''|*[!0-9]*) r= ;; esac
+				case "$c" in ''|*[!0-9]*) c= ;; esac
+				[ -n "$r" ] && [ -n "$c" ] || { echo "term: the size is ROWSxCOLUMNS, like 48x132"; return 1; }
+				# 0048 is 48 here, and in $(( )) it would be octal
+				r=${r#"${r%%[!0]*}"} c=${c#"${c%%[!0]*}"}; r=${r:-0} c=${c:-0}
 				if [ "$r" -lt 2 ] || [ "$r" -ge 999 ] || [ "$c" -lt 10 ] || [ "$c" -ge 999 ]; then
 					echo "term: $2 is no screen size"; return 1
 				fi

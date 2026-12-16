@@ -129,10 +129,16 @@ with tempfile.TemporaryDirectory() as home:
     term('ttyUSB0', 'term baud 38400', home)
     if open(f).read() != 'vt420 48 132 38400\n':
         miss('term baud 38400 kept: %r' % open(f).read())
-    for bad_word in ('term baud 9999', "term 'a b'", 'term vt100 9x9', 'term vt100 48xx'):
+    # a size missing a half once passed: 48 as 48x48, x132 and 48x saving
+    # an empty field that shifted every one after it
+    for bad_word in ('term baud 9999', "term 'a b'", 'term vt100 9x9', 'term vt100 48xx',
+                     'term vt100 48', 'term vt100 x132', 'term vt100 48x'):
         term('ttyUSB0', bad_word, home)
         if open(f).read() != 'vt420 48 132 38400\n':
             miss('%s changed what was saved: %r' % (bad_word, open(f).read()))
+    term('ttyUSB0', 'term vt420 0048x0132', home)
+    if open(f).read() != 'vt420 48 132 38400\n':
+        miss('term vt420 0048x0132 saved its zeros: %r' % open(f).read())
     term('ttyUSB0', 'term ask', home)
     if os.path.exists(f):
         miss('term ask left the line said')
