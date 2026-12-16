@@ -252,7 +252,7 @@ serial_line() {
 			stty -F "$1" "$_b" 2>/dev/null ;;
 		esac
 	fi
-	serial_ask "$_pin" "$_size" <>"$1" 2>/dev/null
+	serial_ask "$_pin" "$_size" 2>/dev/null <>"$1"
 }
 
 fpw=""
@@ -1339,6 +1339,9 @@ console_loop() {
 	[ -n "$_dev" ] && printf '%s\n' "$_dev" >> /tmp/console.up 2>/dev/null
 	_term0=$_term
 	while : ; do
+		# a usb adapter pulled out takes its device with it. wait for it to come
+		# back, quietly: failing to open it put an error on the screen every 30s
+		while [ -n "$_wire" ] && [ ! -c "$_dev" ]; do sleep 2; done
 		_t0=$(date +%s 2>/dev/null || echo 0)
 		# a serial line asks its terminal, at every login: one switched on,
 		# swapped or set to 132 columns since is seen at the next
