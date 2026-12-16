@@ -1,0 +1,84 @@
+a full disk loses nothing it had: vi says a write that did not fit,
+and the shell keeps its history when trimming it would not fit.
+
+vi writes a file in place and cuts it to what it wrote. when the
+write came up short, file_write returned 0, not -1: :w showed
+"'f' 1L, 0C" in plain text, as for an empty file saved, and ZZ stayed
+in vi and said nothing at all. the file on disk was by then cut to
+what fitted. a short write is now -1 with the write's own errno, so
+:w says "'f' No space left on device" and ZZ "Write error: No space
+left on device", both in bold, and the buffer stays modified for a
+second try once there is room.
+
+the shell appends each command to $HISTFILE, and every few hundred
+it rewrites the file trimmed to $HISTSIZE through a .new copy and a
+rename. the copy's write errors were never looked at, so on a nearly
+full disk -- an append fits in a block's slack, a new file needs a
+block -- an empty copy was renamed over the history and wiped it.
+the copy now replaces the history only when every byte of it was
+written; otherwise it is removed and the trim tried again later.
+
+How it was checked: on an 8k tmpfs (unshare -rm), vi growing a
+3000-byte file to 6000: :w said "'f' 1L, 0C", now the error; ZZ said
+nothing, now the error, vi still open. ash with 200 lines of history
+and HISTSIZE=50: the trim left one line ("exit"), now all 202 are
+kept and no .new file is left. G46 runs fullcheck.py: vi's write cut
+short by ulimit -f, ash's trim copy made a link to /dev/full.
+
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -3908,7 +3908,7 @@
+ 
+ static int file_write(char *fn, char *first, char *last)
+ {
+-	int fd, cnt, charcnt;
++	int fd, cnt, charcnt, err;
+ 
+ 	if (fn == 0) {
+ 		status_line_bold("No current filename");
+@@ -3922,14 +3922,18 @@
+ 		return -1;
+ 	cnt = last - first + 1;
+ 	charcnt = full_write(fd, first, cnt);
+-	ftruncate(fd, charcnt);
+-	if (charcnt == cnt) {
+-		// good write
+-		//modified_count = FALSE;
+-	} else {
+-		charcnt = 0;
++	err = errno;
++	if (charcnt >= 0)
++		ftruncate(fd, charcnt);
++	if (charcnt != cnt) {
++		// a write cut short (a full disk) is an error, said as one: it
++		// returned 0, so :w showed "'f' 1L, 0C" as if all was well and
++		// ZZ stayed in vi saying nothing -- with the file on disk cut
++		// to what fitted. -1 and errno give "No space left on device".
++		charcnt = -1;
+ 	}
+ 	close(fd);
++	errno = err;
+ 	return charcnt;
+ }
+ 
+--- a/libbb/lineedit.c
++++ b/libbb/lineedit.c
+@@ -1656,9 +1656,16 @@
+ 			fp = xfdopen_for_write(fd);
+ 			for (i = 0; i < st_temp->cnt_history; i++)
+ 				fprintf(fp, "%s\n", st_temp->history[i]);
+-			fclose(fp);
+-			if (rename(new_name, state->hist_file) == 0)
++			// on a full disk the copy is cut short, and renaming it
++			// over the history replaced it with what fitted -- often
++			// nothing. only a whole copy replaces it.
++			if ((ferror(fp) | fclose(fp)) == 0
++			 && rename(new_name, state->hist_file) == 0
++			) {
+ 				state->cnt_history_in_file = st_temp->cnt_history;
++			} else {
++				unlink(new_name);
++			}
+ 		}
+ 		free(new_name);
+ 		free_line_input_t(st_temp);
