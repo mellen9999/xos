@@ -329,6 +329,7 @@ abduco() {
   # override is a tracked file so the change shows up in a diff.
   [ -f abduco.config.h ] || { echo "FAIL: abduco.config.h missing" >&2; return 1; }
   cp abduco.config.h "$d/config.h"
+  patch_tree "$d" patches/abduco || return 1
   rm -f "$d/abduco"
   # -lutil for forkpty(). musl keeps forkpty in libc and ships an empty
   # libutil.a for compatibility, so this resolves and costs nothing.

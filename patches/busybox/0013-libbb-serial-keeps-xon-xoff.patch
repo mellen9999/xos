@@ -1,0 +1,44 @@
+vi, less and hexedit keep xon/xoff on a serial line.
+
+busybox's raw mode for full-screen programs turns IXON off, so ^S and ^Q
+reach the program as keys. On a pty that is harmless. On a real serial
+line -- a vt420 or a wyse down a usb adapter, the line init sets to
+ixon ixoff -- ^S and ^Q are the terminal itself saying wait and go on
+while it catches up with a redraw. With IXON off the host never waits,
+and the terminal's XOFF lands in the program as a key: in vi's insert
+mode, a ^S written into the file.
+
+This keeps IXON where the line has modem bits (TIOCMGET answers): a
+ttyS, a ttyUSB, a ttyACM. A pty and a virtual console have none, and
+there everything is as before. On a serial line ^S and ^Q stop and
+start the output in vi as they do at the prompt, and are not typed into
+a file. CR is still not turned into NL. The ash line editor never turned
+IXON off, and is not changed.
+
+How it was checked: in the self-test boot with a usb-serial adapter, vi
+is started on that line and the line's own flags are read while it
+runs: ixon. G70 types its table into vi on a pty as before.
+--- a/libbb/xfuncs.c
++++ b/libbb/xfuncs.c
+@@ -305,9 +305,19 @@
+  * is received and IXANY=1.
+  */
+ 	if (flags & TERMIOS_RAW_CRNL_INPUT) {
+-		/* IXON=0: XON/XOFF chars are treated as normal chars (why we do this?) */
++		int modem;
+ 		/* dont convert CR to NL on input */
+-		newterm->c_iflag &= ~(IXON | ICRNL);
++		newterm->c_iflag &= ~ICRNL;
++		/* IXON=0: XON/XOFF chars are treated as normal chars, so a program
++		 * can take ^S and ^Q as keys. Not on a real serial line: there they
++		 * are the terminal asking the host to wait and to go on. Without
++		 * IXON the terminal cannot slow a full-screen redraw, and the XOFF
++		 * it sends arrives as a key typed (in insert mode, a ^S in the
++		 * text). A line with modem bits is a wire; a pty or a virtual
++		 * console has none.
++		 */
++		if (ioctl(fd, TIOCMGET, &modem) != 0)
++			newterm->c_iflag &= ~IXON;
+ 	}
+ 	if (flags & TERMIOS_RAW_CRNL_OUTPUT) {
+ 		/* dont convert NL to CR+NL on output */

@@ -1460,6 +1460,18 @@ if cmdline_has xos.test; then
 		while [ ! -e "/tmp/console.size.$_sb" ] && [ "$_w" -lt 10 ]; do sleep 1; _w=$((_w + 1)); done
 		printf 'serial-term-picked: %s\n' "$(cat "/tmp/console.term.$_sb" 2>/dev/null)"
 		printf 'serial-size: %s\n' "$(cat "/tmp/console.size.$_sb" 2>/dev/null)"
+		# and a full-screen program on that line leaves the terminal its way
+		# to say wait: vi is run there, and the line's flags read while it
+		# runs (busybox patch 0013). -ixon is the old raw mode
+		vi /tmp/.serial-vi <>"${_ser%% *}" >&0 2>&0 &
+		_v=$!; sleep 2
+		printf 'serial-vi-flow: %s\n' "$(stty -F "${_ser%% *}" -a 2>/dev/null | tr ' ' '\n' | grep -x -- '-\{0,1\}ixon')"
+		kill "$_v" 2>/dev/null; wait "$_v" 2>/dev/null
+		# abduco's client, attached on the line, the same (abduco patch 0001)
+		abduco -c serialflow /bin/sh -c 'sleep 3' <>"${_ser%% *}" >&0 2>&0 &
+		_v=$!; sleep 1
+		printf 'serial-abduco-flow: %s\n' "$(stty -F "${_ser%% *}" -a 2>/dev/null | tr ' ' '\n' | grep -x -- '-\{0,1\}ixon')"
+		wait "$_v" 2>/dev/null
 	fi
 	# the home as a session will find it: after the real p3 mount (A16) or on
 	# the tmpfs when nothing was unlocked (A9). root-only either way -- the

@@ -1374,6 +1374,16 @@ else
 		'')     skipped "serial-size unreadable on the qemu ftdi (winsize) -- the size answer is proven on a pty by G71" ;;
 		*)      bad "the serial line is $_ssz, not the 48x132 the terminal reported" ;;
 	esac
+	case "$(grep -o 'serial-vi-flow: [^[:space:]]*' <<< "$ser420" | awk '{print $2}')" in
+		ixon)  ok "vi on the serial line leaves xon/xoff on: the terminal can say wait" ;;
+		-ixon) bad "vi on the serial line turned xon/xoff off: a redraw can overrun the terminal" ;;
+		*)     bad "no serial-vi-flow line: vi's flags on the serial line were never read" ;;
+	esac
+	case "$(grep -o 'serial-abduco-flow: [^[:space:]]*' <<< "$ser420" | awk '{print $2}')" in
+		ixon)  ok "abduco attached on the serial line leaves xon/xoff on" ;;
+		-ixon) bad "abduco attached on the serial line turned xon/xoff off" ;;
+		*)     bad "no serial-abduco-flow line: abduco's flags on the serial line were never read" ;;
+	esac
 	assert_complete "$ser420" "A20 answering-terminal boot"
 fi
 

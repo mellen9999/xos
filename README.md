@@ -220,6 +220,9 @@ what you say is kept per line in your home: across boots when p3 is unlocked,
 for this boot when it is not. a vt420, vt520 or wyse 520 takes 38400 and
 redraws twice as fast; a vt320 garbles above 19200, which is why that is the
 default. on a dec keyboard with no esc key (the lk201 and lk401), `^[` is esc.
+xon/xoff is the terminal's way to say wait while it catches up, and `vi`,
+`less` and `abduco` leave it on for a serial line. so `^S` freezes the screen
+there and `^Q` brings it back -- if a screen stops answering, press `^Q`.
 the signed cmdline can pin a name or speed for every boot: `xos.term=vt220`,
 `xos.baud=9600`.
 
