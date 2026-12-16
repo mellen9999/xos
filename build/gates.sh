@@ -1551,9 +1551,10 @@ G51
   # 0027: a write that does not fit. vi said "'f' 1L, 0C" on :w and nothing
   # on ZZ, and ash renamed a history copy it could not write over the
   # history. fullcheck.py cuts vi's write short with ulimit -f, and points
-  # ash's trim copy at /dev/full, on a pty
+  # ash's trim copy at /dev/full, on a pty. 0028: gzip left a cut-short .gz
+  # beside the original; fullcheck.py cuts its output short the same way
   python3 patches/busybox/fullcheck.py "$PWD/busybox" >&2 \
-    || { g46=FAIL; printf '    vi or ash lost a write that did not fit: 0027 is not in the binary\n' >&2; }
+    || { g46=FAIL; printf '    vi, ash or gzip mishandled a write that did not fit: 0027 or 0028 is not in the binary\n' >&2; }
   # 0023: tar tv shows a name's escape as ?. and PATH_TRAVERSAL_PROTECTION
   # (busybox.config.features), not a patch but the same kind of hole: cpio
   # will not write above the directory it unpacks in

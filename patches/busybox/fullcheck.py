@@ -3,7 +3,7 @@
 
     fullcheck.py BUSYBOX
 
-gate G46, for patch 0027. both run on a pty.
+gate G46, for patches 0027 and 0028. vi and ash run on a pty.
 
 vi: a 600-byte file grown past `ulimit -f 1` (512 bytes, SIGXFSZ ignored) is
 a write cut short, as on a full disk. :w must say "File too large", and ZZ
@@ -14,6 +14,9 @@ ash: with HISTSIZE=1 the history file is trimmed through HISTFILE.PID.new
 once it holds more than 4 lines. that name is made a link to /dev/full, so
 the trimmed copy cannot be written. the history must stay a file with every
 line in it. before 0027 the copy was renamed over it all the same.
+
+gzip: a 40000-byte random file under the same ulimit. gzip must fail and
+leave the original and no .gz. before 0028 a cut-short f.gz stayed.
 exit 0 when all hold.
 """
 import os, pty, re, select, signal, sys, tempfile, time
@@ -125,6 +128,26 @@ else:
 if [n for n in os.listdir(tmp) if n.endswith(".new")]:
     print("fullcheck: ash left its unwritable history copy behind")
     bad += 1
+
+# gzip: an output cut short
+gz = os.path.join(tmp, "g")
+os.mkdir(gz)
+with open(os.path.join(gz, "f"), "wb") as f:
+    f.write(os.urandom(40000))
+pid = os.fork()
+if pid == 0:
+    os.chdir(gz)
+    os.execv(bb, [bb, "ash", "-c", "trap '' XFSZ; ulimit -f 1; exec %s gzip f 2>/dev/null" % bb])
+_, st = os.waitpid(pid, 0)
+if os.waitstatus_to_exitcode(st) == 0:
+    print("fullcheck: gzip said success on an output cut short")
+    bad += 1
+if sorted(os.listdir(gz)) != ["f"]:
+    print("fullcheck: gzip left %s after an output cut short" % sorted(os.listdir(gz)))
+    bad += 1
+for n in os.listdir(gz):
+    os.unlink(os.path.join(gz, n))
+os.rmdir(gz)
 
 for n in os.listdir(tmp):
     os.unlink(os.path.join(tmp, n))

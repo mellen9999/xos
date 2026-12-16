@@ -1,0 +1,55 @@
+gzip on a full disk leaves no cut-short file: a write that fails
+takes the half-written .gz with it, as GNU gzip does.
+
+gzip writes through xwrite, which dies on a short write, so bbunpack
+never reached the code that removes a failed output. the original
+stayed, and beside it a .gz cut short where the disk ran out -- one
+that looks like the finished archive until it is unpacked, by which
+time the original may be gone. gunzip, bunzip2 and unxz return their
+error instead of dying and were already cleaned up. the output file
+is now removed from die_func while it is being written, which covers
+gzip's writer, the close's error check and the terminal refusal.
+
+How it was checked: on a 64k tmpfs (unshare -rm), gzip of a 40000-byte
+random file: "write error: No space left on device", rc 1, and a
+24576-byte f.gz that gunzip -t calls "unexpected end of file"; now
+the same error and rc with only f left. G46 runs fullcheck.py: gzip
+with its output cut short by ulimit -f.
+
+--- a/archival/bbunzip.c
++++ b/archival/bbunzip.c
+@@ -37,6 +37,14 @@
+ 	return xasprintf("%s.%s", filename, expected_ext);
+ }
+ 
++/* the output file being written; removed if the write dies midway */
++static const char *partial_name;
++static void unlink_partial(void)
++{
++	if (partial_name)
++		unlink(partial_name);
++}
++
+ int FAST_FUNC bbunpack(char **argv,
+ 	IF_DESKTOP(long long) int FAST_FUNC (*unpacker)(transformer_state_t *xstate),
+ 	char* FAST_FUNC (*make_new_name)(char *filename, const char *expected_ext),
+@@ -110,6 +118,10 @@
+ 			if (open_to_or_warn(STDOUT_FILENO, new_name, O_WRONLY | O_CREAT | O_EXCL,
+ 					stat_buf.st_mode))
+ 				goto err;
++			/* gzip's writer dies on a failed write: take the cut-short
++			 * file with it, as the unpackers that return do below */
++			partial_name = new_name;
++			die_func = unlink_partial;
+ 		}
+ 
+ 		/* Check that the input is sane */
+@@ -134,6 +146,8 @@
+ 
+ 		if (!(option_mask32 & BBUNPK_OPT_STDOUT))
+ 			xclose(STDOUT_FILENO); /* with error check! */
++		partial_name = NULL;
++		die_func = NULL;
+ 
+ 		if (filename) {
+ 			char *del = new_name;
