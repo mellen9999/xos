@@ -1,0 +1,190 @@
+vi scrolls the screen, not draws it again.
+
+vi keeps a copy of the screen and draws only the cells that changed. To
+move the text by a line -- j at the bottom, ^E, ^Y, ^F -- every line on
+the screen changes, so every line was drawn again: about 1000 bytes a
+line at 80x24 and 2000 at 132x48. Down a serial line at 19200 baud that
+is half a second to a second for each line the text moves, and scrolling
+through a file on a vt420 crawled.
+
+Now refresh() formats every line first, then looks for the shift of the
+lines the terminal already shows that leaves the most of them right.
+When that beats leaving them where they are by two lines or more, the
+terminal is told to scroll them: a scroll region over the text (the
+status line kept out of it), line feeds at its foot to move up or
+reverse index at its head to move down, then the region reset. The copy
+of the screen is moved the same way, and the usual compare draws what is
+left: the new lines and whatever else changed. A horizontal scroll or a
+full redraw skips it. Every terminal from the vt100 on has a scroll
+region, and vi already spoke only to terminals with CSI.
+
+Twenty lines down by ^E at 80x24: 23,491 bytes before, 1,876 now. On
+the same 400 lines of C, 60 j's at 80x24 went from 38,163 bytes to 2,403,
+and 20 ^E's at 132x48 from 40,823 to 1,261.
+
+How it was checked: gate G72 (viscreen.py) is a small terminal that
+takes everything vi sends; after random keys at 80x24, 132x48 and 40x10
+it has vi draw the whole screen from nothing (^L), and the screen before
+must be the screen after -- 0 differences, and two broken builds of this
+patch (blank lines opened at the wrong end; the status line inside the
+region) both caught. And, outside the gate, the same keys were sent to
+this vi and to the one before it in tmux at 24x80, 48x132, 12x50, 10x40
+and 52x52, 2,450 keys in all with edits, searches, ex commands and v,
+V and ^V selections: every screen alike after every key. G70's 6,690
+rows are unchanged.
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -410,6 +410,7 @@
+ #endif
+ 	char *screenbegin;       // index into text[], of top line on the screen
+ 	char *screen;            // pointer to the virtual screen buffer
++	char *nscreen;           // the screen as refresh() is to leave it
+ 	int screensize;          //            and its size
+ 	int tabstop;
+ 	int last_search_char;    // last char searched for (int because of Unicode)
+@@ -672,6 +673,7 @@
+ #define current_filename        (G.current_filename   )
+ #define alt_filename            (G.alt_filename       )
+ #define screen                  (G.screen             )
++#define nscreen                 (G.nscreen            )
+ #define screensize              (G.screensize         )
+ #define screenbegin             (G.screenbegin        )
+ #define tabstop                 (G.tabstop            )
+@@ -1074,9 +1076,11 @@
+ 	char *s;
+ 
+ 	free(screen);
++	free(nscreen);
+ 	screensize = ro * co + 8;
+ 	// with v: as much again behind it, 1 where a cell is lit
+ 	s = screen = xmalloc(screensize * (1 + VI_VISUAL));
++	nscreen = xmalloc(screensize * (1 + VI_VISUAL));
+ 	// initialize the new screen. assume this will be a empty file.
+ 	screen_erase();
+ 	// non-existent text[] lines start with a tilde (~).
+@@ -1315,6 +1319,74 @@
+ // if the current screenline is different from the new buffer.
+ // If they differ then that line needs redrawing on the terminal.
+ //
++// two lines alike: line i of screen a and line j of screen b, the letters
++// and what is lit
++static int same_line(const char *a, int i, const char *b, int j)
++{
++	return memcmp(a + i * columns, b + j * columns, columns) == 0
++#if VI_VISUAL
++		&& memcmp(a + screensize + i * columns, b + screensize + j * columns, columns) == 0
++#endif
++	;
++}
++
++// down a slow line -- a terminal at 19200 baud -- a screen drawn again to
++// move its lines by one costs a second. find the shift of the lines already
++// on the terminal that leaves the most of them where nscreen wants them,
++// and if it beats leaving them be by two lines or more, have the terminal
++// scroll them there: a few bytes, not a screen. the status line is kept out
++// of it with a scroll region (every terminal from the vt100 on has one).
++static void scroll_screen(void)
++{
++	int n = rows - 1, d, k, i, m, best = 0, most = 0;
++	unsigned c = columns;
++	char cm[sizeof(ESC"[%u;%ur") + sizeof(int)*3 * 2];
++
++	if (n < 3)
++		return;
++	for (i = 0; i < n; i++)
++		most += same_line(nscreen, i, screen, i);
++	most += 2;
++	// line i is to show what line i+k shows now: k > 0, the lines move up
++	for (d = 1; d < n - 1; d++) {
++		for (k = -d; k <= d; k += 2 * d) {
++			for (m = i = 0; i < n; i++)
++				if (i + k >= 0 && i + k < n)
++					m += same_line(nscreen, i, screen, i + k);
++			if (m > most) {
++				most = m;
++				best = k;
++			}
++		}
++	}
++	if (!best)
++		return;
++	sprintf(cm, ESC"[1;%ur", n);
++	write1(cm);
++	d = best < 0 ? -best : best;
++	if (best > 0) {
++		place_cursor(n - 1, 0);
++		for (i = d; i; i--)
++			write1("\n");
++	} else {
++		place_cursor(0, 0);
++		for (i = d; i; i--)
++			write1(ESC"M");
++	}
++	write1(ESC"[r");
++	// and the same on the screen kept here: what moved, and blank where
++	// the terminal opened lines
++	for (i = 0; i < 1 + VI_VISUAL; i++) {
++		char *s = screen + i * screensize;
++
++		if (best > 0)
++			memmove(s, s + d * c, (n - d) * c);
++		else
++			memmove(s + d * c, s, (n - d) * c);
++		memset(s + (best > 0 ? n - d : 0) * c, i ? 0 : ' ', d * c);
++	}
++}
++
+ static void refresh(int full_screen)
+ {
+ #define old_offset refresh__old_offset
+@@ -1356,29 +1428,38 @@
+ 	}
+ #endif
+ 
+-	// compare text[] to screen[] and mark screen[] lines that need updating
++	// every text line formatted first, into nscreen: what moved on the
++	// screen can then be scrolled there before anything is drawn
++	for (li = 0; li < rows - 1; li++) {
++		char *out_buf = format_line(tp /*, li*/);
++
++		memcpy(nscreen + li * columns, out_buf, columns);
++		IF_VI_VISUAL(memcpy(nscreen + screensize + li * columns,
++				scr_out_attr + (out_buf - scr_out_buf), columns);)
++		// skip to the end of the current text[] line
++		if (tp < end) {
++			char *t = memchr(tp, '\n', end - tp);
++			if (!t) t = end - 1;
++			tp = t + 1;
++		}
++	}
++	if (!full_screen && offset == old_offset)
++		scroll_screen();
++
++	// compare nscreen to screen[] and mark screen[] lines that need updating
+ 	for (li = 0; li < rows - 1; li++) {
+ 		int cs, ce;				// column start & end
+-		char *out_buf;
++		char *out_buf = nscreen + li * columns;
+ 		IF_VI_VISUAL(char *oa, *sa;)
+-		// format current text line
+-		out_buf = format_line(tp /*, li*/);
+ #if VI_VISUAL
+ 		// the lit cells: as formatted, and as on the screen
+-		oa = scr_out_attr + (out_buf - scr_out_buf);
++		oa = nscreen + screensize + li * columns;
+ 		sa = &screen[screensize + li * columns];
+ # define CELL_DIFF(i) (out_buf[i] != sp[i] || oa[i] != sa[i])
+ #else
+ # define CELL_DIFF(i) (out_buf[i] != sp[i])
+ #endif
+ 
+-		// skip to the end of the current text[] line
+-		if (tp < end) {
+-			char *t = memchr(tp, '\n', end - tp);
+-			if (!t) t = end - 1;
+-			tp = t + 1;
+-		}
+-
+ 		// see if there are any changes between virtual screen and out_buf
+ 		changed = FALSE;	// assume no change
+ 		cs = 0;
