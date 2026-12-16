@@ -1177,7 +1177,9 @@ state_open() {
 		# the fact every later line has to respect: recon, the ledger and the
 		# shell verbs (recon_accept) all read this, and /tmp/.xos-vault is the
 		# same fact for a shell that did not inherit init's environment.
-		XOS_VAULT=1; : > /tmp/.xos-vault
+		# `command`: a failed redirection on bare : (a special builtin) ends
+		# the shell, and with /tmp's mount failed this one is PID 1's panic.
+		XOS_VAULT=1; command : 2>/dev/null > /tmp/.xos-vault
 		chmod 700 "$STATE_DIR" 2>/dev/null \
 			|| printf '  WARNING: the home is not root-only (chmod 700 %s failed)\n' "$STATE_DIR" > /dev/console
 		# copy the tiny read-write files so downstream may rewrite them in RAM;
@@ -1606,7 +1608,7 @@ if cmdline_has xos.test; then
 	# talking on the same line as the probes above. each of those is one
 	# write for that reason -- a line cannot be cut in half, only follow a prompt.
 	_want=$((spawned + conloop)); _w=0
-	: >> /tmp/console.banner
+	command : 2>/dev/null >> /tmp/console.banner
 	while [ "$(( $(wc -l < /tmp/console.banner) ))" -lt "$_want" ] && [ "$_w" -lt 15 ]; do
 		sleep 1; _w=$((_w + 1))
 	done
