@@ -30,15 +30,15 @@ rather than hidden behind a hash that looks as authoritative as the others.
 
 busybox is the one source not built exactly as signed. `patches/busybox/`
 holds what this tree changes on top of the verified tarball: the prompt shows
-its vi mode, fdisk's help names the flag it takes, and vi answers vim's keys
-(text objects, redo, numbered registers, `*` and `#`, a search that stands
-where vim's does, marks kept as vim keeps them, counts, registers, the
-screen and the insert-mode keys as vim has them, macros with `q` and
-`@`, a selection with `v` and `V`, `^C`, `U` and `R` that lose nothing,
-`:g`, `:norm`, `&` and `g&`, a block with `^V`, and `^O` and `^I` through
-the jumps made). each patch says why at its top, a patch that does not apply
-stops the build, a landed patch is never edited -- a change is the next patch
--- and gates G46 and G70 look for them in the built binary.
+its vi mode, fdisk's help names the flag it takes, stty can lock a line's
+flags, and vi answers vim's keys (text objects, redo, numbered registers, `*`
+and `#`, a search that stands where vim's does, marks kept as vim keeps them,
+counts, registers, the screen and the insert-mode keys as vim has them, macros
+with `q` and `@`, a selection with `v` and `V`, `^C`, `U` and `R` that lose
+nothing, `:g`, `:norm`, `&` and `g&`, a block with `^V`, and `^O` and `^I`
+through the jumps made). each patch says why at its top, a patch that does not
+apply stops the build, a landed patch is never edited -- a change is the next
+patch -- and gates G46 and G70 look for them in the built binary.
 
 Note what dropping bash cost this table, and what refilled it. bash was the
 only entry anchored to a maintainer's PGP signature -- the strongest link here

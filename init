@@ -1300,13 +1300,13 @@ console_loop() {
 	# this ran on every real boot and no test caught it, because test boots
 	# power off before the console is ever set up. the console-health probe
 	# below now exercises this path.
-	_dev=$1; _fail=0; _said=; _ask=
+	_dev=$1; _fail=0; _said=; _ask=; _wire=
 	# the terminal type follows the device: a serial line reaches a real vt320,
 	# a virtual terminal is the linux fbcon. /dev/console is whichever the kernel
 	# made primary -- read the last name in its active list to tell which.
 	case "$_dev" in
 		/dev/tty[0-9]*) _term=linux ;;
-		/dev/ttyS*|/dev/ttyUSB*|/dev/ttyACM*) _term=$SERIAL_TERM; _ask=1 ;;
+		/dev/ttyS*|/dev/ttyUSB*|/dev/ttyACM*) _term=$SERIAL_TERM; _ask=1; _wire=1 ;;
 		/dev/console)
 			_ca=$(cat /sys/class/tty/console/active 2>/dev/null); _ca=${_ca##* }
 			case "$_ca" in
@@ -1320,7 +1320,7 @@ console_loop() {
 					# in the background and lost): a typed sync never reached
 					# the disk on a serial console. the fbcon case keeps
 					# /dev/console -- tty1 has a loop of its own.
-					[ -c "/dev/$_ca" ] && _dev=/dev/$_ca
+					[ -c "/dev/$_ca" ] && { _dev=/dev/$_ca; _wire=1; }
 					# a test boot's console is the harness, which answers
 					# nothing and types into this line: no questions there
 					cmdline_has xos.test || _ask=1 ;;
@@ -1347,27 +1347,36 @@ console_loop() {
 		# written whole, then named: a test reads it the moment it is there
 		[ -n "$_ask" ] && { stty -F "$_dev" size 2>/dev/null | tr ' ' 'x' > /tmp/.console.size."$(basename "$_dev")" \
 			&& mv /tmp/.console.size."$(basename "$_dev")" "/tmp/console.size.$(basename "$_dev")"; } 2>/dev/null
-		banner > "$_dev" 2>/dev/null
-		# said once, when this loop's first banner is out. a test boot waits on
-		# it before it powers off -- see the xos.test block at the end.
-		[ -n "$_said" ] || { _said=1; printf '%s\n' "$_dev" >> /tmp/console.banner 2>/dev/null; }
+		# the line is held open from here to the shell's exit: a lock on it lasts
+		# only while it is open. a serial line keeps ixon whatever a program asks
+		# (busybox patch 0013). at 19200 baud a full-screen redraw outruns the
+		# terminal, and ^S and ^Q are its way to say wait and go on -- but vi,
+		# less, abduco, dvtm and links each turn ixon off as they start, and the
+		# terminal's XOFF then lands in them as a key typed
 		# $_dev is a tty, not a regular file: rx+tx on one line is the point, not a hazard
 		# shellcheck disable=SC2094
-		# no `|| /bin/sh` fallback: setsid execs the shell, so the status here
-		# is the SHELL's, and `exit 1` used to hand the operator a second shell
-		# with no controlling terminal -- the exact regression above. cttyhack
-		# is manifest-gated; a missing applet is a build failure.
-		# a real tty: `setsid -c`. the redirection opens the device in THIS
-		# child, before setsid makes a session -- an open by a non-leader never
-		# makes a controlling terminal, so plain setsid left the shell with
-		# none ("can't access tty; job control turned off"); -c claims it with
-		# TIOCSCTTY after the new session exists. /dev/console can never be a
-		# controlling terminal: cttyhack finds the tty behind it and claims that.
-		if [ "$_dev" = /dev/console ]; then
-			TERM=$_term setsid cttyhack /bin/sh <>"$_dev" >"$_dev" 2>&1
-		else
-			TERM=$_term setsid -c /bin/sh <>"$_dev" >"$_dev" 2>&1
-		fi
+		{
+			[ -n "$_wire" ] && stty ixon lock 2>/dev/null
+			banner 2>/dev/null
+			# said once, when this loop's first banner is out. a test boot waits on
+			# it before it powers off -- see the xos.test block at the end.
+			[ -n "$_said" ] || { _said=1; printf '%s\n' "$_dev" >> /tmp/console.banner 2>/dev/null; }
+			# no `|| /bin/sh` fallback: setsid execs the shell, so the status here
+			# is the SHELL's, and `exit 1` used to hand the operator a second shell
+			# with no controlling terminal -- the exact regression above. cttyhack
+			# is manifest-gated; a missing applet is a build failure.
+			# a real tty: `setsid -c`. the redirection opens the device in this
+			# loop, before setsid makes a session -- an open by a non-leader never
+			# makes a controlling terminal, so plain setsid left the shell with
+			# none ("can't access tty; job control turned off"); -c claims it with
+			# TIOCSCTTY after the new session exists. /dev/console can never be a
+			# controlling terminal: cttyhack finds the tty behind it and claims that.
+			if [ "$_dev" = /dev/console ]; then
+				TERM=$_term setsid cttyhack /bin/sh
+			else
+				TERM=$_term setsid -c /bin/sh
+			fi
+		} <>"$_dev" >"$_dev" 2>&1
 		# a console nothing is attached to returns EOF instantly and would
 		# respawn forever. this machine may be passive-cooled; back off instead.
 		respawn_wait "$(( $(date +%s 2>/dev/null || echo 0) - _t0 ))"
@@ -1461,13 +1470,16 @@ if cmdline_has xos.test; then
 		printf 'serial-term-picked: %s\n' "$(cat "/tmp/console.term.$_sb" 2>/dev/null)"
 		printf 'serial-size: %s\n' "$(cat "/tmp/console.size.$_sb" 2>/dev/null)"
 		# and a full-screen program on that line leaves the terminal its way
-		# to say wait: vi is run there, and the line's flags read while it
-		# runs (busybox patch 0013). -ixon is the old raw mode
+		# to say wait: vi is run there while the line's login holds it, and
+		# the line's flags read while it runs. -ixon is raw mode winning over
+		# the lock init puts on the line before its banner (busybox patch 0013)
+		_w=0
+		until grep -qx "${_ser%% *}" /tmp/console.banner 2>/dev/null || [ "$_w" -ge 10 ]; do sleep 1; _w=$((_w + 1)); done
 		vi /tmp/.serial-vi <>"${_ser%% *}" >&0 2>&0 &
 		_v=$!; sleep 2
 		printf 'serial-vi-flow: %s\n' "$(stty -F "${_ser%% *}" -a 2>/dev/null | tr ' ' '\n' | grep -x -- '-\{0,1\}ixon')"
 		kill "$_v" 2>/dev/null; wait "$_v" 2>/dev/null
-		# abduco's client, attached on the line, the same (abduco patch 0001)
+		# abduco's client, which turns ixon and ixoff off, the same
 		abduco -c serialflow /bin/sh -c 'sleep 3' <>"${_ser%% *}" >&0 2>&0 &
 		_v=$!; sleep 1
 		printf 'serial-abduco-flow: %s\n' "$(stty -F "${_ser%% *}" -a 2>/dev/null | tr ' ' '\n' | grep -x -- '-\{0,1\}ixon')"

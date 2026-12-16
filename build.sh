@@ -242,6 +242,13 @@ roster_of() {
 # held a hash, and is taken at its word.)
 patch_tree() {
   local d=$1 pd=$2 p n h
+  # a tree patched with a patch that is no longer carried is no longer the
+  # source this tree names: the stamps say so before anything is built from it
+  for p in "$d"/.xos-patched/*; do
+    [ -f "$p" ] || continue
+    [ -f "$pd/${p##*/}" ] \
+      || { echo "FAIL: $d was patched with ${p##*/}, which $pd no longer holds -- rm -rf $d, then ./build.sh fetch" >&2; return 1; }
+  done
   [ -d "$pd" ] || return 0
   mkdir -p "$d/.xos-patched"
   for p in "$pd"/*.patch; do

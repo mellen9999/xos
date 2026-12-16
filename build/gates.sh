@@ -1462,17 +1462,16 @@ G51
   # tree it had never touched. so: every patch is stamped in the tree it
   # belongs to, and the one effect it exists for is proved in the binary and
   # in the shell profile that drives it.
-  local g46=ok p pn t
-  for p in patches/busybox/*.patch patches/abduco/*.patch; do
+  local g46=ok p pn
+  for p in patches/busybox/*.patch; do
     [ -f "$p" ] || continue
     pn=${p##*/}
-    case "$p" in patches/abduco/*) t=src/abduco-$ABDVER ;; *) t=src/busybox-$BBVER ;; esac
-    [ -f "$t/.xos-patched/$pn" ] \
-      || { g46=FAIL; printf '    patch not applied to %s: %s\n' "$t" "$pn" >&2; }
+    [ -f "src/busybox-$BBVER/.xos-patched/$pn" ] \
+      || { g46=FAIL; printf '    busybox patch not applied: %s\n' "$pn" >&2; }
     # the stamp names the text that was applied: not this text, not this patch
-    [ ! -s "$t/.xos-patched/$pn" ] \
-      || [ "$(cat "$t/.xos-patched/$pn")" = "$(sha256sum < "$p" | cut -d' ' -f1)" ] \
-      || { g46=FAIL; printf '    %s was patched with another text of %s\n' "$t" "$pn" >&2; }
+    [ ! -s "src/busybox-$BBVER/.xos-patched/$pn" ] \
+      || [ "$(cat "src/busybox-$BBVER/.xos-patched/$pn")" = "$(sha256sum < "$p" | cut -d' ' -f1)" ] \
+      || { g46=FAIL; printf '    busybox was patched with another text of %s\n' "$pn" >&2; }
   done
   strings busybox 2>/dev/null | has '^PS1_CMD$' \
     || { g46=FAIL; printf '    built busybox does not look up PS1_CMD\n' >&2; }
@@ -1502,9 +1501,13 @@ G51
   # 0011: vi selects a block with ^V -- its status words are in there
   strings busybox 2>/dev/null | has '^-- VISUAL BLOCK --$' \
     || { g46=FAIL; printf '    built vi has no ^V: the block patch is not in the binary\n' >&2; }
+  # 0013: stty takes the word lock -- one without it refuses 'lock' as a
+  # setting before it ever looks for a terminal. what the lock does is A20's:
+  # vi and abduco are run on a usb-serial line and keep its ixon
+  ./busybox stty lock </dev/null 2>&1 | has "'lock'" \
+    && { g46=FAIL; printf '    built stty does not take lock: 0013 is not in the binary\n' >&2; }
   # 0004, 0005, 0006 and 0012 add no words of their own to look for: G70
-  # types their keys. 0013 adds none either: A20 runs vi on a usb-serial
-  # line and reads the line's flags while it runs
+  # types their keys
   g "G46 carried patches applied and in effect" "$g46"
 
   # G70 -- G46 says the vi patch is IN the binary; this says it is RIGHT. it

@@ -1,0 +1,151 @@
+stty lock: a line's flags kept as set, whatever a program asks.
+
+Linux can lock bits of a tty's settings: once locked, a program's
+tcsetattr leaves them as they were (TIOCSLCKTRMIOS, root only). No
+busybox applet could reach it. stty now takes the word lock: the flags
+named on that same command are set, then locked.
+
+  stty ixon lock    ixon is on, and stays on
+  stty lock         every lock lifted
+
+The lock lives as long as the line is open, so it is set again by
+whoever opens it next.
+
+Why xos wants it: on a real serial line, ^S and ^Q are the terminal
+asking the host to wait and to go on while it catches up -- at 19200
+baud a full-screen redraw outruns a vt420. Nearly every full-screen
+program turns IXON off as it starts: vi, less and hexedit through libbb,
+abduco's client, dvtm and every ncurses raw(), links, radare2. With it
+off, the host never waits, and the terminal's XOFF lands in the program
+as a key typed (in vi's insert mode, a ^S in the file). init locks ixon
+on each serial login, and no program can take it away again.
+
+A program that clears ixon gets no error -- the kernel keeps the old
+bit and says nothing. stty itself reads the line back and does say so:
+stty -ixon on a locked line fails, "cannot perform all requested
+operations". As root, stty lock lifts it.
+
+How it was checked: in the self-test boot with a usb-serial adapter,
+vi and abduco are each started on that line while its login holds it,
+and the line's flags are read while they run: ixon.
+--- a/coreutils/stty.c
++++ b/coreutils/stty.c
+@@ -28,6 +28,8 @@
+ //usage:     "\n	-a		Print all current settings in human-readable form"
+ //usage:     "\n	-g		Print in stty-readable form"
+ //usage:     "\n	[SETTING]	See manpage"
++//usage:     "\n	lock		Lock the flags set here: no program can change them"
++//usage:     "\n			while the line is open. lock alone lifts every lock"
+ 
+ /* If no args are given, write to stdout the baud rate and settings that
+  * have been changed from their defaults.  Mode reading and changes
+@@ -934,6 +936,7 @@
+ 	param_speed   = 6,
+ 	param_ispeed  = 7 | 0x80,
+ 	param_ospeed  = 8 | 0x80,
++	param_lock    = 9,
+ };
+ 
+ static int find_param(const char *name)
+@@ -946,11 +949,12 @@
+ 		"size\0"    /* 5 */
+ 		"speed\0"   /* 6 */
+ 		"ispeed\0"
+-		"ospeed\0";
++		"ospeed\0"
++		"lock\0";  /* 9 */
+ 	int i = index_in_strings(params, name) + 1;
+ 	if (i == 0)
+ 		return 0;
+-	if (i != 5 && i != 6)
++	if (i != 5 && i != 6 && i != 9)
+ 		i |= 0x80;
+ 	return i;
+ }
+@@ -1271,11 +1275,22 @@
+ #define STTY_verbose_output     (1 << 2)
+ #define STTY_recoverable_output (1 << 3)
+ #define STTY_noargs             (1 << 4)
++#define STTY_lock               (1 << 5)
++
++/* the flags a mode sets or clears, added to a lock */
++static void lock_mode(const struct mode_info *info, struct termios *lock)
++{
++	tcflag_t *bitsp = get_ptr_to_tcflag(info->type, lock);
++
++	if (bitsp)
++		*bitsp |= info->mask | info->bits;
++}
+ 
+ int stty_main(int argc, char **argv) MAIN_EXTERNALLY_VISIBLE;
+ int stty_main(int argc UNUSED_PARAM, char **argv)
+ {
+-	struct termios mode;
++	struct termios mode, lock;
++	static const struct termios unlocked;
+ 	void (*output_func)(const struct termios *, int);
+ 	const char *file_name = NULL;
+ 	int display_all = 0;
+@@ -1382,6 +1397,7 @@
+ 			break;
+ 		case param_size:
+ #endif
++		case param_lock:
+ 		case param_speed:
+ 			break;
+ 		case param_ispeed:
+@@ -1434,6 +1450,7 @@
+ 	}
+ 
+ 	/* Second pass: perform actions */
++	memset(&lock, 0, sizeof(lock));
+ 	k = 0;
+ 	while (argv[++k]) {
+ 		const struct mode_info *mp;
+@@ -1446,6 +1463,7 @@
+ 			mp = find_mode(arg+1);
+ 			if (mp) {
+ 				set_mode(mp, 1 /* reversed */, &mode);
++				lock_mode(mp, &lock);
+ 				stty_state |= STTY_require_set_attr;
+ 			}
+ 			/* It is an option - already parsed. Skip it */
+@@ -1455,6 +1473,7 @@
+ 		mp = find_mode(arg);
+ 		if (mp) {
+ 			set_mode(mp, 0 /* non-reversed */, &mode);
++			lock_mode(mp, &lock);
+ 			stty_state |= STTY_require_set_attr;
+ 			continue;
+ 		}
+@@ -1494,6 +1513,9 @@
+ 		case param_speed:
+ 			display_speed(&mode, 0);
+ 			break;
++		case param_lock:
++			stty_state |= STTY_lock;
++			break;
+ 		case param_ispeed:
+ 			set_speed_or_die(input_speed, argnext, &mode);
+ 			stty_state |= (STTY_require_set_attr | STTY_speed_was_set);
+@@ -1513,6 +1535,11 @@
+ 		}
+ 	}
+ 
++	/* an old lock would hold the very flags being set: lift it first,
++	 * and lock what was asked only once it is set */
++	if ((stty_state & STTY_lock) && ioctl(STDIN_FILENO, TIOCSLCKTRMIOS, &unlocked))
++		perror_on_device_and_die("%s");
++
+ 	if (stty_state & STTY_require_set_attr) {
+ 		struct termios new_mode;
+ 
+@@ -1556,5 +1583,8 @@
+ 		}
+ 	}
+ 
++	if ((stty_state & STTY_lock) && ioctl(STDIN_FILENO, TIOCSLCKTRMIOS, &lock))
++		perror_on_device_and_die("%s");
++
+ 	return EXIT_SUCCESS;
+ }
