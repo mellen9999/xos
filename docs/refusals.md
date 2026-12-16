@@ -5,8 +5,9 @@ stops rather than continue quietly, so a message here means the check worked. wh
 to do, worst first.
 
 **panic: `dm-verity device corrupted`.** a verity-covered byte didn't match the
-signed root hash -- the root was altered, or the medium is failing. never safe to
-boot this stick again as-is. reflash from source on a machine you trust
+signed root hash -- the root was altered, or the medium is failing. the machine
+stops on that message and stays; hold the power button to turn it off. never safe
+to boot this stick again as-is. reflash from source on a machine you trust
 (`./build.sh install /dev/sdX`); your p3 survives it. if a fresh flash still panics,
 the medium is dying -- replace it. `scrub` reads every covered byte on demand rather
 than waiting to hit the bad one.

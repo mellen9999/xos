@@ -218,15 +218,18 @@ verity() {
   # rather than using it alone -- a backdoored instruction cannot dictate the
   # output, only fail to contribute.
   #
-  # oops=panic + panic=-1: any oops becomes a fatal, non-recoverable halt (no
-  # boot-and-limp). page_alloc.shuffle=1 activates SHUFFLE_PAGE_ALLOCATOR. the
+  # oops=panic + panic=0: any oops becomes a fatal, non-recoverable halt (no
+  # boot-and-limp), and the halt stays on screen. this said halt and set
+  # panic=-1, which is restart at once: a stick with one bad block read late
+  # rebooted mid-session with nothing said, and one bad at boot looped, its
+  # "dm-verity device corrupted" (docs/refusals.md) gone before it was read. page_alloc.shuffle=1 activates SHUFFLE_PAGE_ALLOCATOR. the
   # rest of the hardening is compiled in (lockdown, kstack offset, slab), which
   # is stronger than a cmdline flag -- there is no runtime knob left to flip.
   # console=ttyS0,19200: a hardware serial terminal (a vt320 on a com port) tops
   # out at 19200 baud and receives garbage above it, so the early-boot kernel
   # console speaks at a rate it can render. init sets usb-serial lines to match.
   local dev="PARTUUID=$PU_ROOT"
-  printf 'dm-mod.waitfor=%s dm-mod.create="vroot,,,ro,0 %d verity 1 %s %s 4096 4096 %d %d sha256 %s %s 1 panic_on_corruption" root=/dev/dm-0 ro rootfstype=squashfs rootwait init=/init oops=panic panic=-1 page_alloc.shuffle=1 random.trust_cpu=1 xos.epoch=%s console=tty0 console=ttyS0,19200%s\n' \
+  printf 'dm-mod.waitfor=%s dm-mod.create="vroot,,,ro,0 %d verity 1 %s %s 4096 4096 %d %d sha256 %s %s 1 panic_on_corruption" root=/dev/dm-0 ro rootfstype=squashfs rootwait init=/init oops=panic panic=0 page_alloc.shuffle=1 random.trust_cpu=1 xos.epoch=%s console=tty0 console=ttyS0,19200%s\n' \
     "$dev" "$((blocks * 8))" "$dev" "$dev" "$blocks" "$((blocks + 1))" "$rh" "$SALT" "$SOURCE_DATE_EPOCH" "$testflag" > cmdline.txt
 
   printf '  xos.img: %d bytes  root hash: %s

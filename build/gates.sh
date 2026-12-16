@@ -430,7 +430,7 @@ G44EOF
   # the README makes and nothing was holding it: drop it from the cmdline and the
   # hardware terminal goes dark from the first kernel message, with every gate
   # still green. the baud is part of it -- a vt320 receives garbage above 19200.
-  for want15 in 'panic_on_corruption' 'oops=panic' 'panic=-1' 'page_alloc.shuffle=1' 'random.trust_cpu=1' 'xos.epoch=' 'dm-mod.waitfor=PARTUUID=' 'console=ttyS0,19200'; do
+  for want15 in 'panic_on_corruption' 'oops=panic' ' panic=0 ' 'page_alloc.shuffle=1' 'random.trust_cpu=1' 'xos.epoch=' 'dm-mod.waitfor=PARTUUID=' 'console=ttyS0,19200'; do
     grep -qF "$want15" cmdline.txt || { c15=$((c15+1)); printf '    cmdline missing: %s\n' "$want15" >&2; }
   done
   # ...and assert NO param is present that would neuter the compiled-in

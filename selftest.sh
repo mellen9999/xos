@@ -176,6 +176,30 @@ boot_img() {
 		-nographic -no-reboot < /dev/null 2>&1
 }
 
+# for boots the kernel is EXPECTED to panic: panic=0 halts and stays, so qemu
+# never ends on its own. poll for the panic (or XOS-TEST-DONE, the regression),
+# then hold three seconds more: a halt keeps qemu running, a restart (-no-reboot)
+# ends it. prints the log, then "panic-halted: yes|no" for the caller.
+boot_panic() {
+	local log=$XT/xos-panic.$$.log t=0 qp
+	rm -f "$log"
+	timeout 360 qemu-system-x86_64 -machine q35,smm=on -m 512 \
+		"${QEMU_FW[@]}" \
+		-drive file="$1",if=virtio,format=raw,readonly=on \
+		-nic user,model=virtio-net-pci \
+		-nographic -no-reboot < /dev/null > "$log" 2>&1 &
+	qp=$!
+	while [ "$t" -lt 300 ] && kill -0 "$qp" 2>/dev/null; do
+		grep -aqE 'Kernel panic|XOS-TEST-DONE' "$log" 2>/dev/null && break
+		sleep 1; t=$((t+1))
+	done
+	sleep 3
+	local held=no; kill -0 "$qp" 2>/dev/null && held=yes
+	kill "$qp" 2>/dev/null; wait "$qp" 2>/dev/null
+	cat "$log"; rm -f "$log"
+	echo "panic-halted: $held"
+}
+
 # for boots the firmware is EXPECTED to refuse: a refused image drops to the
 # BDS menu and sits there until timeout 360 expires -- ~18 wasted minutes
 # across A3/A4/A11. run qemu detached, poll the log for a verdict either way
@@ -337,7 +361,7 @@ echo
 section "A1  flip one byte in the root filesystem -- boot must refuse"
 cp stick.img $XT/xos-a1.img
 flip $XT/xos-a1.img $((ROOT_OFF + 100000))
-out=$(boot_img $XT/xos-a1.img)
+out=$(boot_panic $XT/xos-a1.img)
 # verity detects lazily, when the block is actually read, so the machine may
 # execute briefly first. what must be true is that it dies rather than
 # continuing -- panic_on_corruption makes that unconditional.
@@ -346,6 +370,11 @@ if grep -q 'is corrupted' <<< "$out" && grep -q 'dm-verity device corrupted' <<<
 else
 	bad "corrupted image did not panic (verity error present: $(grep -c 'is corrupted' <<< "$out"))"
 fi
+# and stays stopped, its reason on the screen: panic=-1 restarted at once,
+# into a loop on a bad stick with the message gone before it could be read
+grep -q 'panic-halted: yes' <<< "$out" \
+	&& ok "the panic halts and stays on screen, not a silent restart" \
+	|| bad "the panic restarted the machine -- its reason gone from the screen"
 rm -f $XT/xos-a1.img
 
 echo
@@ -529,7 +558,7 @@ blocks=$(grep -oE '4096 4096 [0-9]+ [0-9]+' cmdline.txt | head -1 | awk '{print 
 if [ -n "${blocks:-}" ]; then
 	cp stick.img $XT/xos-a7.img
 	flip $XT/xos-a7.img $((ROOT_OFF + (blocks + 1) * 4096 + 16))
-	o7=$(boot_img $XT/xos-a7.img)
+	o7=$(boot_panic $XT/xos-a7.img)
 	grep -q 'dm-verity device corrupted' <<< "$o7" && ok "hash-tree corruption panicked the kernel" \
 		|| bad "a flipped hash-tree byte did not panic"
 	rm -f $XT/xos-a7.img
