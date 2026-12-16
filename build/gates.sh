@@ -1511,8 +1511,37 @@ G51
   # without it the read spins on a flag nothing clears, until timeout kills it
   timeout 5 ./busybox ash -c 'trap : USR1; kill -USR1 $$; read x; [ $? = 1 ]' </dev/null \
     || { g46=FAIL; printf '    built ash spins on a read after a trap: 0016 is not in the binary\n' >&2; }
+  # 0018, 0019: a function that calls itself for ever is an error the shell
+  # and awk survive, not a segfault. (each `|| :` below: the commands fail on
+  # purpose, and pipefail would hand that to the pipe in place of has's word)
+  local r46=0; timeout 10 ./busybox ash -c 'f() { f; }; f' >/dev/null 2>&1 || r46=$?
+  [ "$r46" = 2 ] || { g46=FAIL; printf '    built ash dies of a runaway function: 0018 is not in the binary\n' >&2; }
+  { timeout 10 ./busybox awk 'function f() { f() } BEGIN { f() }' 2>&1 || :; } | has '^awk: .*Recursion limit exceeded$' \
+    || { g46=FAIL; printf '    built awk dies of a runaway function: 0019 is not in the binary\n' >&2; }
+  # 0021: a /regex/ ending in a backslash stops at the end of the program
+  { ./busybox awk '/\' </dev/null 2>&1 || :; } | has 'Unexpected end of string' \
+    || { g46=FAIL; printf '    built awk reads past a trailing backslash: 0021 is not in the binary\n' >&2; }
+  # 0022: a URL a header could ride in on is refused before any connect
+  { timeout 10 ./busybox wget -q -O /dev/null 'http://127.0.0.1:9/a b' 2>&1 || :; } | has 'Unencoded control character' \
+    || { g46=FAIL; printf '    built wget sends a URL with a space in it: 0022 is not in the binary\n' >&2; }
+  # 0023: tar tv shows a name's escape as ?. and PATH_TRAVERSAL_PROTECTION
+  # (busybox.config.features), not a patch but the same kind of hole: cpio
+  # will not write above the directory it unpacks in
+  local t46 e46 b46=$PWD/busybox; t46=$(mktemp -d); e46=$(printf 'a\033b')
+  mkdir -p "$t46/in/x" "$t46/out/x"
+  : > "$t46/in/$e46"; : > "$t46/in/up"
+  ( cd "$t46/in" && "$b46" tar cf ../e.tar "$e46" ) 2>/dev/null || :
+  { ./busybox tar tvf "$t46/e.tar" 2>/dev/null || :; } | has 'a?b$' \
+    || { g46=FAIL; printf '    built tar tv prints a name'\''s escape raw: 0023 is not in the binary\n' >&2; }
+  ( cd "$t46/in/x" && echo ../up | "$b46" cpio -o -H newc > ../../u.cpio ) 2>/dev/null || :
+  ( cd "$t46/out/x" && "$b46" cpio -id < ../../u.cpio ) 2>/dev/null || :
+  [ -s "$t46/u.cpio" ] && [ ! -e "$t46/out/up" ] && [ -e "$t46/out/x/up" ] \
+    || { g46=FAIL; printf '    built cpio writes ../ above where it unpacks: PATH_TRAVERSAL_PROTECTION is off\n' >&2; }
+  rm -rf "$t46"
   # 0004, 0005, 0006 and 0012 add no words of their own to look for: G70
-  # types their keys. 0014 and 0015 add none: G72 counts the bytes a scroll costs
+  # types their keys. 0014 and 0015 add none: G72 counts the bytes a scroll
+  # costs. 0017 and 0020 close reads of memory nothing can see from outside
+  # without a sanitizer build; the stamps above are what hold them
   g "G46 carried patches applied and in effect" "$g46"
 
   # G70 -- G46 says the vi patch is IN the binary; this says it is RIGHT. it

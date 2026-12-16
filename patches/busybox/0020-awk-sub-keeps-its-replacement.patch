@@ -1,0 +1,44 @@
+awk: sub and gsub keep their replacement text while the pattern is
+worked out (CVE-2026-38753).
+
+awk_sub held the replacement as a pointer into a variable's storage,
+then evaluated the pattern -- which can rewrite that same variable and
+free the storage under it -- and went on reading the replacement from
+freed memory. the replacement is copied before the pattern is touched.
+
+from Sanghyun Park's patch to the busybox list (2026-June/092352),
+carried as debian carries it in 1.38.0-3.
+
+How it was checked: in an address-sanitized build of this tree, a sub()
+whose pattern assigns the variable its replacement came from reads
+freed memory before, and is clean after.
+
+diff --git a/editors/awk.c b/editors/awk.c
+--- a/editors/awk.c
++++ b/editors/awk.c
+@@ -2553,6 +2553,7 @@ static char *awk_printf(node *n, size_t *len)
+ static int awk_sub(node *rn, const char *repl, int nm, var *src, var *dest /*,int subexp*/)
+ {
+ 	char *resbuf;
++	char *repl_copy;
+ 	const char *sp;
+ 	int match_no, residx, replen, resbufsize;
+ 	int regexec_flags;
+@@ -2570,7 +2571,9 @@ static int awk_sub(node *rn, const char *repl, int nm, var *src, var *dest /*,in
+ 	resbuf = NULL;
+ 	residx = 0;
+ 	match_no = 0;
++	repl_copy = xstrdup(repl);
+ 	regex = as_regex(rn, &sreg);
++	repl = repl_copy;
+ 	sp = getvar_s(src ? src : intvar[F0]);
+ #if defined(REG_STARTEND)
+ 	src_string = sp;
+@@ -2660,6 +2663,7 @@ static int awk_sub(node *rn, const char *repl, int nm, var *src, var *dest /*,in
+ 	setvar_p(dest ? dest : intvar[F0], resbuf);
+ 	if (regex == &sreg)
+ 		regfree(regex);
++	free(repl_copy);
+ 	return match_no;
+ }
+ 

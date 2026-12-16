@@ -1,0 +1,28 @@
+tar: tv prints a member's name with its control characters shown as ?,
+not sent to the terminal (CVE-2025-46394).
+
+a name is whatever the archive's maker wrote, escape sequences included,
+and tar tvf printed it raw: listing an archive could rewrite the screen,
+retitle the window or move the cursor over what came before. 1.38.0
+already cleans the name tar t prints; this is the half it missed, the
+long tv listing.
+
+Michael Tokarev's fix (busybox list, 2026-February/091910), carried as
+debian carries it.
+
+How it was checked: a member named a<ESC>[31mb lists as a?[31mb under
+tar tvf, where the escape went out as it was. G46 runs it.
+
+diff --git a/archival/libarchive/header_verbose_list.c b/archival/libarchive/header_verbose_list.c
+index a575a08a0..e4ee939c0 100644
+--- a/archival/libarchive/header_verbose_list.c
++++ b/archival/libarchive/header_verbose_list.c
+@@ -40,7 +40,7 @@ void FAST_FUNC header_verbose_list(const file_header_t *file_header)
+ 		ptm->tm_hour,
+ 		ptm->tm_min,
+ 		ptm->tm_sec,
+-		file_header->name);
++		printable_string(file_header->name));
+ 
+ #else /* !FEATURE_TAR_UNAME_GNAME */
+ 

@@ -38,9 +38,16 @@ with `q` and `@`, a selection with `v` and `V`, `^C`, `U` and `R` that lose
 nothing, `:g`, `:norm`, `&` and `g&`, a block with `^V`, `^O` and `^I` through
 the jumps made, and a screen scrolled rather than drawn again), less scrolls
 its screen too, and a script's `read` still waits after a trap has run (it
-spun on a cpu for good). each patch says why at its top, a patch that does
-not apply stops the build, a landed patch is never edited -- a change is the
-next patch -- and gates G46, G70 and G72 look for them in the built binary.
+spun on a cpu for good). 0017-0024 are security fixes no busybox release has
+yet, taken as debian carries them on 1.38.0: ash and awk survive a function
+that recurses for ever, ash and awk read no memory past what they were given
+(CVE-2026-38754, -38753, CVE-2023-42366), wget refuses a URL a header could
+ride in on, and tar tv and netstat -p show a name's escapes as `?` instead of
+sending them to the terminal. the config adds one more of the same kind:
+cpio, like tar and unzip, will not write above the directory it unpacks in.
+each patch says why at its top, a patch that does not apply stops the build,
+a landed patch is never edited -- a change is the next patch -- and gates
+G46, G70 and G72 look for them in the built binary.
 
 Note what dropping bash cost this table, and what refilled it. bash was the
 only entry anchored to a maintainer's PGP signature -- the strongest link here

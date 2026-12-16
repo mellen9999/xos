@@ -1,0 +1,36 @@
+wget: a URL with a space or a control character in it is refused, not
+sent (CVE-2025-60876).
+
+the URL went into the request line as it was given, so a newline inside
+it ended that line and began a header of the caller's choosing -- a
+URL from a page or a file could smuggle headers into a request. a space
+or any control character now stops wget before it connects: a real
+one is written %20, %0a and so on.
+
+Radoslav Kolev's patch to the busybox list (2025-November/091840),
+carried as debian carries it.
+
+How it was checked: wget 'http://127.0.0.1:9/a b' dies with "Unencoded
+control character found in the URL!" without opening a socket, where
+it tried to connect. G46 runs it.
+
+diff --git a/networking/wget.c b/networking/wget.c
+index ec3767793..fa555427b 100644
+--- a/networking/wget.c
++++ b/networking/wget.c
+@@ -536,6 +536,15 @@ static void parse_url(const char *src_url, struct host_info *h)
+ {
+ 	char *url, *p, *sp;
+ 
++	/* Fix for CVE-2025-60876 - don't allow control characters or spaces in the URL */
++	/* otherwise a malicious URL can be used to inject HTTP headers in the request */
++	const unsigned char *u = (void *) src_url;
++	while (*u) {
++		if (*u <= ' ')
++			bb_simple_error_msg_and_die("Unencoded control character found in the URL!");
++		u++;
++	}
++
+ 	free(h->allocated);
+ 	h->allocated = url = xstrdup(src_url);
+ 

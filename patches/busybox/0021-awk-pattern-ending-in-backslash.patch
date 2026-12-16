@@ -1,0 +1,32 @@
+awk: a pattern that ends in a backslash is an error, not a read past the
+end of the program (CVE-2023-42366, busybox bug 15874).
+
+next_token stepped over the character after a backslash in a /regex/
+without asking whether there was one: /\ at the very end of a program
+walked off the end of the string. it now stops with "Unexpected end of
+string".
+
+Valery Ushakov's fix from the busybox bug tracker, which upstream has
+not taken; carried as debian carries it.
+
+How it was checked: awk '/\' says "Unexpected end of string", where it
+read on and blamed a bad regex. G46 runs it.
+
+diff --git a/editors/awk.c b/editors/awk.c
+index f320d8c..a53b193 100644
+--- a/editors/awk.c
++++ b/editors/awk.c
+@@ -1168,9 +1168,11 @@ static uint32_t next_token(uint32_t expected)
+ 					s[-1] = bb_process_escape_sequence((const char **)&pp);
+ 					if (*p == '\\')
+ 						*s++ = '\\';
+-					if (pp == p)
++					if (pp == p) {
++						if (*p == '\0')
++							syntax_error(EMSG_UNEXP_EOS);
+ 						*s++ = *p++;
+-					else
++					} else
+ 						p = pp;
+ 				}
+ 			}

@@ -31,3 +31,8 @@ ASH_EXPAND_PRMT       # $PS1 goes through the shell's own expansion, so a prompt
                       # \$ escapes are untouched -- expansion runs in
                       # double-quote syntax, where a backslash before w or $
                       # stays, and the line editor still resolves them after.
+FEATURE_PATH_TRAVERSAL_PROTECTION  # cpio, ar and rpm strip a leading / and
+                      # everything up to the last /../ from a name they
+                      # extract, as tar and unzip always have (CVE-2023-39810):
+                      # an archive cannot write outside the directory it is
+                      # unpacked in. upstream leaves it off; debian turns it on.
