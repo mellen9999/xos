@@ -48,6 +48,10 @@ shred script scriptreplay
 # the field: loadkmap/dumpkmap for a non-us keyboard, hwclock to set the clock
 # from the rtc so tls certificate validity holds before any network exists.
 loadkmap dumpkmap hwclock
+# walking away: vlock -a locks every screen console, and vlock alone the
+# terminal it runs on (a serial line, an ssh session), behind a passphrase
+# asked at lock time -- root has no password to check (patch 0029).
+vlock
 # disk work the usb-forensics path needs: blkdiscard wipes an ssd, partprobe
 # re-reads a table fdisk just changed, mountpoint tests a mount from a script,
 # lsscsi names the scsi/usb devices, fallocate/truncate size a file or an image.

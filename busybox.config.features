@@ -36,3 +36,5 @@ FEATURE_PATH_TRAVERSAL_PROTECTION  # cpio, ar and rpm strip a leading / and
                       # extract, as tar and unzip always have (CVE-2023-39810):
                       # an archive cannot write outside the directory it is
                       # unpacked in. upstream leaves it off; debian turns it on.
+USE_BB_CRYPT         # vlock: busybox's own crypt, sha512 only, not musl's every-algorithm one
+USE_BB_CRYPT_SHA     # (the lock-time passphrase is hashed with sha512)

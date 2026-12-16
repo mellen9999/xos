@@ -1555,6 +1555,11 @@ G51
   # beside the original; fullcheck.py cuts its output short the same way
   python3 patches/busybox/fullcheck.py "$PWD/busybox" >&2 \
     || { g46=FAIL; printf '    vi, ash or gzip mishandled a write that did not fit: 0027 or 0028 is not in the binary\n' >&2; }
+  # 0029: vlock with no password to check (root here: "x", no shadow) could
+  # never be opened, and off a VT it died. lockcheck.py locks a pty with a
+  # passphrase asked at lock time, refuses a wrong one, opens on the right
+  python3 patches/busybox/lockcheck.py "$PWD/busybox" >&2 \
+    || { g46=FAIL; printf '    vlock cannot lock with a passphrase of its own: 0029 is not in the binary\n' >&2; }
   # 0023: tar tv shows a name's escape as ?. and PATH_TRAVERSAL_PROTECTION
   # (busybox.config.features), not a patch but the same kind of hole: cpio
   # will not write above the directory it unpacks in

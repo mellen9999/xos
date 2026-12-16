@@ -1,0 +1,161 @@
+vlock locks with a passphrase it asks for, and locks any terminal.
+
+vlock unlocks with the account's own password. root on a live system
+has none to check: its passwd entry is "x" and there is no shadow
+file, so the lock had nothing to match and could never be opened --
+the only way out was a reboot. with no password to check (empty,
+locked, or "x"/"*" with no shadow entry), vlock now asks for one
+for this lock, twice, keeps only its sha512 hash in memory, and
+unlocks on that. ^D at the question leaves without locking. a hash
+that did not come out as sha512 is refused before anything locks.
+an account that has a password keeps using it.
+
+vlock also died at once on anything but a VT (the VT_GETMODE ioctl
+was fatal), so a serial terminal or an ssh session could not be
+locked at all. off a VT it now locks that terminal alone and says
+"Terminal locked by".
+
+How it was checked: G46 runs lockcheck.py, vlock on a pty as root in
+a user namespace (passwd "x", shadow unreadable). stock vlock asks
+"Password:" for a password nothing can match and the check fails on
+every count; patched: ^D leaves without locking, two different
+answers are asked again, "Terminal locked by root.", a wrong one is
+refused, the right one unlocks with exit 0.
+
+--- a/loginutils/vlock.c
++++ b/loginutils/vlock.c
+@@ -32,7 +32,8 @@
+ //usage:#define vlock_trivial_usage
+ //usage:       "[-a]"
+ //usage:#define vlock_full_usage "\n\n"
+-//usage:       "Lock a virtual terminal. A password is required to unlock.\n"
++//usage:       "Lock this terminal. A password is required to unlock.\n"
++//usage:       "With no password set, one is asked for at lock time.\n"
+ //usage:     "\n	-a	Lock all VTs"
+ 
+ #include "libbb.h"
+@@ -54,6 +55,61 @@
+ }
+ #endif
+ 
++/* true when the account has a password to check: not empty, not locked,
++ * and for "x" or "*", one in the shadow file. root on a live system often
++ * has none, and a lock with nothing to match could never be opened */
++static int has_password(const struct passwd *pw)
++{
++	const char *p = pw->pw_passwd;
++#if ENABLE_FEATURE_SHADOWPASSWDS
++	if ((p[0] == 'x' || p[0] == '*') && !p[1]) {
++		struct spwd *sp = getspnam(pw->pw_name);
++		p = sp ? sp->sp_pwdp : "";
++	}
++#endif
++	return p[0] && p[0] != '!' && p[0] != '*';
++}
++
++/* no password: ask for one for this lock, twice. only its hash is kept,
++ * in memory, for as long as the lock lasts */
++static void lock_passphrase(struct passwd *pw)
++{
++	char salt[MAX_PW_SALT_LEN];
++	char *p1, *p2;
++
++	for (;;) {
++		p1 = bb_ask_noecho(STDIN_FILENO, 0, "passphrase for this lock (^D: no lock): ");
++		if (!p1)
++			xfunc_die();
++		if (!p1[0]) {
++			free(p1);
++			puts("empty: type one");
++			continue;
++		}
++		p2 = bb_ask_noecho(STDIN_FILENO, 0, "again: ");
++		if (!p2) {
++			nuke_str(p1);
++			xfunc_die();
++		}
++		if (strcmp(p1, p2) == 0)
++			break;
++		nuke_str(p1);
++		nuke_str(p2);
++		free(p1);
++		free(p2);
++		puts("they differ: again");
++	}
++	crypt_make_pw_salt(salt, "sha512"); /* fills salt; returns its tail */
++	pw->pw_passwd = pw_encrypt(p1, salt, 0);
++	/* a hash that failed would lock with nothing that can ever match */
++	if (strncmp(pw->pw_passwd, "$6$", 3) != 0)
++		bb_simple_error_msg_and_die("can't hash the passphrase: not locked");
++	nuke_str(p1);
++	nuke_str(p2);
++	free(p1);
++	free(p2);
++}
++
+ int vlock_main(int argc, char **argv) MAIN_EXTERNALLY_VISIBLE;
+ int vlock_main(int argc UNUSED_PARAM, char **argv)
+ {
+@@ -64,6 +120,7 @@
+ 	struct termios term;
+ 	struct termios oterm;
+ 	struct passwd *pw;
++	int vt;
+ 
+ 	pw = xgetpwuid(getuid());
+ 	getopt32(argv, "^" "a" "\0" "=0"/* no args!*/);
+@@ -94,14 +151,21 @@
+ 	xmove_fd(xopen(CURRENT_TTY, O_RDWR), STDIN_FILENO);
+ 	xdup2(STDIN_FILENO, STDOUT_FILENO);
+ 
++	if (!has_password(pw))
++		lock_passphrase(pw);
++
++	vt = 0;
+ #ifdef __linux__
+-	xioctl(STDIN_FILENO, VT_GETMODE, &vtm);
+-	ovtm = vtm;
+-	/* "console switches are controlled by us, not kernel!" */
+-	vtm.mode = VT_PROCESS;
+-	vtm.relsig = SIGUSR1;
+-	vtm.acqsig = SIGUSR2;
+-	ioctl(STDIN_FILENO, VT_SETMODE, &vtm);
++	/* a serial line or a pty is no VT: lock it alone */
++	vt = (ioctl(STDIN_FILENO, VT_GETMODE, &vtm) == 0);
++	if (vt) {
++		ovtm = vtm;
++		/* "console switches are controlled by us, not kernel!" */
++		vtm.mode = VT_PROCESS;
++		vtm.relsig = SIGUSR1;
++		vtm.acqsig = SIGUSR2;
++		ioctl(STDIN_FILENO, VT_SETMODE, &vtm);
++	}
+ #endif
+ 
+ //TODO: use set_termios_to_raw()
+@@ -113,10 +177,13 @@
+ 	tcsetattr_stdin_TCSANOW(&term);
+ 
+ 	while (1) {
+-		printf("Virtual console%s locked by %s.\n",
++		if (vt)
++			printf("Virtual console%s locked by %s.\n",
+ 				/* "s" if -a, else "": */ "s" + !option_mask32,
+ 				pw->pw_name
+-		);
++			);
++		else
++			printf("Terminal locked by %s.\n", pw->pw_name);
+ 		if (ask_and_check_password(pw) > 0) {
+ 			break;
+ 		}
+@@ -125,7 +192,8 @@
+ 	}
+ 
+ #ifdef __linux__
+-	ioctl(STDIN_FILENO, VT_SETMODE, &ovtm);
++	if (vt)
++		ioctl(STDIN_FILENO, VT_SETMODE, &ovtm);
+ #endif
+ 	tcsetattr_stdin_TCSANOW(&oterm);
+ 	fflush_stdout_and_exit_SUCCESS();
