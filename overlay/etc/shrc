@@ -407,13 +407,17 @@ clone() {
 # vt100 on has.
 _ircui() {
 	local dir="$1" chan="$2" out="$1/$2/out" in="$1/$2/in" srv="$1/in"
-	local e r rows n line tpf rpid
+	local e r rows n line tpf rpid plain=
 	e=$(printf '\033')
 	rows=$(stty size 2>/dev/null | cut -d' ' -f1)
 	case "${rows:-}" in ''|*[!0-9]*) rows=${LINES:-24} ;; esac
 	case "$rows" in ''|*[!0-9]*) rows=24 ;; esac
 	[ "$rows" -lt 6 ] && rows=24
 	r=$((rows - 2))
+	# a terminal that reads no escape (a vt52, a wyse in its own mode) gets
+	# the channel as lines that scroll by, and types under them. any other
+	# keeps the channel in a region above the one line it types on.
+	_nocsi "${TERM:-dumb}" && plain=1
 	# ii makes the server in first and the channel out only once joined. wait
 	# for the server fifo, join if the channel is not already open, then wait
 	# for its out to appear before painting anything.
@@ -422,27 +426,32 @@ _ircui() {
 	n=0; while [ ! -e "$out" ] && [ "$n" -lt 10 ]; do sleep 1; n=$((n + 1)); done
 	[ -e "$out" ] || { echo "irc: $chan never opened (joined? $out)"; return 1; }
 	tpf="/tmp/.ircui.$$"
-	printf '%s[2J%s[H%s[1;%dr' "$e" "$e" "$e" "$r"
-	# the reader runs in the background writing only the region; its tail pid is
-	# stashed so both halves are reaped on the way out (an EXIT trap would fire
-	# on the whole login shell, not this function, so cleanup is explicit).
-	( tail -n 200 -f "$out" 2>/dev/null & echo $! > "$tpf"; wait ) | while IFS= read -r line; do
-		printf '%s7%s[%d;1H\n%s%s8' "$e" "$e" "$r" "$line" "$e"
-	done &
+	[ -n "$plain" ] || printf '%s[2J%s[H%s[1;%dr' "$e" "$e" "$e" "$r"
+	# the reader runs in the background; its tail pid is stashed so both halves
+	# are reaped on the way out (an EXIT trap would fire on the whole login
+	# shell, not this function, so cleanup is explicit). ii starts each line
+	# with the second it wrote it, shown here as the hour and minute. what you
+	# send comes back the same way: ii writes it there too
+	( tail -n 200 -f "$out" 2>/dev/null & echo $! > "$tpf"; wait ) \
+		| awk -v e="$e" -v r="$r" -v plain="$plain" '{
+			if ($1 ~ /^[0-9]+$/) sub(/^[0-9]+/, strftime("%H:%M", $1))
+			if (plain) print; else printf "%s7%s[%d;1H\n%s%s8", e, e, r, $0, e
+			fflush()
+		}' &
 	rpid=$!
-	trap 'printf "%s[r%s[?25h%s[%d;1H\r%s[2K" "$e" "$e" "$e" "$rows" "$e"; kill "$rpid" 2>/dev/null; kill "$(cat "$tpf" 2>/dev/null)" 2>/dev/null; rm -f "$tpf"; return 0' INT TERM
+	trap 'kill "$rpid" 2>/dev/null; kill "$(cat "$tpf" 2>/dev/null)" 2>/dev/null; rm -f "$tpf"
+		[ -n "$plain" ] || printf "%s[r%s[?25h%s[%d;1H\r%s[2K" "$e" "$e" "$e" "$rows" "$e"; return 0' INT TERM
 	while :; do
-		printf '%s[%d;1H%s[2K%s> ' "$e" "$((r + 1))" "$e" "$chan"
+		[ -n "$plain" ] || printf '%s[%d;1H%s[2K%s> ' "$e" "$((r + 1))" "$e" "$chan"
 		IFS= read -r line || break
 		case "$line" in
 			/quit|/q) break ;;
 			/*) printf '%s\n' "$line" > "$srv" ;;
 			'') : ;;
-			*)  printf '%s\n' "$line" > "$in"
-			    printf '%s7%s[%d;1H\n<you> %s%s8' "$e" "$e" "$r" "$line" "$e" ;;
+			*)  printf '%s\n' "$line" > "$in" ;;
 		esac
 	done
-	printf '%s[r%s[?25h%s[%d;1H\r%s[2K' "$e" "$e" "$e" "$rows" "$e"
+	[ -n "$plain" ] || printf '%s[r%s[?25h%s[%d;1H\r%s[2K' "$e" "$e" "$e" "$rows" "$e"
 	kill "$rpid" 2>/dev/null
 	kill "$(cat "$tpf" 2>/dev/null)" 2>/dev/null
 	rm -f "$tpf"
