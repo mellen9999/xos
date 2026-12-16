@@ -191,7 +191,9 @@ xon/xoff**. before every login the line asks the terminal what it is and how
 big its screen is, so a vt420 set to 132 columns and 48 lines is a vt420 at
 48x132 with nothing to configure. a terminal that does not answer -- one in a
 wyse or televideo mode of its own, an adm-3a -- gets `TERM=vt320` at 80x24
-until you tell it otherwise with `term`. the kernel's early-boot console
+until you tell it otherwise with `term`. a line that says back what it is
+sent -- a modem, a router's console cable -- is no terminal: it gets no login,
+and `microcom` can talk to it. the kernel's early-boot console
 speaks 19200 too, so a com-wired terminal is legible from the first message.
 the fbcon virtual terminals stay `TERM=linux`.
 

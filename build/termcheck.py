@@ -48,6 +48,23 @@ cases = [
     ('pinned dec-vt52', 'dec-vt52', '', None, None, None, 'vt320', '24 80'),
     ('pinned vt61', 'vt61', '', None, None, None, 'vt320', '24 80'),
 ]
+# -- a line that says back what it is sent: no terminal, asked no more
+for name, back in (('a modem echoing', lambda q: q), ("a console's tty echoing ^[", lambda q: q.replace(b'\x1b', b'^['))):
+    m, s = pty.openpty()
+    sn = os.ttyname(s)
+    script = ask + '_term=vt320\nserial_ask "" "" <>%s\necho "rc=$? term=$_term"\n' % sn
+    p = subprocess.Popen([bb, 'ash', '-c', script], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    got, t0 = b'', time.time()
+    while p.poll() is None and time.time() - t0 < 10:
+        if select.select([m], [], [], 0.05)[0]:
+            c = os.read(m, 1024)
+            got += c
+            os.write(m, back(c))
+    out = p.communicate(timeout=10)[0].decode().strip()
+    os.close(m), os.close(s)
+    if out != 'rc=3 term=vt320' or got != b'\x1b[>c':
+        miss('serial_ask, %s: %r, sent %r (want rc=3 term=vt320, one question)' % (name, out, got))
+
 # what the terminal must see beyond the questions: nothing at all, the wipe
 # that clears questions a terminal printed as text, or no wipe
 see = {'silent: as before': 'wipe', 'garbage': 'wipe', 'vt420': 'nowipe', 'vt100': 'nowipe',

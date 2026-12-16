@@ -168,7 +168,8 @@ serial_reply() {
 # the line's rows and cols; silence -- nothing attached, a vt52, a dumb
 # terminal -- leaves both as they were. PINNED (xos.term on the cmdline, or
 # `term NAME`) skips the model question: the operator said what it is. SIZE,
-# "ROWS COLS" from `term NAME RxC`, skips the size one the same way.
+# "ROWS COLS" from `term NAME RxC`, skips the size one the same way. returns
+# 3 when the line is no terminal at all.
 serial_ask() {
 	local _st _r _rows _cols _e _heard=
 	if [ -n "$2" ]; then
@@ -184,6 +185,11 @@ serial_ask() {
 	if [ -z "$1" ]; then
 		_r=$(serial_reply "${_e}[>c" c)
 		_heard=$_r
+		# a line that says the question back is no terminal: a modem echoing,
+		# or another machine's console (^[[>c, when its tty shows control
+		# characters). a real answer is [> and a number. a shell there would
+		# take what it said as commands, and say it back to itself for ever
+		case "$_r" in *'[>c'*) stty "$_st" 2>/dev/null; return 3 ;; esac
 		case "$_r" in
 			*'[>1;'*)  _r=vt220 ;;
 			*'[>18;'*) _r=vt330 ;;
@@ -1337,7 +1343,13 @@ console_loop() {
 		# a serial line asks its terminal, at every login: one switched on,
 		# swapped or set to 132 columns since is seen at the next
 		_term=$_term0
-		[ -n "$_ask" ] && serial_line "$_dev"
+		# a line that says back what it is sent is not a terminal (serial_ask):
+		# no login there, and nothing more sent to it this boot -- a modem, or a
+		# router's console that `microcom` is for
+		if [ -n "$_ask" ]; then
+			serial_line "$_dev"
+			[ $? -ne 3 ] || { echo "xos: ${_dev#/dev/} says back what it is sent -- a modem or another machine's console, not a terminal. no login there; microcom can talk to it"; return 0; }
+		fi
 		# record the term (and a serial line's size) this loop ACTUALLY
 		# picked for its device -- from the case above and the terminal's
 		# answer, not the cmdline default -- so a test can assert console_loop's
