@@ -487,7 +487,7 @@ anchors and the case for each part are in `SOURCES.md`.
 | part | does |
 |---|---|
 | linux 6.18 lts, from `tinyconfig` | the kernel -- every driver is opt-in |
-| busybox 1.38 | the userland and the one shell (ash) -- 156 applets in one binary |
+| busybox 1.38 | the userland and the one shell (ash) -- 157 applets in one binary |
 | bearssl + `tlstunnel.c` | tls, with the trust set compiled in |
 | cryptsetup | luks2 + hmac integrity for p3 |
 | dropbear | ssh server, client and keygen in one binary -- the one listening service |
