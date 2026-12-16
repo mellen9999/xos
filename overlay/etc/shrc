@@ -21,13 +21,16 @@ set -o vi
 # draws the prompt again when it changes TERM.
 _NOCSI="dumb vt52 wy50 wy60 wy99gt wy120 wy160 wy325 wy350 tvi910 tvi912 tvi920c tvi925 tvi950 adm3a adm5 h19 hz1500 ibm3151 qvt101"
 _prompt() {
-	local e
+	local e t
 	e=$(printf '\033')
+	t=${TERM:-dumb}; t=${t#dec-}	# terminfo's other spelling: dec-vt52
 	PS1='\w \$ '
-	case " $_NOCSI vt50 vt50h " in
-		*" ${TERM:-dumb} "*) PS1_CMD='\w [\$] ' ;;
-		*) case "${TERM:-dumb}" in
-			vt5[02]-*|vt50h-*) PS1_CMD='\w [\$] ' ;;
+	# a variant (wy60-25) is its model; vt and two digits is pre-ANSI
+	# (vt05 vt50 vt52 vt55 vt61), never vt52*, which is the vt520 too
+	case " $_NOCSI " in
+		*" $t "*|*" ${t%%-*} "*) PS1_CMD='\w [\$] ' ;;
+		*) case $t in
+			vt[0-9][0-9]|vt[0-9][0-9][!0-9]*) PS1_CMD='\w [\$] ' ;;
 			*) PS1_CMD="\\w \\[${e}[0;7m\\]\\\$\\[${e}[0m\\] " ;;
 		esac ;;
 	esac

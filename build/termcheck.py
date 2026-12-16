@@ -130,7 +130,9 @@ if nocsi != plain:
 # -- the vi-mode prompt mark: reverse where CSI is read, brackets where it is not
 pr = re.search(r'^_NOCSI=.*?\n', src, re.M).group(0) + fns('overlay/etc/shrc', ('_prompt',))
 for t, esc in (('vt420', True), ('vt100', True), ('xterm', True), ('wy60', False), ('vt52', False),
-               ('vt52-basic', False), ('adm3a', False), ('dumb', False)):
+               ('vt52-basic', False), ('adm3a', False), ('dumb', False), ('vt61', False),
+               ('vt55', False), ('dec-vt52', False), ('wy60-25', False), ('vt520', True),
+               ('vt525-w', True), ('dec-vt420', True), ('wy520-48', True), ('vt420-w', True)):
     out = subprocess.run([bb, 'ash', '-c', pr + 'TERM=%s; _prompt; printf %%s "$PS1_CMD"' % t],
                          capture_output=True, timeout=10).stdout
     if (b'\x1b[0;7m' in out) != esc or (not esc and b'\x1b' in out):
