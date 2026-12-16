@@ -3,8 +3,8 @@
 # 0003-vi-does-vim-keys.patch, 0004-vi-star-hash-search-as-vim.patch,
 # 0005-vi-marks-as-vim.patch, 0006-vi-counts-and-screen-as-vim.patch,
 # 0007-vi-macros-as-vim.patch, 0008-vi-visual-as-vim.patch,
-# 0009-vi-ctrl-c-u-and-r-as-vim.patch and
-# 0010-vi-global-and-normal-as-vim.patch make the stick's vi answer as vim
+# 0009-vi-ctrl-c-u-and-r-as-vim.patch, 0010-vi-global-and-normal-as-vim.patch
+# and 0011-vi-block-as-vim.patch make the stick's vi answer as vim
 # does, and gate G70 holds it to this table at every build. a row is three fields with one tab between them:
 #
 #   keys    typed at a terminal, one at a time, into a vi that opened the text
@@ -5870,3 +5870,681 @@ yy:g//s\rN	lord lord\nmite mite mite\nbell\n	@lord lord\nmite mite mite\nbell\n
 yy:norm I#\ru.	cat\nrat\n\tbell (rat) x\nrat\n	@#cat\nrat\n\tbell (rat) x\nrat\n
 yy:s/a/xy/g\r/a\rj&@:	x\n\n\nrat\n	x\n\n\n@rxyt\n
 yy:s/mite/Q/\rG:%&\rP	one rat\n	@one rat\none rat\n
+#
+# ^V selects a block, and d, x and I work on it, as vim (0011)
+#
+# the tower's own proofs, and the court's again
+3G02l2jw\x162jI# \x1bGgg	<\n  {\n  fire\n  fire\n  fire\n  }\n\n  [sigil]\n	@<\n  {\n  fire\n  fire\n  fire\n  # }\n\n  # [sigil]\n
+2jw\x162jI# \x1bGgg	<\n  {\n  fire\n  fire\n  fire\n  }\n\n  [sigil]\n	@<\n  {\n  # fire\n  # fire\n  # fire\n  }\n\n  [sigil]\n
+2G01l4k$\x162jbdgg	            ^\n\n  the wall walk. one stands at every post:     warden\n  the wind is strong up here.                 warden\n  the stones are loose under your feet.       warden\n\n            v\n	           @ \n\n  the wall warden\n  the wind is strong up here.                 warden\n  the stones are loose under your feet.       warden\n\n            v\n
+4k$\x162jbdgg	            ^\n\n  the wall walk. one stands at every post:     warden\n  the wind is strong up here.                 warden\n  the stones are loose under your feet.       warden\n\n            v\n	           @ \n\n  the wall warden\n  the wind is strong up here.                 warden\n  the stones are loose under your feet.       warden\n\n            v\n
+1G01l:%s/blot//g\rn\x163jed:g/blot/norm f(di(\r4G$	\n    blot        blot                        page\n\n  blot                                      page         >\n\n          blot                              page\n                            v\n\n                    blot\n                    blot\n                    blot\n                    blot\n\n\n\n  (blot) the ink spreads.\n        a page, half eaten.\n         (blot) on the floor.\n                a page, blank.\n                (blot) on the wall.\n\n	\n                                    page\n\n                                        page         @>\n\n                                        page\n                            v\n\n                    \n                    \n                    \n                    \n\n\n\n  () the ink spreads.\n        a page, half eaten.\n         () on the floor.\n                a page, blank.\n) on the wall.\n\n
+:%s/blot//g\rn\x163jed:g/blot/norm f(di(\r4G$	\n    blot        blot                        page\n\n  blot                                      page         >\n\n          blot                              page\n                            v\n\n                    blot\n                    blot\n                    blot\n                    blot\n\n\n\n  (blot) the ink spreads.\n        a page, half eaten.\n         (blot) on the floor.\n                a page, blank.\n                (blot) on the wall.\n\n	\n                                    page\n\n                                        page         @>\n\n                                        page\n                            v\n\n                    \n                    \n                    \n                    \n\n\n\n  () the ink spreads.\n        a page, half eaten.\n         () on the floor.\n                a page, blank.\n) on the wall.\n\n
+# ^V with each move, then d, x, I, J and : over the block
+\x16jd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@ne two three\nour five six\nseven eight nine\nten\n\nlast line here\n
+\x16jjd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@ne two three\nour five six\neven eight nine\nten\n\nlast line here\n
+w\x16jjd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @wo three\nfourfive six\nseve eight nine\nten\n\nlast line here\n
+w\x16jjed	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @ee\nfourix\nseve nine\nten\n\nlast line here\n
+w\x16jjeld	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @e\nfourx\nsevenine\nten\n\nlast line here\n
+ll\x16jjhd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	o@ two three\nfr five six\nsen eight nine\nten\n\nlast line here\n
+w\x16jjI#\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @#two three\nfour# five six\nseve#n eight nine\nten\n\nlast line here\n
+w\x16jjI# \x1bGgg	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@one # two three\nfour#  five six\nseve# n eight nine\nten\n\nlast line here\n
+w\x16jjI#\x1bu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+w\x16jjI#\x1bu\x12	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @#two three\nfour# five six\nseve#n eight nine\nten\n\nlast line here\n
+w\x16jjdu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+w\x16jjdu\x12	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @wo three\nfourfive six\nseve eight nine\nten\n\nlast line here\n
+w\x16jjd.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @o three\nfourive six\nseveeight nine\nten\n\nlast line here\n
+w\x16jjI#\x1bj.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one #two three\nfour@## five six\nseve##n eight nine\nten\n\nlast line here\n
+$\x16jjd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two thr@e\nfour five si\nseven eight \nten\n\nlast line here\n
+$\x16jjbd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two thr@e\nfour five si\nseven eight ine\nten\n\nlast line here\n
+4k$\x16jjbdgg	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@one two thre\nfour five si\nseven eight ine\nten\n\nlast line here\n
+\x16jj$d	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@\n\n\nten\n\nlast line here\n
+w\x16jjjjd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@wo three\nfive six\n eight nine\n\n\nlast line here\n
+w\x16jjjjjd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @wo three\nfourfive six\nseve eight nine\nten\n\nlastline here\n
+w\x16jjjjI-\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@-one two three\n-four five six\n-seven eight nine\n-ten\n-\nlast line here\n
+w\x16jjjjjI-\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @-two three\nfour- five six\nseve-n eight nine\nten\n\nlast- line here\n
+3l\x16jjjd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one@two three\nfou five six\nsevn eight nine\nten\n\nlast line here\n
+3l\x16jjjI+\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one@+ two three\nfou+r five six\nsev+en eight nine\nten+\n\nlast line here\n
+w\x16jjo	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+w\x16jjod	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @wo three\nfourfive six\nseve eight nine\nten\n\nlast line here\n
+w\x16jj\x1bx	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseve@ eight nine\nten\n\nlast line here\n
+w\x16jjvd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @ eight nine\nten\n\nlast line here\n
+wv\x16jjd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @wo three\nfourfive six\nseve eight nine\nten\n\nlast line here\n
+wV\x16jd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @wo three\nfourfive six\nseven eight nine\nten\n\nlast line here\n
+w\x16jj\x16x	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseve@ eight nine\nten\n\nlast line here\n
+w\x16jjx	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @wo three\nfourfive six\nseve eight nine\nten\n\nlast line here\n
+w\x16jjI\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one@ two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+w\x16jjIab\x08c\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @actwo three\nfourac five six\nseveacn eight nine\nten\n\nlast line here\n
+w\x16jjIa\rb\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one a\n@btwo three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+w\x16jjI#\x1b:wq\r	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one #two three\nfour# five six\nseve#n eight nine\nten\n\nlast line here\n
+\x16jjgvd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@ne two three\nour five six\neven eight nine\nten\n\nlast line here\n
+w\x16jj\x1bgvd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @wo three\nfourfive six\nseve eight nine\nten\n\nlast line here\n
+w\x16jjJ	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three four five six@ seven eight nine\nten\n\nlast line here\n
+w\x16jj:s/e/E/\r	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	onE two three\nfour fivE six\n@sEven eight nine\nten\n\nlast line here\n
+w\x16jjIx\x1b`<	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @xtwo three\nfourx five six\nsevexn eight nine\nten\n\nlast line here\n
+w\x16jjd`>	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one wo three\nfourfive six\nseve@ eight nine\nten\n\nlast line here\n
+2\x16d	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@e two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+w\x16jjIx\x1bi@	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @@xtwo three\nfourx five six\nsevexn eight nine\nten\n\nlast line here\n
+jw\x16kd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one t@o three\nfour ive six\nseven eight nine\nten\n\nlast line here\n
+jjw\x16kkI=\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one tw@=o three\nfour f=ive six\nseven =eight nine\nten\n\nlast line here\n
+G\x16kkd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\n@en\n\nast line here\n
+w\x16jje\x1bgv\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eigh@t nine\nten\n\nlast line here\n
+w\x16jjhhd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	on@wo three\nfofive six\nse eight nine\nten\n\nlast line here\n
+\x16jd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	@b\tcd ef\nbcdefghij\na\tb\n\tx y z\nabcdefghij\n
+\x16jjd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	@b\tcd ef\nbcdefghij\n\tb\n\tx y z\nabcdefghij\n
+w\x16jjd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\t\n\tx y z\nabcdefghij\n
+w\x16jjed	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\t\n\t y z\nabcdefghij\n
+w\x16jjeld	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@ ef\nabcdefgh\na\t\n\ty z\nabcdefghij\n
+ll\x16jjhd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	@cd ef\nij\nb\n\tx y z\nabcdefghij\n
+w\x16jjI#\x1b	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@#cd ef\nabcdefgh#ij\na\t#b\n\tx y z\nabcdefghij\n
+w\x16jjI# \x1bGgg	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	@ab\t# cd ef\nabcdefgh# ij\na\t# b\n\tx y z\nabcdefghij\n
+w\x16jjI#\x1bu	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@cd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n
+w\x16jjI#\x1bu\x12	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@#cd ef\nabcdefgh#ij\na\t#b\n\tx y z\nabcdefghij\n
+w\x16jjdu	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@cd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n
+w\x16jjdu\x12	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\t\n\tx y z\nabcdefghij\n
+w\x16jjd.	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@ ef\nabcdefgh\na\t\n\tx y z\nabcdefghij\n
+w\x16jjI#\x1bj.	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t#cd ef\nabcdefgh@##ij\na\t##b\n\t#x y z\nabcdefghij\n
+$\x16jjd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@c\nabcdefghi\na\tb\n\tx y z\nabcdefghij\n
+$\x16jjbd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab@\t\nabcdefgh\na\t\n\tx y z\nabcdefghij\n
+4k$\x16jjbdgg	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	@ab\t\nabcdefgh\na\t\n\tx y z\nabcdefghij\n
+\x16jj$d	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	@\n\n\n\tx y z\nabcdefghij\n
+w\x16jjjjd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\t\n\t y z\nabcdefghj\n
+w\x16jjjjjd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\t\n\t y z\nabcdefghj\n
+w\x16jjjjI-\x1b	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@-cd ef\nabcdefgh-ij\na\t-b\n\t-x y z\nabcdefgh-ij\n
+w\x16jjjjjI-\x1b	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@-cd ef\nabcdefgh-ij\na\t-b\n\t-x y z\nabcdefgh-ij\n
+3l\x16jjjd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\t\n\t y z\nabcdefghij\n
+3l\x16jjjI+\x1b	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@+cd ef\nabcdefgh+ij\na\t+b\n\t+x y z\nabcdefghij\n
+w\x16jjo	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@cd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n
+w\x16jjod	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\t\n\tx y z\nabcdefghij\n
+w\x16jj\x1bx	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\tcd ef\nabcdefghij\na@\t\n\tx y z\nabcdefghij\n
+w\x16jjvd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab@\t\n\tx y z\nabcdefghij\n
+wv\x16jjd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\t\n\tx y z\nabcdefghij\n
+wV\x16jd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\tb\n\tx y z\nabcdefghij\n
+w\x16jj\x16x	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\tcd ef\nabcdefghij\na@\t\n\tx y z\nabcdefghij\n
+w\x16jjx	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\t\n\tx y z\nabcdefghij\n
+w\x16jjI\x1b	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab@\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n
+w\x16jjIab\x08c\x1b	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@accd ef\nabcdefghacij\na\tacb\n\tx y z\nabcdefghij\n
+w\x16jjIa\rb\x1b	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\ta\n@bcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n
+w\x16jjI#\x1b:wq\r	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t#cd ef\nabcdefgh#ij\na\t#b\n\tx y z\nabcdefghij\n
+\x16jjgvd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	@b\tcd ef\nbcdefghij\n\tb\n\tx y z\nabcdefghij\n
+w\x16jj\x1bgvd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@d ef\nabcdefghj\na\t\n\tx y z\nabcdefghij\n
+w\x16jjJ	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\tcd ef abcdefghij@ a\tb\n\tx y z\nabcdefghij\n
+w\x16jj:s/e/E/\r	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\tcd Ef\n@abcdEfghij\na\tb\n\tx y z\nabcdefghij\n
+w\x16jjIx\x1b`<	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@xcd ef\nabcdefghxij\na\txb\n\tx y z\nabcdefghij\n
+w\x16jjd`>	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\td ef\nabcdefghj\na@\t\n\tx y z\nabcdefghij\n
+2\x16d	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	@\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n
+w\x16jjIx\x1bi@	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@@xcd ef\nabcdefghxij\na\txb\n\tx y z\nabcdefghij\n
+jw\x16kd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\tcd ef\n@bcdefghij\n\tb\n\tx y z\nabcdefghij\n
+jjw\x16kkI=\x1b	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\t@=cd ef\nabcdefgh=ij\na\t=b\n\tx y z\nabcdefghij\n
+G\x16kkd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\tcd ef\nabcdefghij\n@\tb\n       x y z\nbcdefghij\n
+w\x16jje\x1bgv\x1b	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	ab\tcd ef\nabcdefghij\na\tb\n\t@x y z\nabcdefghij\n
+w\x16jjhhd	ab\tcd ef\nabcdefghij\na\tb\n\tx y z\nabcdefghij\n	@d ef\nj\n\n\tx y z\nabcdefghij\n
+\x16jd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @he wall.   warden\n  tones.      warden\n  wind is.    warden\n
+\x16jjd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @he wall.   warden\n  tones.      warden\n  ind is.    warden\n
+w\x16jjd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @all.   warden\n  stons.      warden\n  windis.    warden\n
+w\x16jjed	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @l.   warden\n  ston      warden\n  wind.    warden\n
+w\x16jjeld	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @.   warden\n  ston     warden\n  wind    warden\n
+ll\x16jjhd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  t@ wall.   warden\n  snes.      warden\n  wd is.    warden\n
+w\x16jjI#\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @#wall.   warden\n  ston#es.      warden\n  wind# is.    warden\n
+w\x16jjI# \x1bGgg	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @the # wall.   warden\n  ston# es.      warden\n  wind#  is.    warden\n
+w\x16jjI#\x1bu	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @wall.   warden\n  stones.      warden\n  wind is.    warden\n
+w\x16jjI#\x1bu\x12	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @#wall.   warden\n  ston#es.      warden\n  wind# is.    warden\n
+w\x16jjdu	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @wall.   warden\n  stones.      warden\n  wind is.    warden\n
+w\x16jjdu\x12	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @all.   warden\n  stons.      warden\n  windis.    warden\n
+w\x16jjd.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @ll.   warden\n  ston.      warden\n  winds.    warden\n
+w\x16jjI#\x1bj.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the #wall.   warden\n  ston@##es.      warden\n  wind## is.    warden\n
+$\x16jjd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   ward@e\n  stones.      ward\n  wind is.    warde\n
+$\x16jjbd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.  @ \n  stones.     n\n  wind is.    \n
+4k$\x16jjbdgg	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @the wall.   \n  stones.     n\n  wind is.    \n
+\x16jj$d	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	 @ \n  \n  \n
+w\x16jjjjd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @all.   warden\n  stons.      warden\n  windis.    warden\n
+w\x16jjjjjd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @all.   warden\n  stons.      warden\n  windis.    warden\n
+w\x16jjjjI-\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @-wall.   warden\n  ston-es.      warden\n  wind- is.    warden\n
+w\x16jjjjjI-\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @-wall.   warden\n  ston-es.      warden\n  wind- is.    warden\n
+3l\x16jjjd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the@wall.   warden\n  stoes.      warden\n  win is.    warden\n
+3l\x16jjjI+\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the@+ wall.   warden\n  sto+nes.      warden\n  win+d is.    warden\n
+w\x16jjo	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @wall.   warden\n  stones.      warden\n  wind is.    warden\n
+w\x16jjod	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @all.   warden\n  stons.      warden\n  windis.    warden\n
+w\x16jj\x1bx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  wind@is.    warden\n
+w\x16jjvd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @is.    warden\n
+wv\x16jjd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @all.   warden\n  stons.      warden\n  windis.    warden\n
+wV\x16jd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @all.   warden\n  stons.      warden\n  wind is.    warden\n
+w\x16jj\x16x	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  wind@is.    warden\n
+w\x16jjx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @all.   warden\n  stons.      warden\n  windis.    warden\n
+w\x16jjI\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the@ wall.   warden\n  stones.      warden\n  wind is.    warden\n
+w\x16jjIab\x08c\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @acwall.   warden\n  stonaces.      warden\n  windac is.    warden\n
+w\x16jjIa\rb\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the a\n@bwall.   warden\n  stones.      warden\n  wind is.    warden\n
+w\x16jjI#\x1b:wq\r	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the #wall.   warden\n  ston#es.      warden\n  wind# is.    warden\n
+\x16jjgvd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @he wall.   warden\n  tones.      warden\n  ind is.    warden\n
+w\x16jj\x1bgvd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @all.   warden\n  stons.      warden\n  windis.    warden\n
+w\x16jjJ	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden stones.      warden@ wind is.    warden\n
+w\x16jj:s/e/E/\r	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  thE wall.   warden\n  stonEs.      warden\n  @wind is.    wardEn\n
+w\x16jjIx\x1b`<	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @xwall.   warden\n  stonxes.      warden\n  windx is.    warden\n
+w\x16jjd`>	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the all.   warden\n  stons.      warden\n  wind@is.    warden\n
+2\x16d	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @e wall.   warden\n  stones.      warden\n  wind is.    warden\n
+w\x16jjIx\x1bi@	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @@xwall.   warden\n  stonxes.      warden\n  windx is.    warden\n
+jw\x16kd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wa@l.   warden\n  stones      warden\n  wind is.    warden\n
+jjw\x16kkI=\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the w@=all.   warden\n  stone=s.      warden\n  wind =is.    warden\n
+G\x16kkd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @he wall.   warden\n  tones.      warden\n  ind is.    warden\n
+w\x16jje\x1bgv\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  wind i@s.    warden\n
+w\x16jjhhd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  th@all.   warden\n  sts.      warden\n  wiis.    warden\n
+# a tab or a short line at the block's edge, . u and ^R after it
+3l\x16jjI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@#cdefghij\na #      b\nab#\tc\n\tx\nabcdefghij\n
+3l\x16jjjI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	@#abcdefghij\n#a\tb\n#ab\tc\n#\tx\nabcdefghij\n
+4l\x16jjjd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	@ij\nb\nc\nx\nabcdefghij\n
+2l\x16jjjld	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@j\na \nab\n  \nabcdefghij\n
+5l\x16jjjd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	@ij\nb\nc\nx\nabcdefghij\n
+5l\x16jjjI-\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	@-abcdefghij\n-a\tb\n-ab\tc\n-\tx\nabcdefghij\n
+j\x16jjjd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\n@\tb\nb\tc\n       x\nbcdefghij\n
+j\x16jjjI=\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\n@=a\tb\n=ab\tc\n=\tx\n=abcdefghij\n
+G3l\x16kkkkI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abc@#defghij\na  #     b\nab #     c\n   #     x\nabc#defghij\n
+G3l\x16kkkkd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abc@efghij\na      b\nab     c\n       x\nabcefghij\n
+G5l\x16kkkkd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcde@ghij\na      b\nab     c\n       x\nabcdeghij\n
+G5l\x16kkkkI+\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcde@+fghij\na    +   b\nab   +   c\n     +   x\nabcde+fghij\n
+3l\x16jjI#\x03	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@#cdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n
+3l\x16jjIab\x03u	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@cdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n
+3l\x16jjI#\x1bu	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@cdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n
+3l\x16jjI#\x1bu\x12	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@#cdefghij\na #      b\nab#\tc\n\tx\nabcdefghij\n
+3l\x16jjI#\x1bjj.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab#cdefghij\na #      b\nab@##\tc\n  #      x\nab#cdefghij\n
+3l\x16jjdu\x12	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@ij\na b\nabc\n\tx\nabcdefghij\n
+3l\x16jjdjj.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abij\na b\na@b\n  x\nabij\n
+3l\x16jjd.u	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@ij\na b\nabc\n\tx\nabcdefghij\n
+3l\x16jj$I#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abc@#defghij\na  #     b\nab #     c\n\tx\nabcdefghij\n
+3l\x16jj$d.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	a@b\na \nab\n\tx\nabcdefghij\n
+jl\x16jI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@#\tb\na#b\tc\n\tx\nabcdefghij\n
+jl\x16jd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@b\nac\n\tx\nabcdefghij\n
+jll\x16jd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@\t\nab\t\n\tx\nabcdefghij\n
+jll\x16jI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\t@#b\nab\t#c\n\tx\nabcdefghij\n
+jjl\x16kd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@b\nac\n\tx\nabcdefghij\n
+jjl\x16kI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@#\tb\na#b\tc\n\tx\nabcdefghij\n
+jjll\x16kd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@b\nac\n\tx\nabcdefghij\n
+jjll\x16kI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@#\tb\na#b\tc\n\tx\nabcdefghij\n
+jjlll\x16kI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\t@#b\nab\t#c\n\tx\nabcdefghij\n
+3l\x16jj\x1bgvd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@ij\na b\nabc\n\tx\nabcdefghij\n
+3l\x16jjIx\x1bgvd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@defghij\na      b\nab    c\n\tx\nabcdefghij\n
+3l\x16jjd:s/b/B/\r	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	@aBij\na b\nabc\n\tx\nabcdefghij\n
+3l\x16jjo\x1bx	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abc@efghij\na\tb\nab\tc\n\tx\nabcdefghij\n
+3l\x16jjOd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@ij\na b\nabc\n\tx\nabcdefghij\n
+3l\x16jjvd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abc@c\n\tx\nabcdefghij\n
+3l\x16jjVd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	\t@x\nabcdefghij\n
+3lvjj\x16d	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@ij\na b\nabc\n\tx\nabcdefghij\n
+3lVjj\x16d	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@ij\na b\nabc\n\tx\nabcdefghij\n
+3l\x16jj\x16	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab@\tc\n\tx\nabcdefghij\n
+3l\x16jjgv	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab@\tc\n\tx\nabcdefghij\n
+3l\x16jj:norm Ax\r	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghijx\na\tbx\nab\tc@x\n\tx\nabcdefghij\n
+3l\x16jjIa\x16\tb\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	ab@a\tbcdefghij\na a\tb      b\naba\tb\tc\n\tx\nabcdefghij\n
+3l\x16jjIxy\x1bhhx	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	@bxycdefghij\na xy      b\nabxy\tc\n\tx\nabcdefghij\n
+3l\x16jjI\x12"\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	a@bcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n
+3l\x16jjI#\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@#z\nabcdefghi#jkl\n12\t3#4\n
+3l\x16jjjI#\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@#z\nabcdefghi#jkl\n12\t3#4\n
+4l\x16jjjd	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghikl\n12\t3\n
+2l\x16jjjld	x\tyz\nabcdefghijkl\n12\t34\n	x@\t\nabcdefghkl\n12\t\n
+5l\x16jjjd	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghikl\n12\t3\n
+5l\x16jjjI-\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@-z\nabcdefghi-jkl\n12\t3-4\n
+j\x16jjjd	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\n@bcdefghijkl\n2\t34\n
+j\x16jjjI=\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\n@=abcdefghijkl\n=12\t34\n
+G3l\x16kkkkI#\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\t@#yz\nabcdefgh#ijkl\n12\t#34\n
+G3l\x16kkkkd	x\tyz\nabcdefghijkl\n12\t34\n	x\t@z\nabcdefghjkl\n12\t4\n
+G5l\x16kkkkd	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghikl\n12\t3\n
+G5l\x16kkkkI+\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@+z\nabcdefghi+jkl\n12\t3+4\n
+3l\x16jjI#\x03	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@#z\nabcdefghijkl\n12\t34\n
+3l\x16jjIab\x03u	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@z\nabcdefghijkl\n12\t34\n
+3l\x16jjI#\x1bu	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@z\nabcdefghijkl\n12\t34\n
+3l\x16jjI#\x1bu\x12	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@#z\nabcdefghi#jkl\n12\t3#4\n
+3l\x16jjI#\x1bjj.	x\tyz\nabcdefghijkl\n12\t34\n	x\ty#z\nabcdefghi#jkl\n12\t3@##4\n
+3l\x16jjdu\x12	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghikl\n12\t3\n
+3l\x16jjdjj.	x\tyz\nabcdefghijkl\n12\t34\n	x\ty\nabcdefghikl\n12@\t\n
+3l\x16jjd.u	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghikl\n12\t3\n
+3l\x16jj$I#\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@#z\nabcdefghi#jkl\n12\t3#4\n
+3l\x16jj$d.	x\tyz\nabcdefghijkl\n12\t34\n	x@\t\nabcdefgh\n12\t\n
+jl\x16jI#\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\na@#bcdefghijkl\n1#2\t34\n
+jl\x16jd	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\na@cdefghijkl\n1\t34\n
+jll\x16jd	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\nab@ijkl\n1234\n
+jll\x16jI#\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\nab@#cdefghijkl\n12#\t34\n
+jjl\x16kd	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\na@cdefghijkl\n1\t34\n
+jjl\x16kI#\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\na@#bcdefghijkl\n1#2\t34\n
+jjll\x16kd	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\nab@ijkl\n1234\n
+jjll\x16kI#\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\nab@#cdefghijkl\n12#\t34\n
+jjlll\x16kI#\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\nabcdefgh@#ijkl\n12\t#34\n
+3l\x16jj\x1bgvd	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghikl\n12\t3\n
+3l\x16jjIx\x1bgvd	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@z\nabcdefghijkl\n12\t34\n
+3l\x16jjd:s/b/B/\r	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghikl\n12\t3\n
+3l\x16jjo\x1bx	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghijkl\n12\t34\n
+3l\x16jjOd	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghikl\n12\t3\n
+3l\x16jjvd	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\n
+3l\x16jjVd	x\tyz\nabcdefghijkl\n12\t34\n	@\n
+3lvjj\x16d	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghikl\n12\t3\n
+3lVjj\x16d	x\tyz\nabcdefghijkl\n12\t34\n	x\t@y\nabcdefghikl\n12\t3\n
+3l\x16jj\x16	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\nabcdefghijkl\n12\t3@4\n
+3l\x16jjgv	x\tyz\nabcdefghijkl\n12\t34\n	x\tyz\nabcdefghijkl\n12\t3@4\n
+3l\x16jj:norm Ax\r	x\tyz\nabcdefghijkl\n12\t34\n	x\tyzx\nabcdefghijklx\n12\t34@x\n
+3l\x16jjIa\x16\tb\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\ty@a\tbz\nabcdefghia\tbjkl\n12\t3a\tb4\n
+3l\x16jjIxy\x1bhhx	x\tyz\nabcdefghijkl\n12\t34\n	x@yxyz\nabcdefghixyjkl\n12\t3xy4\n
+3l\x16jjI\x12"\x1b	x\tyz\nabcdefghijkl\n12\t34\n	x\t@yz\nabcdefghijkl\n12\t34\n
+4j3l\x16kkklI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@#\tb\nab\tc\n\tx\nabcdefghij\n
+4j3l\x16kkklI#\x1bu	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@\tb\nab\tc\n\tx\nabcdefghij\n
+4j3l\x16kkklI#\x1bu\x12	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@#\tb\nab\tc\n\tx\nabcdefghij\n
+4j3l\x16kkkld	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na @ \nab \n   \nabcj\n
+4j3l\x16kkkldu	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@\tb\nab\tc\n\tx\nabcdefghij\n
+4j3l\x16kkklI#\x1bj.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na#\tb\na@#b\tc\n #       x\na#bcdefghij\n
+4j3l\x16kkkl\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\t@b\nab\tc\n\tx\nabcdefghij\n
+4j3l\x16kkklo\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab\tc\n\tx\nabc@defghij\n
+j\x16jjjI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\n@#a\tb\n#ab\tc\n#\tx\n#abcdefghij\n
+j\x16jjjI#\x1bu\x12	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\n@#a\tb\n#ab\tc\n#\tx\n#abcdefghij\n
+4j\x16kkkI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\n@#a\tb\n#ab\tc\n#\tx\n#abcdefghij\n
+jj\x16kI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\n@#a\tb\n#ab\tc\n\tx\nabcdefghij\n
+jjl\x16jjI#\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\na@#b\tc\n #       x\na#bcdefghij\n
+# where the cursor goes, and what u, ^R and . do after a block
+w\x16jjI#\x1bj	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one #two three\nfour@# five six\nseve#n eight nine\nten\n\nlast line here\n
+w\x16jjI#\x1bl	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one #@two three\nfour# five six\nseve#n eight nine\nten\n\nlast line here\n
+w\x16jjdj	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one wo three\nfour@five six\nseve eight nine\nten\n\nlast line here\n
+w\x16jjduj	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour@ five six\nseven eight nine\nten\n\nlast line here\n
+w\x16jjI#\x1buj	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour@ five six\nseven eight nine\nten\n\nlast line here\n
+3lv:s/e/E/\r	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty@ z\n\n\tab\ncd\tef\nlonger line of words\n
+3lV:s/e/E/\r	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	@x\ty z\n\n\tab\ncd\tef\nlonger line of words\n
+3lvj:s/e/E/\r	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty@ z\n\n\tab\ncd\tef\nlonger line of words\n
+jjlVk:s/zz/Q/\rx	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n@\n\tab\ncd\tef\nlonger line of words\n
+3lvjJu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one@ two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+3lVjJu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+3l\x16jJu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one@ two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+G$vJx	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n\nlast line he@r\n
+G$VJx	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n\n@ast line here\n
+0vll\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\n@bb\nccc\ndddd\neeeee\n
+3lvj\x1bj	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n@\tab\ncd\tef\nlonger line of words\n
+3lVj\x1bj	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n@\tab\ncd\tef\nlonger line of words\n
+jj3jx	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@onger line of words\n
+jjv3jd	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n@onger line of words\n
+jjV3jd	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n@\n
+jj5jx	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@onger line of words\n
+jjw\x16hh3j\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jjw\x16h3j\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jjw\x163j\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\nlonger l@ine of words\n
+jj\x163j\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jjwvhh3j\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jjwhh3jx	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\nlonger @ine of words\n
+jjw\x16hh2j\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jj\x160jj\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\nlonger @line of words\n
+jj\x16jj\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jjv0jj\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\nlonger @line of words\n
+jjvjj\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jjjj\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jj0jj\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\nlonger @line of words\n
+jjlh\x16jj\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\nlonger @line of words\n
+jjw\x16hjj\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jjw\x16h\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n@\tab\ncd\tef\nlonger line of words\n
+jjwvhjj\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jjwhjj\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\nlonger @line of words\n
+jj\x16jjV\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+jj\x160jjVj.	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\nlonger @line of words\n
+v$\x1bj	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five si@x\nseven eight nine\nten\n\nlast line here\n
+$v\x1bj	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five si@x\nseven eight nine\nten\n\nlast line here\n
+$vj\x1bj	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight @nine\nten\n\nlast line here\n
+v$j\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nc@cc\ndddd\neeeee\n
+wvjj\x1bk	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour@ five six\nseven eight nine\nten\n\nlast line here\n
+$vjj\x1bk	a\nbb\nccc\ndddd\neeeee\n	a\nb@b\nccc\ndddd\neeeee\n
+v$\x03j	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five si@x\nseven eight nine\nten\n\nlast line here\n
+3lvjj\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@dddd\neeeee\n
+Gvk$\x1bk	a\nbb\nccc\ndddd\neeeee\n	a\nbb\ncc@c\ndddd\neeeee\n
+wvjjo\x1bj	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour@ five six\nseven eight nine\nten\n\nlast line here\n
+jjvll\x1bk	a\nbb\nccc\ndddd\neeeee\n	a\nb@b\nccc\ndddd\neeeee\n
+jjjv$\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neee@ee\n
+jjj$v\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neee@ee\n
+jjj$vh\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\nee@eee\n
+jjj$vl\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neee@ee\n
+jjj\x16$\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neee@ee\n
+jjj$\x16\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neee@ee\n
+jjjlv\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\ne@eeee\n
+jjjv$\x03j	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neee@ee\n
+jjv$y\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@dddd\neeeee\n
+xj\x16jdu	abc\n\n\n	bc\n@\n\n
+xj\x16jdu\x12	abc\n\n\n	bc\n@\n\n
+xj\x16jxuu	abc\n\n\n	@abc\n\n\n
+j\x16jd.u	ab\n\n\n\n\n	ab\n@\n\n\n\n
+G$\x16ggx.u	a\nbb\nccc\ndddd\neeeee\n	@\n\n\n\n\n
+G$\x16ggx.uu	a\nbb\nccc\ndddd\neeeee\n	@a\nbb\nccc\ndddd\neeeee\n
+3l\x16jjd	abcdef\nx\nabcdef\n	abc@ef\nx\nabcef\n
+3l\x16jjdu	abcdef\nx\nabcdef\n	abc@def\nx\nabcdef\n
+3l\x16jjdj.u	abcdef\nx\nabcdef\nab\nab\n	abcef\n@x\nabcef\nab\nab\n
+3l\x16jjdj.uu	abcdef\nx\nabcdef\nab\nab\n	abc@def\nx\nabcdef\nab\nab\n
+3l\x16jjdj.u\x12	abcdef\nx\nabcdef\nab\nab\n	abcef\n@\nbcef\nb\nab\n
+GkV\x164l\x1bgvd.u	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@dddd\neeeee\n
+\x16kkod`>.u	a\nbb\nccc\ndddd\neeeee\n	@a\nbb\nccc\ndddd\neeeee\n
+gg$\x16Bd2w\x16ex.u	a\nbb\nccc\ndddd\neeeee\n	\nbb\n@ccc\ndddd\neeeee\n
+j\x16$d2w\x16kIab\x1buu	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n@\tab\ncd\tef\nlonger line of words\n
+yyj\x16dp	ab\n\ncd\n	ab\n\n@ab\ncd\n
+yyj\x16xu	ab\n\ncd\n	ab\n@\ncd\n
+xj\x16d"1p	ab\n\ncd\n	b\n@\ncd\n
+j\x16jdu	ab\n\n\ncd\n	ab\n@\n\ncd\n
+j\x16d.u	ab\n\ncd\n	ab\n@\ncd\n
+j\x16dk.u	ab\n\ncd\n	@ab\n\ncd\n
+# random runs of keys around ^V
+$2\x16E\x1bgvdgv\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	\n@\nab\tc\n\tx\nabcdefghij\n
+$\x162jdgv\x1buu	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty @z\n\n\tab\ncd\tef\nlonger line of words\n
+$\x16EIab\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one@ab two three\nfouabr five six\nseven eight nine\nten\n\nlast line here\n
+$\x16^I\x1bG$\x16wIab\x1bl.	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab\x02cd\n\x03\x04ea@abbf\n
+$\x16ggOWx	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	@bcdefghij\n\tb\nab\tc\n\tx\nabcdefghij\n
+$\x16kk3jkIx\x1b`<w.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two threxe\n@xfour five sixx\nxseven eight xnine\nxten\n\nlast line here\n
+$\x16}eIa\rb\x1b"1p	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\tya\n@b z\n\n\tab\ncd\tef\nlonger line of words\n
+0\x162jWkIx\x1bgvdgvd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	@ wall.   warden\nnes.      warden\n  wind is.    warden\n
+0\x16:s/e/E/\ru\x12	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	@  thE wall.   warden\n  stones.      warden\n  wind is.    warden\n
+0\x16Ia\rb\x1bj.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	a\nbone two three\na\n@bfour five six\nseven eight nine\nten\n\nlast line here\n
+0\x16dgv\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	@ the wall.   warden\n  stones.      warden\n  wind is.    warden\n
+0\x16jw2k\x16w.	a\nbb\nccc\ndddd\neeeee\n	a\n@bb\nccc\ndddd\neeeee\n
+0\x16wd3l\x16oI\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	@ z\n\n\tab\ncd\tef\nlonger line of words\n
+2wV\x16\x16$dp	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty @z\n\n\tab\ncd\tef\nlonger line of words\n
+2w\x164lkkWIx\x1bgvdj.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\nb\n@c\n\tx\nabcdefghij\n
+2w\x16Iq\x1bu"1p	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall@.   warden\n  stones.      warden\n  wind is.    warden\n
+2w\x16f :norm A;\rP	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x@;\nab\x02cd\n\x03\x04ef\n
+2w\x16kk0wIx\x1b`<w.	a\nbb\nccc\ndddd\neeeee\n	a\nxbb\n@xxccc\nxdddd\neeeee\n
+2w\x16{I#\x1bjjl\x165jI\x1bl.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	#one two three\nfour five six\n@seven eight nine\nten\n\nlast line here\n
+3l\x16$\x16j.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warde@n\n  wind is.    warden\n
+3l\x16BIab\x1b$\x16eI\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\t@aby z\n\n\tab\ncd\tef\nlonger line of words\n
+3l\x16Vk.	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01@x\nab\x02cd\n\x03\x04ef\n
+3l\x16ggIab\x1b\x16GI# \x1bP	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	@# ababcdefghij\n# a\tb\n# ab\tc\n# \tx\n# abcdefghij\n
+3l\x16o0J.u	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three@ four five six\nseven eight nine\nten\n\nlast line here\n
+3lv\x162kIab\x1bw.	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\tyab @abz\n\n\tab\ncd\tef\nlonger line of words\n
+4l\x16$Ix\x1bgvduu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+4l\x16:norm A;\r.	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x;@;\nab\x02cd\n\x03\x04ef\n
+4l\x16OI# \x1bG$\x16Gx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the # wall.   warden\n  stones.      warden\n @ \n
+4l\x16f BIxy\x1bhx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the@xywall.   warden\n  stones.      warden\n  wind is.    warden\n
+4l\x16l\x16u\x12	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01@x\nab\x02cd\n\x03\x04ef\n
+4l\x16}I# \x1bjw\x16ggIab\x1bu.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @abthe # wall.   warden\n  abston# es.      warden\n  wind#  is.    warden\n
+G$\x16$d`>P	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n\nlast line he@er\n
+G$\x165jeI\x1bu.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab\tc\n\tx\nabcdefg@hij\n
+G$\x16Iq\x1bugvd	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neee@e\n
+G$\x16^xx	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n\n@\n
+G$\x16jjpd	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neee@e\n
+G$\x16ote:s/e/E/\rP	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longEr line of words\n
+G2\x16$Ix\x1bgvdj	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n\n@\n
+G\x165jG}\x1b..	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neeee@e\n
+G\x16Ix\x1b`<j	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab\x02cd\n@x\x03\x04ef\n
+G\x16b2kv..	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   w@arden\n  stones.      warden\n  wind is.    warden\n
+G\x16h:s/e/E/\r	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longEr line of words\n
+G\x16kkW2j\x16u\x12	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\nlonger l@ine of words\n
+G\x16{0Ix\x1bgvd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	@the wall.   warden\nstones.      warden\nwind is.    warden\n
+GkV\x16\x16jxu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n\n@last line here\n
+Gk\x16Bhd`>u\x12	w\x01x\nab\x02cd\n\x03\x04ef\n	@\x01x\nb\x02cd\n\x03\x04ef\n
+Gk\x16\x16u.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  @stones.      warden\n  wind is.    warden\n
+Gk\x16hI# \x1bl.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n#@#  \nlast line here\n
+Gk\x16lhhIx\x1b`<	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n@x\nlast line here\n
+Gk\x16~duu	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  @stones.      warden\n  wind is.    warden\n
+\x163j\x1bgvd	w\x01x\nab\x02cd\n\x03\x04ef\n	@ x\n\x02cd\n\x04ef\n
+\x16Of oIp\x1bu\x12..	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	@pppabcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n
+\x16dgv\x1bj	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	ne two three\n@four five six\nseven eight nine\nten\n\nlast line here\n
+\x16j4lhxw.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	j\n@\n\n\tx\nabcdefghij\n
+\x16lho\x1b.u	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @the wall.   warden\n  stones.      warden\n  wind is.    warden\n
+\x16}Ia\rb\x1bj.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	a\nbabcdefghij\na\n@ba\tb\nab\tc\n\tx\nabcdefghij\n
+e\x162k4lx	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefgh@i\na\tb\nab\tc\n\tx\nabcdefghij\n
+e\x16Edgv\x1bGx	w\x01x\nab\x02cd\n\x03\x04ef\n	w\nab\x02cd\n@\x04ef\n
+e\x16b0I#\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\n#bb\n@ccc\ndddd\neeeee\n
+e\x16hE\x1bgvdx	a\nbb\nccc\ndddd\neeeee\n	a\n@\nccc\ndddd\neeeee\n
+e\x16lf ydu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	on@e two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+e\x16}kVu.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	@  the wall.   warden\n  stones.      warden\n  wind is.    warden\n
+gg$\x162k$l~duu	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warde@n\n  stones.      warden\n  wind is.    warden\n
+gg$\x16I# \x1b.u	a\nbb\nccc\ndddd\neeeee\n	@# a\nbb\nccc\ndddd\neeeee\n
+gg$\x16W^Ia\rb\x1bl.	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	a\nba\n@bx\ty z\n\n\tab\ncd\tef\nlonger line of words\n
+gg$\x16hhJ	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden@ stones.      warden\n  wind is.    warden\n
+gg$\x16lloJj	a\nbb\nccc\ndddd\neeeee\n	a bb\nc@cc\ndddd\neeeee\n
+gg$v\x164ld`>l.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   war@d\n  stones.      warden\n  wind is.    warden\n
+j\x162jI\x1b2w\x16}I# \x1b"1p	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\n@# cd\tef\n# longer line of words\n
+j\x16:s/e/E/\rw.	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab@\x02cd\n\x03\x04ef\n
+j\x16OI\x1bG$\x16lI# \x1bp	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  wind is.    warde@# n\n
+j\x16d`>x	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\n@b\nab\tc\n\tx\nabcdefghij\n
+j\x16h\x1bgvdu	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\n@ab\x02cd\n\x03\x04ef\n
+j\x16oIab\x1bjjw\x16hhI# \x1bP	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\nab\n\tab\nc@# d\tef\nlonger line of words\n
+jjV\x16\x16f Ip\x1bu\x12j	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\npab\tc\n@\tx\nabcdefghij\n
+jj\x16:norm A;\rP	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab\tc@;\n\tx\nabcdefghij\n
+jj\x16Vu	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n@\tab\ncd\tef\nlonger line of words\n
+jj\x16eIab\x1bw\x16^d	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\n@\n\tx\nabcdefghij\n
+jj\x16kdjjl\x16teI#\x1bGx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  tones.      warden\n  @#nd is.    warden\n
+jj\x16{I# \x1b4l\x16}I#\x1bl.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	#@## one two three\n### four five six\n### seven eight nine\n##ten\n##\nlast line here\n
+jjl\x160I# \x1bjl\x16eI\x1b.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n@#   wind is.    warden\n
+jjl\x16:s/e/E/\ru\x12	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\t@ab\ncd\tef\nlonger line of words\n
+jjl\x16OhhIxy\x1bhxgvd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\n@b\tc\n\tx\nabcdefghij\n
+jjl\x16eIq\x1buu\x12	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nc@qcc\ndddd\neeeee\n
+jjl\x16kkW5jdu\x12jj.	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab\x02cd\n@\n
+jjl\x16}jEIa\rb\x1bx	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nsa\n@even eight nine\nten\n\nlast line here\n
+jjw\x162jI\x1bl.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  wind@ is.    warden\n
+jjw\x16GI# \x1bp	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  @# wind is.    warden\n
+jjw\x16V	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@dddd\neeeee\n
+jjw\x16dgv\x1bu	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\t@ab\ncd\tef\nlonger line of words\n
+jjw\x16jblIx\x1bgvdu.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab@\t\n\tx\nabcdefghij\n
+jjw\x16wIx\x1b`<j.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab\txc\n\t@xxx\nabcdefghxij\n
+jl\x160E\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\ta@b\ncd\tef\nlonger line of words\n
+jl\x16I# \x1bx	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@ \tb\nab\tc\n\tx\nabcdefghij\n
+jl\x16^^dgv\x1buu	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\n@ab\x02cd\n\x03\x04ef\n
+jl\x16hhx0\x16oxl.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\no@es.      warden\n  wind is.    warden\n
+jl\x16llkk\x16jj.	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab\x02cd\n\x03\x04@ef\n
+jv\x16v\x16lld`>u	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  @stones.      warden\n  wind is.    warden\n
+jw\x162jggEIx\x1bgvdu\x12	a\nbb\nccc\ndddd\neeeee\n	a\n@b\ncc\ndddd\neeeee\n
+jw\x16B5jIx\x1b`<u.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\n@xccc\nxdddd\nxeeeee\n
+jw\x16VP	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  @wind is.    warden\n
+jw\x16dk.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefg@ij\na\t\nab\tc\n\tx\nabcdefghij\n
+jw\x16jjI\x1bGk\x163jxgvd	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\n@\tef\nnger line of words\n
+jw\x16wWIq\x1bux	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na@\t\nab\tc\n\tx\nabcdefghij\n
+v\x16v\x16EV.u	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	@x\ty z\n\n\tab\ncd\tef\nlonger line of words\n
+w\x163jteG\x16uu	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab\tc\n\tx\n@abcdefghij\n
+w\x16G\x1bjj.	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\tab\ncd\tef\n@longer line of words\n
+w\x16bteIp\x1bu\x12p	a\nbb\nccc\ndddd\neeeee\n	@pa\npbb\nccc\ndddd\neeeee\n
+w\x16hh3jI# \x1bx	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	@ x\ty z\n# \n# \tab\n# cd\tef\nlonger line of words\n
+w\x16ll5j0Ix\x1bgvd	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	@y z\n\nab\nef\nline of words\n
+$2\x16^Ia\rb\x1bjj.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	a\nbone two three\nfour five six\na\n@bseven eight nine\nten\n\nlast line here\n
+$\x163jlllIxy\x1bhx	a\nbb\nccc\ndddd\neeeee\n	@ya\nxybb\nxyccc\nxydddd\neeeee\n
+$\x16Glx..	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	@ \n \n \n
+$\x16\x16gv\x1b	a\nbb\nccc\ndddd\neeeee\n	@a\nbb\nccc\ndddd\neeeee\n
+$\x16f eldgv\x1bjj.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	a\na\nab\tc\n@\nj\n
+$\x16kkejd`>gv\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	\n\n@\n\tx\nabcdefghij\n
+$\x16{du\x12u\x12	a\nbb\nccc\ndddd\neeeee\n	@\nbb\nccc\ndddd\neeeee\n
+0\x1602kldl.	a\nbb\nccc\ndddd\neeeee\n	@\nbb\nccc\ndddd\neeeee\n
+0\x16BI\x1bjl\x16f I\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n@  stones.      warden\n  wind is.    warden\n
+0\x16^teIxy\x1bhx	a\nbb\nccc\ndddd\neeeee\n	@ya\nbb\nccc\ndddd\neeeee\n
+0\x16jIx\x1bgvd.	w\x01x\nab\x02cd\n\x03\x04ef\n	@\x01x\nb\x02cd\n\x03\x04ef\n
+0\x16xx	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@e two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+2w3\x160I-\x03l.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	-@-one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+2w\x164lI#\x1bgvd	w\x01x\nab\x02cd\n\x03\x04ef\n	w@\x01\nab\x02cd\n\x03\x04ef\n
+2w\x16EjjWduu	a\nbb\nccc\ndddd\neeeee\n	a\nbb\n@ccc\ndddd\neeeee\n
+2w\x16\x1bk.	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty @z\n\n\tab\ncd\tef\nlonger line of words\n
+2w\x16hh$:norm A;\r..	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc;;@;\ndddd\neeeee\n
+2w\x16lEI-\x03	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01@-x\nab\x02cd\n\x03\x04ef\n
+2w\x16{Iq\x1bu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+3l\x16$V	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghi@j\na\tb\nab\tc\n\tx\nabcdefghij\n
+3l\x16I#\x1b	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01@#x\nab\x02cd\n\x03\x04ef\n
+3l\x16^\x16	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @the wall.   warden\n  stones.      warden\n  wind is.    warden\n
+3l\x16hhI-\x03j	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	a-bcdefghij\na@\tb\nab\tc\n\tx\nabcdefghij\n
+3l\x16llIa\rb\x1b..	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	onea\na\na\n@bbb two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+3l\x16x.u	w\x01x\nab\x02cd\n\x03\x04ef\n	w@\x01\nab\x02cd\n\x03\x04ef\n
+4l\x16$Ix\x1bgvd	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty@ \n\n\tab\ncd\tef\nlonger line of words\n
+4l\x164lIxy\x1bhx..	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty@z\n\n\tab\ncd\tef\nlonger line of words\n
+4l\x16I\x1bjj.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\n@ccc\ndddd\neeeee\n
+4l\x16^^du\x12gvd	a\nbb\nccc\ndddd\neeeee\n	@\nbb\nccc\ndddd\neeeee\n
+4l\x16hWIx\x1bgvdk.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @wo three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+4l\x16llIxy\x1bhxx	a\nbb\nccc\ndddd\neeeee\n	@a\nbb\nccc\ndddd\neeeee\n
+4l\x16}Ixy\x1bhxw.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  thexywall@   warden\n  stonxyes.      warden\n  windxy is.    warden\n
+G$\x164lI# \x1bw\x16{I#\x1bGx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	#  the wall.   warden\n#  stones.      warden\n@  wind is.    warde# n\n
+G$\x16I#\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  wind is.    warde@#n\n
+G$\x16bkkWv.	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\n@ab\x02cd\n\x03\x04ef\n
+G$\x16jj\x1bgv\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghi@j\n
+G$\x16wf BI# \x1b.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\n@# # eeeee\n
+G\x160I# \x1be\x16WI\x1b.u	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab\x02cd\n@\x03\x04ef\n
+G\x16Bbjvgvd	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab\tc\n\t@bcdefghij\n
+G\x16WllggVgvd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@\n
+G\x16ggIq\x1buu.	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	@qx\ty z\nq\nq\tab\nqcd\tef\nqlonger line of words\n
+G\x16l:s/e/E/\r..	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab\x02cd\n@\x03\x04Ef\n
+G\x16wte:norm A;\rw.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij;@;\n
+Gk\x162jIx\x1bgvdgvd	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@ddd\neeee\n
+Gk\x16B$e\x1bgvd	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\n@\x02cd\n\x03\x04ef\n
+Gk\x16Jk.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc@ dddd eeeee\n
+Gk\x16ggte4lxjj.	a\nbb\nccc\ndddd\neeeee\n	\n\n@\n\neee\n
+Gk\x16oIab\x1bG$\x16jjd.u	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\nabdddd\neee@e\n
+Gk\x16{\x1bgv\x1b	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n@\n\tab\ncd\tef\nlonger line of words\n
+\x160$^v	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+\x16BIab\x1b\x16kI#\x1bj.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	#abone two three\n@#four five six\nseven eight nine\nten\n\nlast line here\n
+\x16\x1bgvdu\x12	a\nbb\nccc\ndddd\neeeee\n	@\nbb\nccc\ndddd\neeeee\n
+\x16ggI\x1b2w\x16Gd..	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	@\n\n\n\n\n
+\x16ljjwvx	w\x01x\nab\x02cd\n\x03\x04ef\n	@f\n
+\x16}kkggIxy\x1bhxx	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	@abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n
+e\x163jjwI# \x1b.	a\nbb\nccc\ndddd\neeeee\n	a\nb@# # b\nc# # cc\nd# # ddd\ne# # eeee\n
+e\x16I# \x1bw.	a\nbb\nccc\ndddd\neeeee\n	a\nb# @# b\nccc\ndddd\neeeee\n
+e\x16b0l\x1bgvdx	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	o@two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+e\x16ggIab\x1bj\x16jdgvd	w\x01x\nab\x02cd\n\x03\x04ef\n	abw\x01x\n@cd\nef\n
+e\x16jjtevGx	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	on@ast line here\n
+e\x16}:norm A;\rl.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden;\n  stones.      warden;\n  wind is.    warden;@;\n
+gg$\x162jdgv\x1bj	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghi\na\tb\nab\tc\n\t@x\nabcdefghij\n
+gg$\x16BIq\x1buu	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\t@y z\n\n\tab\ncd\tef\nlonger line of words\n
+gg$\x16Ix\x1b`<j	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghixj\na\t@b\nab\tc\n\tx\nabcdefghij\n
+gg$\x16eI#\x1bx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the w@all.   warden\n  stone#s.      warden\n  wind is.    warden\n
+gg$\x16khhteIab\x1b..	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   war@abababden\n  stones.      warden\n  wind is.    warden\n
+gg$\x16wdl.	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	@\n\n\tab\ncd\tef\nlonger line of words\n
+j2\x16^\x1bgvdj	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n@\tab\ncd\tef\nlonger line of words\n
+j\x163jx.u	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\n@our five six\neven eight nine\nen\n\nlast line here\n
+j\x16I-\x03uu	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  @stones.      warden\n  wind is.    warden\n
+j\x16^h2j\x1bgvdj.	a\nbb\nccc\ndddd\neeeee\n	a\nb\n@c\ndd\neeee\n
+j\x16hjjldu\x12.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\n@ five six\nn eight nine\n\n\nlast line here\n
+j\x16okk\x1bgvdw.	w\x01x\nab\x02cd\n\x03\x04ef\n	@\x01\nb cd\n\x03\x04ef\n
+jj\x160I\x1b.u	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n@  wind is.    warden\n
+jj\x16BI# \x1bjl\x16eIab\x1b	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\n# ab\x02cd\n#@ab \x03\x04ef\n
+jj\x16I\x1b.u	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\n@ab\tc\n\tx\nabcdefghij\n
+jj\x16bBhI# \x1buu	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\n@a\tb\nab\tc\n\tx\nabcdefghij\n
+jj\x16jjI# \x1bgv\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\n# seven eight nine\n# ten\n@# \nlast line here\n
+jj\x16wIab\x1b3l\x16kkI\x1bu.	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n@\tab\ncd\tef\nlonger line of words\n
+jjl\x16$Ia\rb\x1b.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\naa\na\n@bbb\tc\n\tx\nabcdefghij\n
+jjl\x16I#\x1b.	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab\x02cd\n\x03@##\x04ef\n
+jjl\x16du	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\na@b\tc\n\tx\nabcdefghij\n
+jjl\x16jtekIab\x1bgv\x1b	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\tb\na@abb\tc\n\tx\nabcdefghij\n
+jjl\x16wd`>.u	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\nb\n@f\nlonger line of words\n
+jjv\x16v\x16jjIq\x1buu\x12	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  @qwind is.    warden\n
+jjw\x163jbdu\x12w.	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab\x02cd\n@\n
+jjw\x16I#\x1bj	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n#dddd\n@eeeee\n
+jjw\x16VGx	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n@\n
+jjw\x16f I-\x03..	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@---dddd\neeeee\n
+jjw\x16kbIq\x1bux	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\n@\tb\nab\tc\n\tx\nabcdefghij\n
+jjw\x16xw.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\nddd\n@eeee\n
+jl\x160w\x16j.	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab\x02cd\n\x03@\x04ef\n
+jl\x16EbV	a\nbb\nccc\ndddd\neeeee\n	a\nbb\n@ccc\ndddd\neeeee\n
+jl\x16^v	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\n@a\tb\nab\tc\n\tx\nabcdefghij\n
+jl\x16hI\x1bjjw\x16hhx	w\x01x\nab\x02cd\n\x03\x04ef\n	w\x01x\nab\x02cd\n@f\n
+jl\x16lo2k:s/e/E/\rGx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  thE wall.   warden\n  stonEs.      warden\n  @ind is.    warden\n
+jlv\x16kkI-\x03gv\x1b	w\x01x\nab\x02cd\n\x03\x04ef\n	w@-\x01x\nab\x02cd\n\x03\x04ef\n
+jw\x160te0J..	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc dddd@ eeeee\n
+jw\x16:s/e/E/\r.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\na\t@b\nab\tc\n\tx\nabcdefghij\n
+jw\x16Ix\x1b`<j	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nxccc\n@dddd\neeeee\n
+jw\x16eI# \x1b3l\x16^I\x1bw.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour@ # five six\nseven eight nine\nten\n\nlast line here\n
+jw\x16hwIxy\x1bhxgvd	a\nbb\nccc\ndddd\neeeee\n	a\nbb\n@ccc\nydddd\neeeee\n
+jw\x16o0\x1bu	a\nbb\nccc\ndddd\neeeee\n	a\nbb\n@ccc\ndddd\neeeee\n
+jwv\x16EI-\x03u\x12	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\ty z\n\n\t@-ab\ncd\tef\nlonger line of words\n
+w\x160Ewd`>jj.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one wo three\nfour five six\nseve@ eight nine\nten\n\nlast line here\n
+w\x164lhdux	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the @all.   warden\n  stones.      warden\n  wind is.    warden\n
+w\x16\x16..	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\t@y z\n\n\tab\ncd\tef\nlonger line of words\n
+w\x16f 2kd`>u	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one @two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+w\x16jjdw.	abcdefghij\na\tb\nab\tc\n\tx\nabcdefghij\n	abcdefghij\nb\n@\n\nij\n
+w\x16olIab\x1bgvd	x\ty z\n\n\tab\ncd\tef\nlonger line of words\n	x\t@y z\n\n\tab\ncd\tef\nlonger line of words\n
+$2\x16jjd`>k.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warde\n  stones.      wa@r\n  wind is.    ward\n
+$\x162jI# \x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warde@# n\n  stones.      ward# en\n  wind is.    warde# n\n
+$\x16I# \x1bjj.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warde# n\n  stones.      warden\n  wind is.    warde@# n\n
+$\x16\x16	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two thre@e\nfour five six\nseven eight nine\nten\n\nlast line here\n
+$\x16eeWI#\x1b..	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two th@###ree\nfour five ###six\nseven eight nine\nten\n\nlast line here\n
+$\x16kkx$\x16BI#\x1bgv\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two @#thre\nfour five six\nseven eight nine\nten\n\nlast line here\n
+$\x16{I-\x03k.	a\nbb\nccc\ndddd\neeeee\n	@--a\nbb\nccc\ndddd\neeeee\n
+03\x16ev..	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one tw@o three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+0\x165jvuu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+0\x16Wxgv\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	he@ wall.   warden\n  stones.      warden\n  wind is.    warden\n
+0\x16f I#\x1bjl\x160I#\x1bl.	a\nbb\nccc\ndddd\neeeee\n	#a\n#@#bb\nccc\ndddd\neeeee\n
+0\x16jj}jjI-\x03Gx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	-  the wall.   warden\n  stones.      warden\n  @ind is.    warden\n
+0\x16l{2kI\x1b.	a\nbb\nccc\ndddd\neeeee\n	@a\nbb\nccc\ndddd\neeeee\n
+2\x16bdujj.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\n@even eight nine\nten\n\nlast line here\n
+2w\x163jI#\x1bgvd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall@.   warden\n  stones.      warden\n  wind is.    warden\n
+2w\x16Iq\x1bu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two @three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+2w\x16d`>	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two @hree\nfour five six\nseven eight nine\nten\n\nlast line here\n
+2w\x16jj0WI# \x1buu	a\nbb\nccc\ndddd\neeeee\n	a\nbb\n@ccc\ndddd\neeeee\n
+2w\x16tedu\x12u.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two @ee\nfour five six\nseven eight nine\nten\n\nlast line here\n
+3l2\x16bJk.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden stones.      warden@ wind is.    warden\n
+3l\x165jdjw\x162jIab\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	onetwo three\nfou@ab five six\nsevabn eight nine\ntenab\n\nlas line here\n
+3l\x16Iab\x1bj.	a\nbb\nccc\ndddd\neeeee\n	aba\n@abbb\nccc\ndddd\neeeee\n
+3l\x16f I# \x1bw\x16f Iab\x1bu\x12	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one#  @abtwo three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+3l\x16kkG2jI#\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@#one two three\n#four five six\n#seven eight nine\n#ten\n#\n#last line here\n
+3l\x16{Ix\x1b`<l.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	x@xone two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+4l\x162jWI#\x1bj.	a\nbb\nccc\ndddd\neeeee\n	#a\n@##bb\n##ccc\n##dddd\n#eeeee\n
+4l\x16GBteI# \x1bu.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@# one two three\n# four five six\n# seven eight nine\n# ten\n# \nlast line here\n
+4l\x16W{kdu\x12	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@wo three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+4l\x16eI#\x1bj\x16wI#\x1bjj.	a\nbb\nccc\ndddd\neeeee\n	#a\n##bb\nccc\n@#dddd\neeeee\n
+4l\x16jjIxy\x1bhxk.	a\nbb\nccc\ndddd\neeeee\n	@a\nxybb\nxyccc\ndddd\neeeee\n
+4l\x16o0Ip\x1bu\x12u	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+G$3\x16hIxy\x1bhxl.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neeex@e\n
+G$\x164ldG\x163jIab\x1buu	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\neeee@e\n
+G$\x16GIx\x1b`<j	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n\n@xlast line here\n
+G$\x16Wbd`>	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\n@\n
+G$\x16hI\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n\nlast line h@ere\n
+G$\x16kkIab\x1bw.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\ntenab\n@ab\nablasabt line here\n
+G$\x16{f Ju.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n@last line here\n
+G\x160kIp\x1bu\x12u	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@dddd\neeeee\n
+G\x16Iab\x1bw.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  abwind @abis.    warden\n
+G\x16bI\x1bl.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n @ stones.      warden\n  wind is.    warden\n
+G\x16hhJ..	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n\n@last line here\n
+G\x16lIab\x1b\x160I#\x1bjj.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\n@##abeeeee\n
+G\x16}I#\x1bjw\x164lI\x1bgvd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  #@is.    warden\n
+Gk\x163jI#\x1b$\x165jI# \x1b	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n#ddd@# d\n#eee# ee\n
+Gk\x16I\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n @ stones.      warden\n  wind is.    warden\n
+Gk\x16^Vu.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n@  stones.      warden\n  wind is.    warden\n
+Gk\x16e^d`>gvd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n@\nst line here\n
+Gk\x16k3jdugvd	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven eight nine\nten\n@\nast line here\n
+Gk\x16telljjI#\x1b	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@#dddd\n#eeeee\n
+Gv\x16v\x162kIx\x1bgvdl.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nc@c\nddd\neeee\n
+\x163jJuu	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @the wall.   warden\n  stones.      warden\n  wind is.    warden\n
+\x16I\x1bjj.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n@  wind is.    warden\n
+\x16\x16	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+\x16ggggd`>	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  @he wall.   warden\n  stones.      warden\n  wind is.    warden\n
+\x16llIx\x1bgvdjj.	a\nbb\nccc\ndddd\neeeee\n	\nbb\n@c\ndddd\neeeee\n
+e2\x16GIxy\x1bhxj	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	 xythe wall.   warden\n @ xystones.      warden\n  xywind is.    warden\n
+e\x164lIx\x1b`<	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  th@xe wall.   warden\n  stones.      warden\n  wind is.    warden\n
+e\x16I#\x1bjj.	a\nbb\nccc\ndddd\neeeee\n	a\nb#b\nccc\nd@#ddd\neeeee\n
+e\x16bIxy\x1bhxj	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	 xythe wall.   warden\n @ stones.      warden\n  wind is.    warden\n
+e\x16hteIab\x1bu.	a\nbb\nccc\ndddd\neeeee\n	a\n@abbb\nccc\ndddd\neeeee\n
+e\x16o^gg\x1bgvdj	a\nbb\nccc\ndddd\neeeee\n	\n@\nccc\ndddd\neeeee\n
+gg$2\x16k\x1bgvd..	a\nbb\nccc\ndddd\neeeee\n	@\nbb\nccc\ndddd\neeeee\n
+gg$\x16:norm A;\ru	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warde@n\n  stones.      warden\n  wind is.    warden\n
+gg$\x16Ip\x1bu\x12l.	a\nbb\nccc\ndddd\neeeee\n	p@pa\nbb\nccc\ndddd\neeeee\n
+gg$\x16gg:s/e/E/\rj.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	onE two three\n@four five six\nseven eight nine\nten\n\nlast line here\n
+gg$\x16kjwIq\x1buu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+gg$\x16{hf Ip\x1bu\x12w.	a\nbb\nccc\ndddd\neeeee\n	pa\n@pbb\nccc\ndddd\neeeee\n
+jV\x16\x16EVu	a\nbb\nccc\ndddd\neeeee\n	a\n@bb\nccc\ndddd\neeeee\n
+j\x163jjjIx\x1bgvd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  @stones.      warden\n  wind is.    warden\n
+j\x16I#\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  @#stones.      warden\n  wind is.    warden\n
+j\x16bBI\x1bu\x12	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	 @ the wall.   warden\n  stones.      warden\n  wind is.    warden\n
+j\x16jIab\x1bGx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  abstones.      warden\n  @bwind is.    warden\n
+j\x16llIx\x1bgvd.u	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\n@ur five six\nseven eight nine\nten\n\nlast line here\n
+jj3\x165j\x16.u	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\nee@eee\n
+jj\x164lIp\x1bu\x12..	a\nbb\nccc\ndddd\neeeee\n	a\nbb\n@pppccc\ndddd\neeeee\n
+jj\x16Ia\rb\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  a\n@bwind is.    warden\n
+jj\x16f I\x1bu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\n@seven eight nine\nten\n\nlast line here\n
+jj\x16l4lVx	a\nbb\nccc\ndddd\neeeee\n	a\nbb\n@dddd\neeeee\n
+jj\x16}4ldu\x12gv\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n @ \n
+jjl\x162j\x16.u	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\ne@eeee\n
+jjl\x16Ixy\x1bhx.u	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\n@xyeven eight nine\nten\n\nlast line here\n
+jjl\x16du\x12	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\ns@ven eight nine\nten\n\nlast line here\n
+jjl\x16kI\x1be\x16{Iab\x1b.u	a\nbb\nccc\ndddd\neeeee\n	@aba\nabbb\nccc\ndddd\neeeee\n
+jjl\x16tevu.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nc@cc\ndddd\neeeee\n
+jjv\x16ggI#\x1bu\x12	a\nbb\nccc\ndddd\neeeee\n	@#a\n#bb\n#ccc\ndddd\neeeee\n
+jjw\x164l^EIq\x1bu.u	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseve@n eight nine\nten\n\nlast line here\n
+jjw\x16Ia\rb\x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour five six\nseven a\n@beight nine\nten\n\nlast line here\n
+jjw\x16d`>u	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  wind @is.    warden\n
+jjw\x16kk5jx..	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@d\nee\n
+jjw\x16xgvd	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@dd\neeeee\n
+jlV\x16\x16eIx\x1b`<j	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  xstones.      warden\n  w@ind is.    warden\n
+jl\x162koIx\x1bgvd	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  t@he wall.   warden\n  stones.      warden\n  wind is.    warden\n
+jl\x16I# \x1bw.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  s# @# tones.      warden\n  wind is.    warden\n
+jl\x16^}oI# \x1b	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\n@# four five six\n# seven eight nine\n# ten\n# \nlast line here\n
+jl\x16hhf Ix\x1b`<Gx	a\nbb\nccc\ndddd\neeeee\n	a\nxbb\nccc\ndddd\n@eeee\n
+jl\x16l\x1bgvd.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nf@five six\nseven eight nine\nten\n\nlast line here\n
+jw3\x16Ed`>x	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one two three\nfour  s@i\nseven eight nine\nten\n\nlast line here\n
+jw\x162k5j{d`>u.	a\nbb\nccc\ndddd\neeeee\n	@\nb\ncc\ndddd\neeeee\n
+jw\x16I\x1bw.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\n@dddd\neeeee\n
+jw\x16f ggI#\x1bu	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	@one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+jw\x16kk{tedgv\x1bgv\x1b	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  t@l.   warden\n  s      warden\n  wind is.    warden\n
+jw\x16xjj.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones      warden\n  wind i@.    warden\n
+wV\x16hhIab\x1bj.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  thabe wall.   warden\n  st@abones.      warden\n  wind is.    warden\n
+w\x163jf \x1bjj.	a\nbb\nccc\ndddd\neeeee\n	a\nbb\nccc\ndddd\n@eeeee\n
+w\x16G5jI#\x1bl.	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  #@#the wall.   warden\n  ##stones.      warden\n  ##wind is.    warden\n
+w\x16Wdu\x12	a\nbb\nccc\ndddd\neeeee\n	a\n@b\ncc\ndddd\neeeee\n
+w\x16dul.	one two three\nfour five six\nseven eight nine\nten\n\nlast line here\n	one t@o three\nfour five six\nseven eight nine\nten\n\nlast line here\n
+w\x16k4lGduGx	  the wall.   warden\n  stones.      warden\n  wind is.    warden\n	  the wall.   warden\n  stones.      warden\n  @ind is.    warden\n
+w\x16wIab\x1bj\x16WIab\x1bu	a\nbb\nccc\ndddd\neeeee\n	a\nabbb\n@abccc\ndddd\neeeee\n

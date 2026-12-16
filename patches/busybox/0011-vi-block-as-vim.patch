@@ -1,0 +1,646 @@
+vi: ^V selects a block, and d, x and I work on it, as vim.
+
+What 0010 left named: there was no ^V. 0008 left it to a patch of its own,
+for the lesson that teaches it.
+
+Added:
+  ^V starts a block: the same screen columns on every line from where it
+    began to the cursor's line, from the leftmost column either corner
+    covers to the rightmost. A tab at a corner counts whole. After $ the
+    block runs to the end of each line. It is drawn in reverse video, its
+    columns only, and the status line says -- VISUAL BLOCK --
+  ^V, v and V switch between the three kinds, or end the one that is open;
+    o goes to the other corner, gv selects the last block again, and a
+    count before ^V takes that many columns
+  d and x cut each line's part of the block. A line that ends left of the
+    block is not touched; a tab its edge cuts in two leaves spaces for the
+    part outside. The register holds the parts, a line apiece. The cursor
+    goes to the top left corner
+  I types at the block's left column on its first line, and at escape the
+    same text goes in on every line below that reaches that column; a tab
+    across the column turns to spaces round the text. Not when the cursor
+    has left the first line or the text holds a line break, and ^C ends it
+    with the first line alone. The cursor goes back to where the text began
+  J and : take the block's lines, from its top left corner
+  . does the same cut or the same text again over a block as wide and as
+    many lines from the cursor. u takes back all of a block's change in one
+    step (a cut that reaches no line is a step too), and u and ^R go to its
+    top left corner
+
+Now as vim:
+  escape or ^C that ends a selection left j and k aiming at the column
+    they aimed at in it; vim's aim from where the cursor is
+  in a selection, a move onto a tab at or before where the selection began
+    left the cursor at the tab's end; vim's stands at its start, and j and
+    k aim from there
+
+Left as it was, and vim differs:
+  c s y r ~ u U > < p P A C S R D X Y over a block ring the bell and the
+    block stays: vim has each; no lesson here teaches them
+  a register that holds a block puts its parts as lines of text; vim's puts
+    them back as a block
+  O in a block goes to the other corner, as o does; vim's goes to the other
+    corner on the same line
+  backspace in I goes past where the text began, as before; vim -u NONE
+    stops there
+
+How it was checked: 670 more rows of keys typed at a terminal into vim 9.1
+and into this vi -- the tower's own proofs, ^V with each move and then d,
+x, I, J and : over the block, a tab or a short line at either edge, u, ^R
+and . after each, and runs of random keys around all of it -- and the two
+left the same bytes behind in every one; they are in the table, which G70
+types into each build, and the vi before this patch gets 504 of them wrong.
+Of 8,106 runs, 7,708 of them random, 7,539 ended the same in both; the rest
+are the cases named above and in the earlier patches. Every row of the
+earlier patches' checks ends as it did. On a screen the block lights its
+own columns and no more, a tab across its edge too, and after $ each line
+to its end. All of it again with the address and undefined-behaviour
+sanitizers compiled in: nothing read or wrote outside the text. vi.c was
+compiled with every optional feature off, every one on (regex search too)
+and each one off in turn, and warns of nothing it did not before.
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -446,7 +446,8 @@
+ 	int unnamed_reg;         // 1 + the register vim's "" stands for, 0: its own
+ #endif
+ #if VI_VISUAL
+-	smallint vmode;          // 'v' or 'V' while a selection is open, else 0
++	smallint vmode;          // 'v', 'V' or 22 (^V) while one is open, else 0
++	smallint vtab0;          // the cursor stands on a tab's start, see do_cmd()
+ 	smallint vorig;          // what it was before D X C S R Y took it as V
+ 	smallint vredo;          // "." is working over one as big as the last
+ 	smallint noyank;         // this cut goes to no register: P over one
+@@ -463,6 +464,13 @@
+ 		int lines, vcol, count;
+ 	} vis_rv, vis_rs;
+ 	char *vsel_a, *vsel_b;   // what is lit, while the screen is drawn
++	int vblk_l, vblk_r;      // and in a block, its columns
++	// I over a block, while its text is typed: the block's first line,
++	// how many lines, its left column, where on the first line the text
++	// goes in and how long that line was before; n 0: none
++	struct {
++		int line, n, col, at, len;
++	} blk_ins;
+ 	smallint cmd_nest;       // do_cmd() calls deep: above 1, an operator's move
+ #endif
+ #if ENABLE_FEATURE_VI_SEARCH
+@@ -711,6 +719,10 @@
+ #define vis_rs                  (G.vis_rs             )
+ #define vsel_a                  (G.vsel_a             )
+ #define vsel_b                  (G.vsel_b             )
++#define vblk_l                  (G.vblk_l             )
++#define vtab0                   (G.vtab0              )
++#define vblk_r                  (G.vblk_r             )
++#define blk_ins                 (G.blk_ins            )
+ #define cmd_nest                (G.cmd_nest           )
+ #define last_search_pattern     (G.last_search_pattern)
+ #define search_word             (G.search_word        )
+@@ -1147,6 +1159,11 @@
+ 	} while (tp++ < d && ++co);
+ 	if (*d != '\t' && *d != '\n' && ((unsigned char)*d < ' ' || *d == 0x7f))
+ 		co--;	// as vim: on a ^X, the cursor is on the ^
++#if VI_VISUAL
++	// a selection's move onto a tab at or before where it began: its start
++	if (vtab0 && *d == '\t')
++		co = get_column(d);
++#endif
+ 
+ 	// "co" is the column where "dot" is.
+ 	// The screen has "columns" columns.
+@@ -1187,7 +1204,7 @@
+ 	char *dest = scr_out_buf; // [MAX_SCR_COLS + MAX_TABSTOP * 2]
+ #if VI_VISUAL
+ 	char *attr = scr_out_attr;
+-	int co0, lit = 0;
++	int co0, lit = 0, sh = 0;	// sh: the columns scrolled off to the left
+ #endif
+ 
+ 	c = '~'; // char in col 0 in non-existent lines is '~'
+@@ -1199,7 +1216,7 @@
+ #if VI_VISUAL
+ 			// in the selection? its line breaks are lit as one cell
+ 			lit = vsel_a && src >= vsel_a && src <= vsel_b;
+-			if (*src == '\n' && lit) {
++			if (*src == '\n' && lit && vmode != 22) {
+ 				attr[co] = 1;
+ 				dest[co++] = ' ';
+ 			}
+@@ -1227,12 +1244,21 @@
+ 			}
+ 		}
+ 		dest[co++] = c;
+-		IF_VI_VISUAL(memset(attr + co0, lit, co - co0);)
++#if VI_VISUAL
++		if (lit && vmode == 22) {	// a block: its columns only
++			int k;
++
++			for (k = co0; k < co; k++)
++				attr[k] = k + sh >= vblk_l && k + sh <= vblk_r;
++		} else
++			memset(attr + co0, lit, co - co0);
++#endif
+ 		// discard scrolled-off-to-the-left portion,
+ 		// in tabstop-sized pieces
+ 		if (ofs >= tabstop && co >= tabstop) {
+ 			memmove(dest, dest + tabstop, co);
+ 			IF_VI_VISUAL(memmove(attr, attr + tabstop, co);)
++			IF_VI_VISUAL(sh += tabstop;)
+ 			co -= tabstop;
+ 			ofs -= tabstop;
+ 		}
+@@ -1254,6 +1280,10 @@
+ }
+ 
+ #if VI_VISUAL
++static void vis_block(char **top, char **bot, int *lc, int *rc);
++static int blk_span(char *p, int l, int r, char **s, char **e, int *pre, int *post);
++static char *vis_block_fill(char *p);
++
+ // a stretch of a screen line, the lit cells in reverse
+ static void put_cells(const char *s, const char *a, int n)
+ {
+@@ -1310,6 +1340,10 @@
+ 			vsel_a = begin_line(vsel_a);
+ 			vsel_b = end_line(vsel_b);
+ 		}
++		if (vmode == 22) {
++			vis_block(&vsel_a, &vsel_b, &vblk_l, &vblk_r);
++			vsel_b = end_line(vsel_b);
++		}
+ 	}
+ #endif
+ 
+@@ -1749,7 +1783,8 @@
+ 		IF_VI_MACROS("%s%.1s") "%s %s%s %d/%d %d%%",
+ #endif
+ 		IF_VI_MACROS(rec_reg ? "recording @" : "", rec_reg ? &rec_name : "",)
+-		IF_VI_VISUAL(vmode == 'V' ? "-- VISUAL LINE --" : vmode ? "-- VISUAL --" :)
++		IF_VI_VISUAL(vmode == 'V' ? "-- VISUAL LINE --" : vmode == 22 ? "-- VISUAL BLOCK --"
++			: vmode ? "-- VISUAL --" :)
+ 		mode,
+ 		(current_filename != NULL ? current_filename : "No file"),
+ #if ENABLE_FEATURE_VI_READONLY
+@@ -3326,6 +3361,10 @@
+ 			}
+ 		}
+ #endif
++#if VI_VISUAL
++		if (blk_ins.n)
++			p = vis_block_fill(p);
++#endif
+ #if ENABLE_FEATURE_VI_YANKMARK
+ 	} else if (c == 18) {	// ctrl-R: a register's text, as if typed
+ 		IF_FEATURE_VI_DOT_CMD(int at = lmc_len - 1;)
+@@ -3824,6 +3863,25 @@
+ # endif
+ #endif /* FEATURE_VI_SEARCH */
+ 
++#if ENABLE_FEATURE_VI_UNDO && (VI_GLOBAL || VI_NORM || VI_VISUAL)
++// :g and :norm over lines, d and I over a block: one step, and ^R too
++// comes back to where its first change was made, as vim's ("was": the top
++// of the stack before)
++static void undo_one_cur(struct undo_object *was)
++{
++	struct undo_object *u, *o;
++
++	undo_queue_commit();
++	u = o = undo_stack_tail;
++	if (u == was)
++		return;		// it changed nothing
++	while (o && (o->u_type & UNDO_INS_CHAIN))
++		o = o->prev;
++	for (; o && u != o; u = u->prev)
++		u->cur = o->cur;
++}
++#endif
++
+ //----- The Colon commands -------------------------------------
+ #if ENABLE_FEATURE_VI_COLON
+ // Evaluate colon address expression.  Returns a pointer to the
+@@ -3999,24 +4057,6 @@
+ }
+ #endif
+ 
+-#if ENABLE_FEATURE_VI_UNDO && (VI_GLOBAL || VI_NORM)
+-// :g and :norm over lines: one step, and ^R too comes back to where its
+-// first change was made, as vim's ("was": the top of the stack before)
+-static void undo_one_cur(struct undo_object *was)
+-{
+-	struct undo_object *u, *o;
+-
+-	undo_queue_commit();
+-	u = o = undo_stack_tail;
+-	if (u == was)
+-		return;		// it changed nothing
+-	while (o && (o->u_type & UNDO_INS_CHAIN))
+-		o = o->prev;
+-	for (; o && u != o; u = u->prev)
+-		u->cur = o->cur;
+-}
+-#endif
+-
+ #if VI_GLOBAL
+ // ":g/pat/cmd", ":global /pat/cmd": where the pattern's delimiter is
+ static char *global_at(char *p)
+@@ -5671,9 +5711,10 @@
+ }
+ 
+ #if VI_VISUAL
+-//----- v and V: a selection ------------------------------------
++//----- v, V and ^V: a selection ---------------------------------
+ // vim's Visual mode, 'selection' inclusive. The selection runs from where
+-// it began (vstart) to the cursor, both ends in it; V takes whole lines.
++// it began (vstart) to the cursor, both ends in it; V takes whole lines,
++// ^V a block: the same columns on every line.
+ // In one the cursor may stand on the '\n' that ends a line, as vim's may
+ // on the NUL there: $ j k l w e space and backspace can go there, and an
+ // operator then takes the line break too.
+@@ -5757,10 +5798,14 @@
+ 				: vis_ecol(dot) + (long long)vis_rs.vcol * n - 1;
+ 			dot = vis_col(dot, want < INT_MAX ? want : INT_MAX - 1);
+ 			keep_index = FALSE;
++		} else if (vmode == 22) {	// as wide, that many times
++			want = get_column(text + vstart) + (long long)vis_rs.vcol * n - 1;
++			dot = vis_col(dot, want < INT_MAX ? want : INT_MAX - 1);
++			keep_index = FALSE;
+ 		}
+ 	} else if (n > 1) {
+ 		cmdcnt = n - 1;
+-		do_cmd(c == 'v' ? 'l' : 'j');
++		do_cmd(c == 'V' ? 'j' : 'l');
+ 		if (dot == was)
+ 			indicate_error();
+ 	}
+@@ -5895,6 +5940,10 @@
+ 	char *p, *q, *t;
+ 	int m = vmode, type;
+ 
++	if (m == 22) {	// not over a block: it stays, as it was
++		indicate_error();
++		return -1;
++	}
+ 	// V: from the start of the line it began on, or from the cursor
+ 	p = text + vstart;
+ 	if (m == 'V' && !vredo)
+@@ -5905,6 +5954,15 @@
+ 		p = q;
+ 		q = t;
+ 	}
++	if (vorig == 22 && !vredo) {	// J or : over a block: from its corner
++		char *b;
++		int l, r, pre, post;
++
++		vmode = 22;
++		vis_block(&t, &b, &l, &r);
++		vmode = m;
++		blk_span(t, l, l, &p, &b, &pre, &post);
++	}
+ 	vcount = vredo ? vis_rv.count : cmdcnt;
+ 	if (!vredo) {
+ 		// how big it was, for a count before v and for "."
+@@ -6105,20 +6163,261 @@
+ 	end_cmd_q();
+ }
+ 
++// ^V: the block runs from the leftmost column either corner covers to
++// the rightmost, on every line from the first corner's to the other's;
++// after $, to the end of each line
++static void vis_block(char **top, char **bot, int *lc, int *rc)
++{
++	char *a = text + vstart, *b = dot, *t;
++	int l, r;
++
++	if (b < a) {
++		t = a;
++		a = b;
++		b = t;
++	}
++	*top = begin_line(a);
++	*bot = begin_line(b);
++	l = get_column(a);
++	r = get_column(b);
++	*lc = l < r ? l : r;
++	l = vis_ecol(a);
++	r = vis_ecol(b);
++	*rc = cindex == C_END ? INT_MAX : l > r ? l : r;
++# if ENABLE_FEATURE_VI_DOT_CMD
++	if (vredo) {	// ".": as wide as the last, from where it starts
++		*lc = get_column(text + vstart);
++		*rc = vis_rv.vcol == C_END ? INT_MAX : *lc + vis_rv.vcol - 1;
++	}
++# endif
++}
++
++// in the line at p, the chars columns l to r cover: from *s to before *e.
++// pre: how many columns of the first lie left of l, a tab across it;
++// post: of the last, right of r. The answer: the column *s begins in
++static int blk_span(char *p, int l, int r, char **s, char **e, int *pre, int *post)
++{
++	int co = 0, n, c0;
++
++	while (*p != '\n' && (n = next_column(*p, co)) <= l) {
++		co = n;
++		p++;
++	}
++	*s = p;
++	c0 = co;
++	*pre = (*p != '\n' && co < l) ? l - co : 0;
++	while (*p != '\n' && co <= r)
++		co = next_column(*p++, co);
++	*e = p;
++	*post = co - 1 > r ? co - 1 - r : 0;
++	return c0;
++}
++
++// what d and I over a block work on: its first line, its columns, how
++// many lines. The selection ends, its size kept for "."
++static int vis_block_take(char **top, int *lc, int *rc)
++{
++	char *bot;
++	int lines;
++
++	vis_block(top, &bot, lc, rc);
++	lines = count_lines(*top, bot);
++	if (!vredo) {
++		vis_rs.mode = 22;
++		vis_rs.lines = lines;
++		vis_rs.vcol = *rc == INT_MAX ? C_END : *rc - *lc + 1;
++		vis_rv = vis_rs;
++		vis_rv.count = cmdcnt;
++		vis_rv.black = 0;
++		vis_close();
++# if ENABLE_FEATURE_VI_UNDO
++		mark_snap(mark_was);	// "u" brings back this one
++# endif
++	}
++	vmode = vorig = vredo = 0;
++	return lines;
++}
++
++// d over a block: what each line has in its columns goes, and a tab its
++// edge cuts leaves spaces for the part outside. The register holds each
++// line's part, the part of such a tab inside as spaces, a line apiece.
++// The cursor goes to the block's corner at the top left
++static void vis_block_cut(void)
++{
++	char *p, *s, *e, *buf, *b, *t;
++	int lc, rc, lines, top, i, pre, post, co, n, at = -1;
++	IF_FEATURE_VI_UNDO(int undo = ALLOW_UNDO;)
++	IF_FEATURE_VI_UNDO(struct undo_object *was = undo_stack_tail;)
++
++	lines = vis_block_take(&p, &lc, &rc);
++	if (lines == 1 && *begin_line(p) == '\n') {
++		// one empty line: nothing to cut, so no step and the register
++		// keeps what it had, as vim
++		dot = begin_line(p);
++		end_cmd_q();
++		return;
++	}
++	top = count_lines(text, p);
++	b = buf = xmalloc(end_line(find_line(top + lines - 1)) - p
++			+ (long)lines * 2 * MAX_TABSTOP + 1);
++	for (i = 0; i < lines; i++) {
++		co = blk_span(find_line(top + i), lc, rc, &s, &e, &pre, &post);
++		if (i)
++			*b++ = '\n';
++		for (; s < e; s++, co = n) {
++			n = next_column(*s, co);
++			if (co >= lc && n - 1 <= rc) {
++				*b++ = *s;
++			} else {	// cut by an edge: what lies inside, as spaces
++				int w = (n - 1 < rc ? n - 1 : rc) - (co > lc ? co : lc) + 1;
++
++				memset(b, ' ', w);
++				b += w;
++			}
++		}
++	}
++	*b = '\0';
++	text_yank(buf, b > buf ? b - 1 : buf, YDreg, lines > 1 ? MULTI : PARTIAL);
++	number_yank(buf, b > buf ? b - 1 : buf, lines > 1 ? MULTI : PARTIAL, YANKDEL);
++	free(buf);
++	// u comes back to the corner
++	blk_span(p, lc, lc, &dot, &e, &pre, &post);
++# if ENABLE_FEATURE_VI_UNDO
++	// the step starts at the corner, so ^R too goes back to its line
++	// a step even when no line reaches the block, as vim keeps one
++	undo_cur = dot - text;
++	undo_push(dot, 0, UNDO_INS);
++	undo = ALLOW_UNDO_CHAIN;
++# endif
++	for (i = 0; i < lines; i++) {
++		blk_span(find_line(top + i), lc, rc, &s, &e, &pre, &post);
++		if (s == e)
++			continue;	// too short to reach the block
++		n = s - text;
++		if (i == 0)
++			at = n + pre;
++		text_hole_delete(s, e - 1, undo);
++		IF_FEATURE_VI_UNDO(undo = ALLOW_UNDO_CHAIN;)
++		if (pre + post) {
++			t = xasprintf("%*s", pre + post, "");
++			string_insert(text + n, t, ALLOW_UNDO_CHAIN);
++			free(t);
++		}
++	}
++	IF_FEATURE_VI_UNDO(undo_one_cur(was);)
++	if (at >= 0)
++		dot = text + at;
++	else
++		blk_span(find_line(top), lc, lc, &dot, &e, &pre, &post);
++	if (*dot == '\n' && dot > begin_line(dot))
++		dot--;
++	end_cmd_q();
++}
++
++// I over a block: the text is typed at its left column on the first line,
++// and at escape goes in at that column on each line below that reaches
++// it, a tab across the column turned to spaces. When a tab on the first
++// line is across it, the text goes in before that tab, on that line
++// alone, as vim's
++static void vis_block_insert(void)
++{
++	char *p, *s, *e;
++	int lc, rc, pre, post, lines;
++
++	lines = vis_block_take(&p, &lc, &rc);
++	blk_span(p, lc, lc, &s, &e, &pre, &post);
++	dot = s;
++	cmdcnt = 0;
++	blk_ins.line = count_lines(text, p);
++	blk_ins.n = pre ? 0 : lines;
++	blk_ins.col = lc;
++	blk_ins.at = s - p;
++	blk_ins.len = end_line(p) - p;
++}
++
++// escape after I over a block: what was typed on the first line goes in
++// on the others. Not when the cursor has left that line, or nothing went
++// in; ^C ends it with none of this. The cursor goes back to where the
++// text began; all of it is one step for u
++static char *vis_block_fill(char *p)
++{
++	int n = blk_ins.n, l = blk_ins.line, i, c0, pre, post;
++	char *top, *s, *q, *e, *t;
++	long ins;
++	IF_FEATURE_VI_UNDO(struct undo_object *was = undo_stack_tail;)
++
++	blk_ins.n = 0;
++	if (count_lines(text, p) != l)
++		return p;
++	top = find_line(l);
++	ins = (end_line(top) - top) - blk_ins.len;
++	if (ins <= 0 || blk_ins.at + ins > end_line(top) - top)
++		return p;
++	s = xstrndup(top + blk_ins.at, ins);
++	for (i = 1; i < n; i++) {
++		q = find_line(l + i);
++		c0 = blk_span(q, blk_ins.col, blk_ins.col, &t, &e, &pre, &post);
++		if (*t == '\n' && c0 < blk_ins.col)
++			continue;	// it ends left of the block
++		if (pre) {	// a char across the column
++			int at = t - text, w = next_column(*t, c0) - c0;
++			char *u;
++
++			if (*t == '\t') {	// a tab: spaces each side of the text
++				u = xasprintf("%*s%s%*s", pre, "", s, w - pre, "");
++				text_hole_delete(t, t, ALLOW_UNDO_CHAIN);
++			} else {	// another stays, after spaces and the text
++				u = xasprintf("%*s%s", pre, "", s);
++			}
++			string_insert(text + at, u, ALLOW_UNDO_CHAIN);
++			free(u);
++		} else {
++			string_insert(t, s, ALLOW_UNDO_CHAIN);
++		}
++	}
++	free(s);
++	IF_FEATURE_VI_UNDO(undo_one_cur(was);)
++	return find_line(l) + blk_ins.at;
++}
++
+ // the keys typed in a selection: what each does there. 0: done, else the
+ // key the command switch runs as it is, a move or an operator
+ static int vis_key(int c)
+ {
+ 	int c1;
+ 
++	// a block has d, x and I; J and : take its lines. The other
++	// operators are not done over one here: the bell, and it stays
++	if (vmode == 22 && c > 0 && c < 0x7f) {
++		if (c == 'd' || c == 'x') {
++			vis_block_cut();
++			return 0;
++		}
++		if (c == 'I') {
++			vis_block_insert();
++			return 'i';
++		}
++		if (c == 'J' || c == ':') {
++			vorig = vmode;
++			vmode = 'V';
++			return c;
++		}
++		if (strchr("cCsSyYrRpPADX~uU<>", c)) {
++			if (c == 'r')
++				get_one_char();	// its char, which does nothing
++			indicate_error();
++			keep_index = TRUE;
++			return 0;
++		}
++	}
+ 	switch (c) {
+-	case 27:		// escape, ctrl-C: the selection ends, no bell
+-	case 3:
++	case 27:		// escape, ctrl-C: the selection ends, no bell, and
++	case 3:			// j and k aim from where the cursor is, as vim's
+ 		vis_close();
+-		keep_index = TRUE;
+ 		return 0;
+ 	case 'v':		// the other kind, or the same one ends it
+ 	case 'V':
++	case 22:
+ 		if (vmode == c)
+ 			vis_close();
+ 		else
+@@ -6200,6 +6499,8 @@
+ 	vredo = 1;
+ 	noyank = vis_rv.black;
+ 	dot = vis_down(dot, vis_rv.lines - 1);
++	if (vmode == 22)	// its columns: vis_block() knows them
++		return;
+ 	if (vis_rv.vcol == C_END || vmode == 'v') {
+ 		if (vmode != 'v' || vis_rv.lines > 1)
+ 			want = vmode != 'v' ? C_END : vis_rv.vcol;
+@@ -6535,6 +6836,7 @@
+ #if VI_VISUAL
+ 	case 'v':			// v- light chars from here, as far as a move goes
+ 	case 'V':			// V- light whole lines
++	case 22:			// ^V- light a block
+ 		vis_open(c);
+ 		c = 0;	// for dc1: the cursor may stay on a line's end
+ 		break;
+@@ -7696,11 +7998,21 @@
+ 	) {
+ 		keep_index = TRUE;
+ 	}
++#if VI_VISUAL
++	// as vim's getvcol(): a move in a selection onto a tab at or before
++	// where it began stands on the tab's start, and j and k aim from
++	// there. A key that left the cursor and the text as they were changes
++	// nothing of it
++	if (dot != orig_dot || modified_count != orig_mod)
++		vtab0 = vmode && *dot == '\t' && dot <= text + vstart;
++#endif
+ 	if (!keep_index)
+-		cindex = *dot != '\t' ? get_column(dot)
++		cindex = *dot != '\t' IF_VI_VISUAL(|| vtab0)
++				? get_column(dot)
+ 				: next_column(*dot, get_column(dot)) - 1;
+ 	if (!vstale && (dot != orig_dot || modified_count != orig_mod))
+-		vcache = *dot != '\t' ? get_column(dot)
++		vcache = *dot != '\t' IF_VI_VISUAL(|| vtab0)
++				? get_column(dot)
+ 				: next_column(*dot, get_column(dot)) - 1;
+ 	IF_VI_VISUAL(cmd_nest--;)
+ }
+@@ -7981,7 +8293,7 @@
+ 	 && cmd_mode == 0 // command mode
+ 	 && c > '\0' // exclude NUL and non-ASCII chars
+ 	 && c < 0x7f // (Unicode and such)
+-	 && strchr(IF_VI_VISUAL(vmode ? "cCdDxXJpPrRsS<>~uU" :) modifying_cmds, c)
++	 && strchr(IF_VI_VISUAL(vmode == 22 ? "dxIJ" : vmode ? "cCdDxXJpPrRsS<>~uU" :) modifying_cmds, c)
+ 	) {
+ 		// as vim: an operator whose move fails has changed
+ 		// nothing, and "." goes on meaning the change before.
+@@ -8003,6 +8315,7 @@
+ 	}
+ #endif
+ 	IF_VI_MACROS(dot_was = dot;)
++	IF_VI_VISUAL(if (!vmode && !cmd_mode) blk_ins.n = 0;)
+ 	do_cmd(c);		// execute the user command
+ #if VI_MACROS
+ 	// as vim: h or l that cannot move fails, and what @ types stops
+@@ -8088,6 +8401,7 @@
+ 
+ 		key_wait = 0;
+ 		IF_VI_VISUAL(cmd_nest = 0;)
++		IF_VI_VISUAL(blk_ins.n = 0;)
+ 		if (dot < text || dot > end)
+ 			dot = text;
+ # if ENABLE_FEATURE_VI_YANKMARK
+@@ -8095,8 +8409,13 @@
+ 		yank_append = 0;
+ # endif
+ #if VI_VISUAL
+-		if (vmode)
++		if (vmode) {
+ 			vis_close();	// a selection ends, as escape ends it
++			if (*dot == '\n' && dot > begin_line(dot))
++				dot--;
++			cindex = *dot != '\t' || vtab0 ? get_column(dot)
++				: next_column(*dot, get_column(dot)) - 1;
++		}
+ 		else
+ #endif
+ 		if (waited && cmd_mode) {
