@@ -254,6 +254,43 @@ boot_usbserial() {
 		-nographic -no-reboot < /dev/null 2>&1
 }
 
+# the same, with a terminal on the far end of the adapter that answers: a vt420
+# set to 48x132. the chardev is a unix socket, and a stand-in on the host end
+# answers what init's serial_ask asks -- DA2 (the model) and where the cursor
+# stopped at 999;999 (the size) -- as the real terminal would. wait=on holds
+# qemu until the stand-in is connected, so no question is asked of nobody.
+boot_usbserial_vt420() {
+	local usb sock=$XT/xos-a20.sock rpid
+	mapfile -t usb < <(usb_stick "$1")
+	rm -f "$sock"
+	python3 - "$sock" <<'PY' &
+import socket, sys, time
+for _ in range(600):
+    try:
+        c = socket.socket(socket.AF_UNIX); c.connect(sys.argv[1]); break
+    except OSError:
+        time.sleep(0.1)
+buf = b''
+while True:
+    d = c.recv(4096)
+    if not d:
+        break
+    buf = (buf + d)[-64:]
+    for q, a in ((b'\x1b[>c', b'\x1b[>41;10;0c'), (b'\x1b[6n', b'\x1b[48;132R')):
+        if q in buf:
+            buf = buf.replace(q, b'', 1)
+            c.sendall(a)
+PY
+	rpid=$!
+	timeout 360 qemu-system-x86_64 -machine q35,smm=on -m 512 \
+		"${QEMU_FW[@]}" "${usb[@]}" \
+		-chardev socket,id=usbtty,path="$sock",server=on,wait=on \
+		-device usb-serial,chardev=usbtty,bus=xhci.0,always-plugged=on \
+		-nic user,model=virtio-net-pci \
+		-nographic -no-reboot < /dev/null 2>&1
+	kill "$rpid" 2>/dev/null; wait "$rpid" 2>/dev/null; rm -f "$sock"
+}
+
 flip() { python3 -c "import pathlib;p=pathlib.Path('$1');b=bytearray(p.read_bytes());b[$2]^=1;p.write_bytes(bytes(b))"; }
 
 echo
@@ -1324,6 +1361,20 @@ else
 			|| bad "the serial knobs did not take ($(grep -oE 'serial-(baud|term-picked): [^ ]*' <<< "$servar" | tr '\n' ' '))"
 		assert_complete "$servar" "A20 knobs boot"
 	fi
+	# a terminal that answers: init asks it what it is and how big, and takes
+	# its word -- a vt420 at 48x132 with nothing configured. the null-chardev
+	# boot above is the other half: silence leaves vt320, as it always was.
+	ser420=$(boot_usbserial_vt420 stick.img)
+	grep -q 'serial-term-picked: vt420' <<< "$ser420" \
+		&& ok "a serial terminal that answers DA2 41 is TERM=vt420 (it was asked, not told)" \
+		|| bad "init did not take the terminal's own answer ($(grep -oE 'serial-term-picked: [^ ]*' <<< "$ser420"))"
+	_ssz=$(grep -o 'serial-size: [^[:space:]]*' <<< "$ser420" | awk '{print $2}')
+	case "$_ssz" in
+		48x132) ok "and its screen is the 48x132 it reported" ;;
+		'')     skipped "serial-size unreadable on the qemu ftdi (winsize) -- the size answer is proven on a pty by G71" ;;
+		*)      bad "the serial line is $_ssz, not the 48x132 the terminal reported" ;;
+	esac
+	assert_complete "$ser420" "A20 answering-terminal boot"
 fi
 
 section "A21  vault mode: a write-protected stick runs from RAM, untouched"

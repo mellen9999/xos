@@ -85,6 +85,7 @@
 #   G68 the README's applet count is the built busybox's
 #   G69 the first-boot tutorial waits on every page and exits clean
 #   G70 the built vi answers every key in its table the way vim does
+#   G71 a serial line asks its terminal what it is and how big, and term keeps it
 # ────────────────────────────────────────────────────────────────────────────
 # the gates -- every claim this repo makes, checked before it ships
 # ────────────────────────────────────────────────────────────────────────────
@@ -1515,6 +1516,17 @@ G51
   python3 patches/busybox/vitable.py "$PWD/busybox" patches/busybox/0003-vi-does-vim-keys.table \
     >/dev/null && g70=ok
   g "G70 vi answers each key as vim does" "$g70"
+
+  # G71 -- a serial line is whatever terminal is bolted to it: a vt420 set to
+  # 48x132, a wyse in its vt mode, a vt100. init asks it (DA2, DA1, and where
+  # the cursor stops at 999;999) before every login, and term (/etc/shrc) says
+  # it for one that does not answer. both run here under the shipped ash on a
+  # pty, against a stand-in that answers as each terminal does -- silence and
+  # garbage too -- and the terminal names in arsenal/build-terminfo.sh, learn's
+  # table and term's list are held to one another.
+  local g71=ok
+  python3 build/termcheck.py "$PWD/busybox" >&2 || g71=FAIL
+  g "G71 a serial line knows its terminal, and term keeps what you say" "$g71"
 
   # G47 -- the arsenal is not the signed image, but README calls it "built and
   # pinned", and a pin is only a pin if it is checked BEFORE the build. the

@@ -143,6 +143,104 @@ respawn_wait() { # $1 -- seconds the payload ran. updates _fail.
 	if [ "$_fail" -ge 5 ]; then sleep 30; else sleep 1; fi
 }
 
+# serial_reply QUERY END -- on a serial line opened read-write on stdin: send
+# QUERY, then print what the terminal answers, up to the byte END. a byte at
+# a time with read -t, because busybox ash ignores VMIN and VTIME; 0.3s of
+# silence, or 40 bytes of anything, ends it.
+serial_reply() {
+	local _b="" _c _n=0
+	printf '%s' "$1" >&0
+	while [ "$_n" -lt 40 ] && IFS= read -r -t 0.3 -n 1 _c; do
+		_b="$_b$_c"; _n=$((_n + 1))
+		[ "$_c" = "$2" ] && break
+	done
+	printf '%s' "$_b"
+}
+
+# serial_ask [PINNED [SIZE]] -- on a serial line opened read-write on stdin, ask the
+# terminal what it is and how big its screen is: a vt420 is not a vt320, and
+# one set to 132 columns or 48 lines is not 80x24. the model comes from DA2
+# (ESC [ > c) and, from a terminal that does not say, DA1 (ESC [ c); the size
+# from sending the cursor to 999;999 and asking where it stopped, as resize
+# does: 132 columns, 48 lines, whatever it is set to. only names whose
+# terminfo the arsenal ships are taken (a vt240, which has none, keeps the
+# default). sets _term and
+# the line's rows and cols; silence -- nothing attached, a vt52, a dumb
+# terminal -- leaves both as they were. PINNED (xos.term on the cmdline, or
+# `term NAME`) skips the model question: the operator said what it is. SIZE,
+# "ROWS COLS" from `term NAME RxC`, skips the size one the same way.
+serial_ask() {
+	local _st _r _rows _cols _e
+	if [ -n "$2" ]; then
+		stty rows "${2% *}" cols "${2#* }" 2>/dev/null
+		[ -n "$1" ] && return 0
+	fi
+	_st=$(stty -g 2>/dev/null) || return 0
+	stty raw -echo 2>/dev/null || return 0
+	_e=$(printf '\033')
+	if [ -z "$1" ]; then
+		_r=$(serial_reply "${_e}[>c" c)
+		case "$_r" in
+			*'[>1;'*)  _r=vt220 ;;
+			*'[>18;'*) _r=vt330 ;;
+			*'[>19;'*) _r=vt340 ;;
+			*'[>24;'*) _r=vt320 ;;
+			*'[>41;'*) _r=vt420 ;;
+			*'[>61;'*) _r=vt510 ;;
+			*'[>64;'*) _r=vt520 ;;
+			*'[>65;'*) _r=vt525 ;;
+			*)	# no DA2, or a model with no terminfo here: ask its class
+				case "$(serial_reply "${_e}[c" c)" in
+					*'[?1;'*|*'[?1c'*)   _r=vt100 ;;
+					*'[?6;'*|*'[?6c'*)   _r=vt102 ;;
+					*'[?62;'*|*'[?62c'*) _r=vt220 ;;
+					*'[?63;'*|*'[?63c'*) _r=vt320 ;;
+					*'[?64;'*|*'[?64c'*) _r=vt420 ;;
+					*'[?65;'*|*'[?65c'*) _r=vt520 ;;
+					*) _r= ;;
+				esac ;;
+		esac
+		[ -n "$_r" ] && _term=$_r
+	fi
+	if [ -n "$2" ]; then
+		stty "$_st" 2>/dev/null
+		return 0
+	fi
+	_r=$(serial_reply "${_e}7${_e}[999;999H${_e}[6n${_e}8" R)
+	stty "$_st" 2>/dev/null
+	case "$_r" in *"${_e}["*R) ;; *) return 0 ;; esac
+	_r=${_r##*"${_e}["}; _r=${_r%R}
+	_rows=${_r%%;*}; _cols=${_r#*;}
+	case "$_rows$_cols" in ''|*[!0-9]*) return 0 ;; esac
+	# any size a screen can be. 999 is where it was sent: a terminal that
+	# stops nowhere short of it has not told us anything
+	[ "$_rows" -ge 2 ] && [ "$_rows" -lt 999 ] && [ "$_cols" -ge 10 ] && [ "$_cols" -lt 999 ] \
+		&& stty rows "$_rows" cols "$_cols" 2>/dev/null
+	return 0
+}
+
+# serial_line DEV -- set up a serial line for the next login: what `term`
+# (/etc/shrc) saved for it -- a name, a size, a speed, one line of
+# "NAME ROWS COLS BAUD" with - for any not said -- else xos.term, else what
+# the terminal answers. saved in the home, so it lasts as long as the home
+# does: across boots with p3, this boot without. every field is checked
+# before it reaches stty: a bad one is as good as unsaid.
+serial_line() {
+	local _f _n _r _c _b _pin=$SERIAL_PIN _size=
+	_f=$XDG_CONFIG_HOME/xos/term/$(basename "$1")
+	if [ -f "$_f" ] && read -r _n _r _c _b < "$_f"; then
+		case "$_n" in ''|-|*[!a-z0-9.+-]*) ;; *) _term=$_n; _pin=$_n ;; esac
+		case "$_r$_c" in ''|*[!0-9]*) ;; *)
+			[ "$_r" -ge 2 ] && [ "$_r" -lt 999 ] && [ "$_c" -ge 10 ] && [ "$_c" -lt 999 ] \
+				&& _size="$_r $_c" ;;
+		esac
+		case "$_b" in 1200|2400|4800|9600|19200|38400|57600|115200)
+			stty -F "$1" "$_b" 2>/dev/null ;;
+		esac
+	fi
+	serial_ask "$_pin" "$_size" <>"$1" 2>/dev/null
+}
+
 fpw=""
 fprh=$(roothash)
 if [ -n "$fprh" ] && [ -f /usr/share/xos/words ]; then
@@ -227,7 +325,7 @@ export TERM=linux
 # drive the serial consoles set up further down; the fbcon terminals stay
 # TERM=linux. both are overridable on the signed cmdline for other hardware --
 # xos.term=vt220, xos.baud=9600 -- and default to a real vt320's own limits.
-SERIAL_TERM=$(cmdline_get xos.term); SERIAL_TERM=${SERIAL_TERM:-vt320}
+SERIAL_PIN=$(cmdline_get xos.term); SERIAL_TERM=${SERIAL_PIN:-vt320}
 SERIAL_BAUD=$(cmdline_get xos.baud); SERIAL_BAUD=${SERIAL_BAUD:-19200}
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
 
@@ -1194,13 +1292,13 @@ console_loop() {
 	# this ran on every real boot and no test caught it, because test boots
 	# power off before the console is ever set up. the console-health probe
 	# below now exercises this path.
-	_dev=$1; _fail=0; _said=
+	_dev=$1; _fail=0; _said=; _ask=
 	# the terminal type follows the device: a serial line reaches a real vt320,
 	# a virtual terminal is the linux fbcon. /dev/console is whichever the kernel
 	# made primary -- read the last name in its active list to tell which.
 	case "$_dev" in
 		/dev/tty[0-9]*) _term=linux ;;
-		/dev/ttyS*|/dev/ttyUSB*|/dev/ttyACM*) _term=$SERIAL_TERM ;;
+		/dev/ttyS*|/dev/ttyUSB*|/dev/ttyACM*) _term=$SERIAL_TERM; _ask=1 ;;
 		/dev/console)
 			_ca=$(cat /sys/class/tty/console/active 2>/dev/null); _ca=${_ca##* }
 			case "$_ca" in
@@ -1214,7 +1312,10 @@ console_loop() {
 					# in the background and lost): a typed sync never reached
 					# the disk on a serial console. the fbcon case keeps
 					# /dev/console -- tty1 has a loop of its own.
-					[ -c "/dev/$_ca" ] && _dev=/dev/$_ca ;;
+					[ -c "/dev/$_ca" ] && _dev=/dev/$_ca
+					# a test boot's console is the harness, which answers
+					# nothing and types into this line: no questions there
+					cmdline_has xos.test || _ask=1 ;;
 				*) _term=linux ;;
 			esac ;;
 		*) _term=$SERIAL_TERM ;;
@@ -1222,13 +1323,22 @@ console_loop() {
 	# health beacon (bounded -- single line, overwritten): proves this loop is
 	# running with a real device, which the empty-$_dev bug made impossible.
 	[ -n "$_dev" ] && printf '%s\n' "$_dev" >> /tmp/console.up 2>/dev/null
-	# record the term this loop ACTUALLY picked for its device (from the case
-	# above, not the cmdline default) so a test can assert console_loop's own
-	# choice -- a broken case that mislabels a serial line as TERM=linux would
-	# show here, where echoing the SERIAL_TERM default could never reveal it.
-	[ -n "$_dev" ] && printf '%s\n' "$_term" > "/tmp/console.term.$(basename "$_dev")" 2>/dev/null
+	_term0=$_term
 	while : ; do
 		_t0=$(date +%s 2>/dev/null || echo 0)
+		# a serial line asks its terminal, at every login: one switched on,
+		# swapped or set to 132 columns since is seen at the next
+		_term=$_term0
+		[ -n "$_ask" ] && serial_line "$_dev"
+		# record the term (and a serial line's size) this loop ACTUALLY
+		# picked for its device -- from the case above and the terminal's
+		# answer, not the cmdline default -- so a test can assert console_loop's
+		# own choice: a broken case that mislabels a serial line as TERM=linux
+		# would show here, where echoing SERIAL_TERM could never reveal it.
+		[ -n "$_dev" ] && printf '%s\n' "$_term" > "/tmp/console.term.$(basename "$_dev")" 2>/dev/null
+		# written whole, then named: a test reads it the moment it is there
+		[ -n "$_ask" ] && { stty -F "$_dev" size 2>/dev/null | tr ' ' 'x' > /tmp/.console.size."$(basename "$_dev")" \
+			&& mv /tmp/.console.size."$(basename "$_dev")" "/tmp/console.size.$(basename "$_dev")"; } 2>/dev/null
 		banner > "$_dev" 2>/dev/null
 		# said once, when this loop's first banner is out. a test boot waits on
 		# it before it powers off -- see the xos.test block at the end.
@@ -1335,10 +1445,14 @@ if cmdline_has xos.test; then
 	# and the term console_loop ACTUALLY assigned that first serial line, read
 	# back from its own beacon: this is what a broken case would corrupt, where
 	# the default above cannot move. A20 asserts on THIS line.
-	[ -n "$_ser" ] && printf 'serial-term-picked: %s\n' \
-		"$(cat "/tmp/console.term.$(basename "${_ser%% *}")" 2>/dev/null)"
-	[ -n "$_ser" ] && printf 'serial-size: %s\n' \
-		"$(stty -F "${_ser%% *}" size 2>/dev/null | tr ' ' 'x')"
+	# the loop asks its terminal first (about a second when nothing answers),
+	# so wait for what it wrote rather than read the line before it has.
+	if [ -n "$_ser" ]; then
+		_sb=$(basename "${_ser%% *}"); _w=0
+		while [ ! -e "/tmp/console.size.$_sb" ] && [ "$_w" -lt 10 ]; do sleep 1; _w=$((_w + 1)); done
+		printf 'serial-term-picked: %s\n' "$(cat "/tmp/console.term.$_sb" 2>/dev/null)"
+		printf 'serial-size: %s\n' "$(cat "/tmp/console.size.$_sb" 2>/dev/null)"
+	fi
 	# the home as a session will find it: after the real p3 mount (A16) or on
 	# the tmpfs when nothing was unlocked (A9). root-only either way -- the
 	# earlier home-mode probe runs before state_open and can only see the tmpfs.

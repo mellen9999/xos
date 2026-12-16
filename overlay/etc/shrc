@@ -13,14 +13,26 @@ set -o vi
 # into, and the copy of that list this file used to carry could drift from the
 # one in lib/ui unwatched. 0 before the 7 so a program that exited with an
 # attribute still set cannot bleed into the mark.
-_e=$(printf '\033')
-case "${TERM:-dumb}" in
-	dumb|'') _m=""          ;;
-	*)       _m="${_e}[0;7m"  ;;
-esac
-PS1='\w \$ '
-[ -n "$_m" ] && PS1_CMD="\\w \\[$_m\\]\\\$\\[${_e}[0m\\] "
-unset _e _m
+#
+# a terminal that reads no ANSI escape at all -- dumb, a vt52, a wyse or
+# televideo in its own mode -- would print the escape as text. there the mark
+# is brackets round the $ instead. _NOCSI is learn's table of them, the
+# terminals whose terminfo cup is no CSI (G71 holds the two together); `term`
+# draws the prompt again when it changes TERM.
+_NOCSI="dumb vt52 wy50 wy60 wy99gt wy120 wy160 wy325 wy350 tvi910 tvi912 tvi920c tvi925 tvi950 adm3a adm5 h19 hz1500 ibm3151 qvt101"
+_prompt() {
+	local e
+	e=$(printf '\033')
+	PS1='\w \$ '
+	case " $_NOCSI vt50 vt50h " in
+		*" ${TERM:-dumb} "*) PS1_CMD='\w [\$] ' ;;
+		*) case "${TERM:-dumb}" in
+			vt5[02]-*|vt50h-*) PS1_CMD='\w [\$] ' ;;
+			*) PS1_CMD="\\w \\[${e}[0;7m\\]\\\$\\[${e}[0m\\] " ;;
+		esac ;;
+	esac
+}
+_prompt
 # the command you got wrong at the real prompt is the best thing learn could
 # ask you about, and it is readable for exactly one instant -- the moment the
 # next prompt is drawn, when $? still holds the status and the line you ran is
@@ -124,6 +136,7 @@ help() {
 			echo "  scrub          read every byte now and prove the stick is untampered"
 			echo "  clone          copy this whole stick onto a spare"
 			echo "  irc            reach libera over tls in one word"
+			echo "  term           the terminal on this line: what it is, how big, how fast"
 			echo "  recon_accept   tell xos a changed machine is expected now"
 			echo
 			echo "an alarm at boot? help WORD:"
@@ -170,6 +183,84 @@ help() {
 			return 1 ;;
 	esac
 }
+# term -- the terminal on this line, said once and kept. a serial line asks
+# its terminal at every login (init's serial_line), and a vt from the vt100 on
+# answers; one that does not -- a wyse or televideo in its own mode, an adm-3a
+# -- is named here instead. what is said is saved per line in the home, so it
+# lasts as long as the home does, and it wins over asking. the names are the
+# terminals the arsenal ships terminfo for (G71 holds this list to
+# arsenal/build-terminfo.sh); another name is taken, with a word that xos will
+# draw plain there.
+_TERMS="vt52 vt100 vt102 vt220 vt320 vt330 vt340 vt420 vt510 vt520 vt525 wy50 wy60 wy75 wy85 wy99gt wy120 wy160 wy185 wy325 wy350 wy370 wy520 tvi910 tvi912 tvi920c tvi925 tvi950 tvi955 adm3a adm5 h19 hz1500 ibm3151 qvt101 ansi dumb"
+term() {
+	local t f n r c b
+	t=$(tty 2>/dev/null) || { echo "term: not a terminal"; return 1; }
+	t=${t#/dev/}
+	# only a serial line is the same line at the next login. an ssh session's
+	# pts number is not: there this sets the session, and keeps nothing
+	case "$t" in ttyS*|ttyUSB*|ttyACM*) f=${XDG_CONFIG_HOME:-$HOME/.config}/xos/term/$t ;; *) f= ;; esac
+	n=- r=- c=- b=-
+	[ -n "$f" ] && [ -f "$f" ] && read -r n r c b < "$f"
+	case "${1:-}" in
+		'')
+			echo "this line ($t): TERM=$TERM, $(stty size 2>/dev/null | tr ' ' x) (rows x columns), $(stty speed 2>/dev/null) baud"
+			if [ -z "$f" ]; then
+				echo "  not a serial line: term sets this session, and keeps nothing"
+			elif [ -f "$f" ]; then
+				echo "  you said:$([ "$n" = - ] || echo " a $n")$([ "$r" = - ] || echo ", ${r}x$c")$([ "$b" = - ] || echo ", $b baud")  (term ask forgets it)"
+			else
+				echo "  asked of the terminal at login; type exit to ask again"
+			fi
+			echo "to say it yourself:"
+			echo "  term vt420           this is a vt420, now and at every login"
+			echo "  term vt420 48x132    and its screen is 48 rows by 132 columns"
+			echo "  term baud 38400      the line runs at 38400 (set the terminal first)"
+			echo "  term ask             forget all that, ask the terminal again"
+			set --; r= c= b=
+			for t in $_TERMS; do
+				case "$t" in vt*) r="$r $t" ;; wy*) c="$c $t" ;; tvi*) b="$b $t" ;; *) set -- "$@" "$t" ;; esac
+			done
+			echo "the names xos knows:"
+			echo "  dec      $r"; echo "  wyse     $c"; echo "  televideo$b"; echo "  others    $*" ;;
+		ask)
+			[ -n "$f" ] || { echo "term: not a serial line -- there is nothing to ask"; return 1; }
+			rm -f "$f"
+			echo "term: forgotten -- type exit, and the next login asks the terminal" ;;
+		baud)
+			case "${2:-}" in
+				1200|2400|4800|9600|19200|38400|57600|115200) ;;
+				*) echo "term: baud is one of 1200 2400 4800 9600 19200 38400 57600 115200"; return 1 ;;
+			esac
+			[ -n "$f" ] || { echo "term: not a serial line -- it has no speed to set"; return 1; }
+			mkdir -p "${f%/*}" && printf '%s %s %s %s\n' "$n" "$r" "$c" "$2" > "$f" || return 1
+			echo "term: this line runs at $2 from now -- set the terminal to $2 too"
+			stty "$2" 2>/dev/null ;;
+		*)
+			case "$1" in *[!a-z0-9.+-]*) echo "term: '$1' is not a terminal name"; return 1 ;; esac
+			r=- c=-
+			if [ -n "${2:-}" ]; then
+				r=${2%%x*}; c=${2#*x}
+				case "$r$c" in ''|*[!0-9]*) echo "term: the size is ROWSxCOLUMNS, like 48x132"; return 1 ;; esac
+				if [ "$r" -lt 2 ] || [ "$r" -ge 999 ] || [ "$c" -lt 10 ] || [ "$c" -ge 999 ]; then
+					echo "term: $2 is no screen size"; return 1
+				fi
+				stty rows "$r" cols "$c" 2>/dev/null
+			fi
+			case " $_TERMS " in
+				*" $1 "*) ;;
+				*) echo "term: $1 is not one xos knows -- learn draws plain there, and the tools may not start" ;;
+			esac
+			export TERM="$1"
+			_prompt
+			if [ -z "$f" ]; then
+				echo "term: this session is a $1$([ "$r" = - ] || echo ", ${r}x$c")"
+				return 0
+			fi
+			mkdir -p "${f%/*}" && printf '%s %s %s %s\n' "$1" "$r" "$c" "$b" > "$f" || return 1
+			echo "term: this line is a $1$([ "$r" = - ] || echo ", ${r}x$c"), now and at every login" ;;
+	esac
+}
+
 # clone -- copy THIS whole stick (boot code, root, and your encrypted p3) onto a
 # spare you plug in, then read every byte back to prove the copy is exact. no
 # build host, no keys: a stick is just bytes, and this copies all of them. the
