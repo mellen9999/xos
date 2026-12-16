@@ -181,25 +181,55 @@ session alive: ssh back in, `abduco -a work`, into what was running.
 
 ## serial terminal
 
-xos drives a real hardware terminal -- a vt320 on the desk -- as a first-class
-console. plug it into a com port, or into a usb-serial adapter (ftdi, cp210x,
-ch341, pl2303, or a cdc-acm device); both enumerate without a firmware blob.
+xos drives a real hardware terminal -- a vt420 or vt320 on the desk, a wyse, a
+televideo -- as a first-class console. plug it into a com port, or into a
+usb-serial adapter (ftdi, cp210x, ch341, pl2303, or a cdc-acm device); both
+enumerate without a firmware blob. **plug the adapter in before booting.**
 
-each serial line gets its own supervised login shell at **19200 8N1, xon/xoff,
-80x24, `TERM=vt320`** -- a vt320's own limits, and the rate it can render (above
-19200 it receives garbage). the kernel's early-boot console speaks 19200 too, so
-a com-wired terminal is legible from the first message, not just once init runs.
-the fbcon virtual terminals stay `TERM=linux`; only the serial lines are vt320.
+each serial line gets its own supervised login shell at **19200 8N1,
+xon/xoff**. before every login the line asks the terminal what it is and how
+big its screen is, so a vt420 set to 132 columns and 48 lines is a vt420 at
+48x132 with nothing to configure. a terminal that does not answer -- one in a
+wyse or televideo mode of its own, an adm-3a -- gets `TERM=vt320` at 80x24
+until you tell it otherwise with `term`. the kernel's early-boot console
+speaks 19200 too, so a com-wired terminal is legible from the first message.
+the fbcon virtual terminals stay `TERM=linux`.
 
-the usb adapter enumerates during boot, so **plug it in before booting**. two
-signed-cmdline knobs cover other hardware: `xos.term=vt220`, `xos.baud=9600`.
+set the terminal up once, in its own setup menu:
 
-nothing on screen assumes more than the terminal has. the banner and `learn`
-degrade to ascii on a terminal that reports no utf-8; colour gives way to bold,
-underline and reverse on a monochrome vt; and a pre-ANSI terminal -- a vt50 or
-vt52, which answer no escape sequence at all -- gets neither, so the marks in a
-question become the quotes and backticks you would have typed. no terminal is
-ever sent an escape it cannot parse.
+| | vt420, vt320, vt220 | wyse 520, 60, 160 | televideo 950, 955 |
+|---|---|---|---|
+| mode | vt400 (or vt300), **7-bit controls** | personality **vt420** (or vt220) | its ansi / vt100 mode |
+| line | 19200, 8 bits, no parity, 1 stop | same | same |
+| flow | xon/xoff, local echo off | same | same |
+
+7-bit controls matter: in 8-bit mode the arrow keys send a byte the shell does
+not read. a vt's own mode matters on a wyse or televideo: their native modes
+draw fine for `learn` and the ncurses tools, but `vi`, the line editor and
+`irc` speak ansi only.
+
+`term` at the prompt says what the line is now and how to change it:
+
+    term                 what this line is: TERM, size, speed
+    term vt420 48x132    this is a vt420 with a 48x132 screen
+    term wy60            this is a wyse 60 in its own mode
+    term baud 38400      run the line at 38400 (set the terminal to it first)
+    term ask             forget all that and ask the terminal again
+
+what you say is kept per line in your home: across boots when p3 is unlocked,
+for this boot when it is not. a vt420, vt520 or wyse 520 takes 38400 and
+redraws twice as fast; a vt320 garbles above 19200, which is why that is the
+default. on a dec keyboard with no esc key (the lk201 and lk401), `^[` is esc.
+the signed cmdline can pin a name or speed for every boot: `xos.term=vt220`,
+`xos.baud=9600`.
+
+nothing on screen assumes more than the terminal has. what learn draws on each
+terminal comes from that terminal's terminfo entry: colour where it has the
+eight, bold, underline and reverse on a monochrome vt, and on a terminal that
+reads no ansi escape -- a vt52, a wyse 60 in its own mode, an adm-3a -- plain
+text, the marks in a question becoming the quotes and backticks you would have
+typed. the banner and `learn` degrade to ascii on a terminal that reports no
+utf-8.
 
 ## secure boot
 
