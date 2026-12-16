@@ -13,22 +13,29 @@ kernel() {
   # kernel.config now has two classes of line: `CONFIG_X=y` (must be on) and
   # `CONFIG_X=n` (must be off). split them -- feeding a `=n` line to --enable
   # would turn hardening-disable requests into enables.
-  local enables disables
+  local enables disables odd
   # `=y\s*$`: a trailing space on a line used to drop that option from both
   # the enable pass AND the gate, silently. whitespace is not a config change.
-  enables=$(grep -oP '^CONFIG_[A-Z0-9_]+(?==y\s*$)' kernel.config)
-  disables=$(grep -oP '^CONFIG_[A-Z0-9_]+(?==n\s*$)' kernel.config)
+  # and not every name is capitals (FONT_8x16, FONT_TER16x32): [A-Z0-9_] read
+  # past those lines the same way, so a font asked for was never built and
+  # nothing said so. a CONFIG_ line that is neither on nor off is refused.
+  odd=$(grep '^CONFIG_' kernel.config | grep -vP '^CONFIG_[A-Za-z0-9_]+=[yn]\s*$') || true
+  [ -z "$odd" ] || { echo "FAIL: kernel.config lines that are neither =y nor =n: $odd" >&2; return 1; }
+  enables=$(grep -oP '^CONFIG_[A-Za-z0-9_]+(?==y\s*$)' kernel.config)
+  disables=$(grep -oP '^CONFIG_[A-Za-z0-9_]+(?==n\s*$)' kernel.config)
   # olddefconfig silently drops any option whose deps are unmet, so enable to a
   # fixpoint (a parent enabled on pass N unlocks its children on pass N+1) and
   # then GATE on it -- a kernel quietly missing squashfs still "builds fine".
   # disables run each pass too: olddefconfig can re-select a choice default
   # (e.g. the lockdown FORCE_NONE member) that an earlier pass turned off.
+  # --keep-case: scripts/config capitalises a name by default, and wrote
+  # FONT_TER16X32, a symbol that does not exist, for olddefconfig to drop.
   for _pass in 1 2 3; do
     while read -r opt; do
-      [ -n "$opt" ] && "$d/scripts/config" --file "$d/.config" --enable "$opt"
+      [ -n "$opt" ] && "$d/scripts/config" --file "$d/.config" --keep-case --enable "$opt"
     done <<< "$enables"
     while read -r opt; do
-      [ -n "$opt" ] && "$d/scripts/config" --file "$d/.config" --disable "$opt"
+      [ -n "$opt" ] && "$d/scripts/config" --file "$d/.config" --keep-case --disable "$opt"
     done <<< "$disables"
     make -C "$d" olddefconfig >/dev/null
   done

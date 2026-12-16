@@ -397,12 +397,18 @@ G44EOF
       [ -n "$opt" ] || continue
       k_want=$((k_want+1))
       grep -q "^$opt=y" "$kc" || { k_miss=$((k_miss+1)); printf '    config not enabled: %s\n' "$opt" >&2; }
-    done < <(grep -oP '^CONFIG_[A-Z0-9_]+(?==y\s*$)' kernel.config)
+    done < <(grep -oP '^CONFIG_[A-Za-z0-9_]+(?==y\s*$)' kernel.config)
     while read -r opt; do
       [ -n "$opt" ] || continue
       k_want=$((k_want+1))
       grep -q "^$opt=y" "$kc" && { k_bad=$((k_bad+1)); printf '    config still on: %s\n' "$opt" >&2; }
-    done < <(grep -oP '^CONFIG_[A-Z0-9_]+(?==n\s*$)' kernel.config)
+    done < <(grep -oP '^CONFIG_[A-Za-z0-9_]+(?==n\s*$)' kernel.config)
+    # a line neither pattern reads is a clause nobody checks: FONT_8x16 sat
+    # unread for as long as the names were matched as capitals only
+    while read -r opt; do
+      [ -n "$opt" ] || continue
+      k_bad=$((k_bad+1)); printf '    kernel.config line neither =y nor =n: %s\n' "$opt" >&2
+    done < <(grep '^CONFIG_' kernel.config | grep -vP '^CONFIG_[A-Za-z0-9_]+=[yn]\s*$' || :)
     # a kernel.config that parses to nothing is a contract with no clauses
     [ "$k_want" -gt 0 ] || { k_miss=$((k_miss+1)); printf '    kernel.config declares no options\n' >&2; }
     # CONFIG_EXTRA_FIRMWARE bakes a vendor blob straight into bzImage, which
