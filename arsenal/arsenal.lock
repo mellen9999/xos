@@ -17,7 +17,7 @@ nmapdata    nmap@7.95(datadir:services+protocols+service-probes+os-db+mac-prefix
 tcpdump     tcpdump@4.99.5(musl-static)  5102680  0f263e15648dc475496fb5a0c0d3b5edfb6a937f063f1bf71c719cdceac4d02e
 socat       socat@1.8.0.3(musl-static)  4883416  50fd0f52332cbe9aecb6a97fa8122d241e99b9948204b06c16ba556ef2da3659
 links       links@2.30(musl-static)  6148952  003741fc79ff2047a4739470ea97592b354ba1f2b30ae4ef090d9e06cb2bc562
-python      python-build-standalone-cpython-3.12.14+20260901-x86_64-musl  213544457  12d6539cd518eaf9a2fee52d52e457e48826e6c40d3d6e490459a898d2543fcd
+python      python-build-standalone-cpython-3.12.14+20260901-x86_64-musl-stripped  109589337  1f37044c8cdbd74d5ee112a753c65ef209fedd169c98f3e4e748a93e27eb27a4
 sqlmap      github.com/sqlmapproject/sqlmap@d486742  23602257  git-checkout
 impacket    impacket@0.13.1(sdist+21-pinned-wheels->python/)  1318220  require-hashes
 mutool      mupdf@1.24.10(musl-static)  43993768  b6c06710717f316c468ddabc93adc7344233ecdebb2a7383ee81b15b539c45ab

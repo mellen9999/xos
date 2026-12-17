@@ -22,9 +22,10 @@ _lk_script() {
 # binaries beside a newer lock. provisioning that silently copies the mismatch
 # puts tools on the stick that no attestation describes. so prove every row
 # before the first byte is written: flat binaries by sha256, the terminfo tree
-# by its combined hash, and the trees whose lock hash is a source digest (cc,
-# john, python, sqlmap, impacket) by presence -- their output sha is not
-# reproducible from the staged files, only their inputs were pinned.
+# by its combined hash, python by the pin its build leaves in it, and the other
+# trees whose lock hash is a source digest (cc, john, sqlmap, impacket) by
+# presence -- their output sha is not reproducible from the staged files, only
+# their inputs were pinned.
 lock_check() {
   _lk_dir="$1"; _lk_lock="$_lk_dir/arsenal.lock"
   [ -f "$_lk_lock" ] || { echo "  FAIL: no arsenal.lock in $_lk_dir -- cannot verify the staging" >&2; return 1; }
@@ -34,7 +35,16 @@ lock_check() {
     case "$_n" in
       cc)       [ -d "$_lk_dir/cc" ]         || _lk_miss="$_lk_miss $_n"; continue ;;
       john)     [ -f "$_lk_dir/john/john" ]  || _lk_miss="$_lk_miss $_n"; continue ;;
-      python|impacket) [ -d "$_lk_dir/python" ] || _lk_miss="$_lk_miss $_n"; continue ;;
+      python)
+        # its row is the tarball's pin, which build-python.sh leaves in the tree.
+        # a python from an older pin, or staged before the musl loader was carried
+        # (it cannot execve on the fort), is drift: presence alone passed both.
+        if [ ! -d "$_lk_dir/python" ]; then _lk_miss="$_lk_miss $_n"
+        elif [ "$(cat "$_lk_dir/python/.pin" 2>/dev/null)" != "$_sha" ] || [ ! -f "$_lk_dir/python/lib/ld-musl-x86_64.so.1" ]; then
+          _lk_drift="$_lk_drift $_n"
+        fi
+        continue ;;
+      impacket) [ -d "$_lk_dir/python" ] || _lk_miss="$_lk_miss $_n"; continue ;;
       sqlmap)   [ -d "$_lk_dir/sqlmap" ]     || _lk_miss="$_lk_miss $_n"; continue ;;
       nmapdata) [ -d "$_lk_dir/nmapdata" ]   || _lk_miss="$_lk_miss $_n"; continue ;;
       terminfo)

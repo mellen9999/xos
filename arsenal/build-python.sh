@@ -31,10 +31,12 @@ set -eu
 OUT="${1:-arsenal}"; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 SELF=$(cd "$(dirname "$0")" && pwd)      # holds impacket.requirements
 REL=20260901; PYVER=3.12.14
-PY_SHA=12d6539cd518eaf9a2fee52d52e457e48826e6c40d3d6e490459a898d2543fcd
+PY_SHA=1f37044c8cdbd74d5ee112a753c65ef209fedd169c98f3e4e748a93e27eb27a4
 SQLMAP_REV=d486742
 BASE="https://github.com/astral-sh/python-build-standalone/releases/download/$REL"
-ASSET="cpython-$PYVER+$REL-x86_64-unknown-linux-musl-install_only.tar.gz"
+# _stripped: the same build without its debug info. the plain install_only carried
+# 170M of it, and xexec copies the whole tree into RAM on every run.
+ASSET="cpython-$PYVER+$REL-x86_64-unknown-linux-musl-install_only_stripped.tar.gz"
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; cd "$tmp"
 echo "fetching $ASSET ..."
@@ -98,6 +100,16 @@ else
   echo "note: no impacket.requirements beside $0 -- skipping impacket" >&2
 fi
 
+# cut what no stick can use, now that pip is done with the tree: the tk gui and
+# idle (there is no display), libpython (only a program that embeds python links
+# it; python3.12 itself needs nothing but libc), and the headers, pkgconfig,
+# python-config and ensurepip, which only build or bootstrap. pip stays.
+( cd "$OUT/python" && rm -rf include lib/pkgconfig lib/libpython3* \
+    lib/itcl* lib/libtcl* lib/tcl9* lib/thread* lib/tk9* \
+    lib/python3.12/tkinter lib/python3.12/idlelib lib/python3.12/turtledemo \
+    lib/python3.12/turtle.py lib/python3.12/ensurepip lib/python3.12/lib-dynload/_tkinter.* \
+    bin/idle3* bin/python3*-config )
+
 # guard the loader carry: the interpreter the python needs must be exactly the
 # one xexec/jail provide at /lib, and it must be carried. a regression here ships
 # a python that is dead on hardware, so fail the build loud, not the stick.
@@ -106,6 +118,11 @@ _interp=$(readelf -l "$OUT/python/bin/python3.12" 2>/dev/null | awk '/interprete
   || { echo "FAIL: carried python interp is '$_interp', not /lib/ld-musl-x86_64.so.1 -- xexec's /lib provisioning would not match" >&2; exit 1; }
 [ -f "$OUT/python/lib/ld-musl-x86_64.so.1" ] \
   || { echo "FAIL: musl loader not carried in python/lib -- python cannot execve on the loader-less fort" >&2; exit 1; }
+
+# the lock row's sha is this tarball's pin, a source digest no staged file
+# hashes to. so leave the pin in the tree: lock_check holds the staging to it,
+# and a python staged from an older pin or an older script is drift, not presence.
+printf '%s\n' "$PY_SHA" > "$OUT/python/.pin"
 
 echo "staged: python $("$OUT/python/bin/python3" --version 2>&1)  +  sqlmap @$(git -C sqlmap rev-parse --short HEAD)"
 echo "size: python $(du -sh python|cut -f1), sqlmap $(du -sh sqlmap|cut -f1)$([ -d "$OUT/impacket" ] && echo ", impacket $(du -sh "$OUT/impacket"|cut -f1)")"
