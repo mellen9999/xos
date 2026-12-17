@@ -129,6 +129,7 @@ patch_src() {
   clone_pinned masscan /s/m
   make -C /s/m -j"$(nproc)" CFLAGS="-O2 -static" LDFLAGS="-static" >/s/m.log 2>&1
   file /s/m/bin/masscan | grep -q "statically linked" || { echo "not static"; exit 1; }
+  strip /s/m/bin/masscan            # its make keeps debug info: 1.07M -> 0.48M
   cp /s/m/bin/masscan /out/masscan ) || log "masscan FAILED"
 
 # tcpdump 4.99.5 -- apk's libpcap-dev already ships libpcap.a, so just link -static
@@ -136,6 +137,7 @@ patch_src() {
   mkdir -p /s && fetch tcpdump /s/tcpdump.tgz && tar xz -C /s -f /s/tcpdump.tgz
   cd /s/tcpdump-4.99.5 && ./configure >/s/td.log 2>&1 && make -j"$(nproc)" LDFLAGS="-static" >>/s/td.log 2>&1
   file tcpdump | grep -q "statically linked" || { echo "not static"; exit 1; }
+  strip tcpdump                     # autoconf's -g left 13M of debug info: 18.7M -> 5.1M
   cp tcpdump /out/tcpdump ) || log "tcpdump FAILED"
 
 # socat 1.8.0.3 -- the swiss-army relay: the pivot/tunnel half alongside chisel.
@@ -668,12 +670,22 @@ echo "arsenal now: $(ls "$OUT" | tr '\n' ' ')"
 # exit 0 with an empty arsenal (the $PWD/$OUT double-prefix bug did exactly this).
 # a builder that ships nothing must fail, not shrink -- the same rule as rootfs().
 # john ships as a tree (john/john inside), not a lone file -- checked with -e.
+# the flat binaries this build stages. trees (john, cc) and file.mgc are not in it.
+C_FLAT="masscan tcpdump socat nmap links mutool frotz viquest whois hydra jq rg zstd ddrescue strace testdisk photorec smartctl file mandoc minisign dvtm rsync binwalk qrencode radare2"
 built=0
-for b in masscan tcpdump socat nmap links mutool frotz viquest whois hydra jq rg zstd ddrescue strace testdisk photorec smartctl file mandoc minisign dvtm rsync binwalk qrencode radare2; do [ -f "$OUT/$b" ] && built=$((built+1)); done
+for b in $C_FLAT; do [ -f "$OUT/$b" ] && built=$((built+1)); done
 # john and cc ship as TREES (john/john, cc/tcc-bin), not lone files.
 [ -f "$OUT/john/john" ] && built=$((built+1))
 [ -d "$OUT/cc" ] && built=$((built+1))
 [ "$built" -ge 1 ] || { echo "FAIL: build-arsenal-c produced no binaries" >&2; exit 1; }
+
+# every flat binary ships stripped. tcpdump's and masscan's makes keep debug info,
+# and 14M of it rode the stick unnoticed until a size audit. one that comes out
+# with symbols fails here, before it can reach the lock or a stick.
+for b in $C_FLAT; do
+  [ -f "$OUT/$b" ] || continue
+  case $(file -b "$OUT/$b") in *"not stripped"*|*debug_info*) echo "FAIL: $b came out unstripped -- add strip to its block" >&2; exit 1 ;; esac
+done
 
 # refresh arsenal.lock in place. this build embeds a BuildID, so every flat
 # binary's sha drifts per build; leaving the refresh to a human is exactly how
@@ -686,10 +698,7 @@ for b in masscan tcpdump socat nmap links mutool frotz viquest whois hydra jq rg
 LOCK="$SELF/arsenal.lock"
 if [ -f "$LOCK" ]; then
   _lref=$(mktemp)
-  for b in masscan tcpdump socat nmap links mutool \
-           frotz viquest whois hydra jq rg \
-           zstd ddrescue strace testdisk photorec smartctl file file.mgc \
-           mandoc minisign dvtm rsync binwalk qrencode radare2; do
+  for b in $C_FLAT file.mgc; do
     [ -f "$OUT/$b" ] || continue
     printf '%s %s %s\n' "$b" "$(stat -c%s "$OUT/$b")" "$(sha256sum < "$OUT/$b" | cut -d' ' -f1)"
   done > "$_lref"
