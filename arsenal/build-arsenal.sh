@@ -35,7 +35,10 @@ set -- \
 mkdir -p "$OUT"
 BIN="$(mktemp -d)"; NEWLOCK="$(mktemp)"
 trap 'rm -rf "$BIN"; rm -f "$NEWLOCK"' EXIT
-export CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOFLAGS=-trimpath GOBIN="$BIN"
+# the go that builds them is pinned as well, fetched and checksummed by go itself:
+# the host's go moved the lock with every distro upgrade, and from go 1.27 on
+# nuclei's json library warned on every run, -h included, that its go was unsupported.
+export CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOFLAGS=-trimpath GOBIN="$BIN" GOTOOLCHAIN=go1.26.9
 
 # the lock is shared: build-arsenal-c.sh and build-python.sh also record their
 # tools in it. preserve THEIR lines (and the header) so a Go rebuild refreshes
