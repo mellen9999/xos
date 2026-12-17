@@ -104,11 +104,15 @@ fi
 # idle (there is no display), libpython (only a program that embeds python links
 # it; python3.12 itself needs nothing but libc), and the headers, pkgconfig,
 # python-config and ensurepip, which only build or bootstrap. pip stays.
+# share/terminfo is ncurses' own copy of the database, but this musl build ships
+# no _curses or readline module to read it (sqlmap falls back when readline is
+# missing), so it is ~2000 files no carried tool can reach -- and xexec copies
+# every one into tmpfs on each run.
 ( cd "$OUT/python" && rm -rf include lib/pkgconfig lib/libpython3* \
     lib/itcl* lib/libtcl* lib/tcl9* lib/thread* lib/tk9* \
     lib/python3.12/tkinter lib/python3.12/idlelib lib/python3.12/turtledemo \
     lib/python3.12/turtle.py lib/python3.12/ensurepip lib/python3.12/lib-dynload/_tkinter.* \
-    bin/idle3* bin/python3*-config )
+    share/terminfo bin/idle3* bin/python3*-config )
 
 # guard the loader carry: the interpreter the python needs must be exactly the
 # one xexec/jail provide at /lib, and it must be carried. a regression here ships
