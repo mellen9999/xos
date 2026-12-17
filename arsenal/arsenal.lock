@@ -20,7 +20,7 @@ links       links@2.30(musl-static)  6148952  003741fc79ff2047a4739470ea97592b35
 python      python-build-standalone-cpython-3.12.14+20260901-x86_64-musl-stripped  109589337  1f37044c8cdbd74d5ee112a753c65ef209fedd169c98f3e4e748a93e27eb27a4
 sqlmap      github.com/sqlmapproject/sqlmap@d486742  23602257  git-checkout
 impacket    impacket@0.13.1(sdist+21-pinned-wheels->python/)  1318220  require-hashes
-mutool      mupdf@1.24.10(musl-static)  43993768  b6c06710717f316c468ddabc93adc7344233ecdebb2a7383ee81b15b539c45ab
+mutool      mupdf@1.24.10(musl-static)  24257576  1f7b51ab4a60c400b6bb6c3ea180450b7897ac3dd6159596e736731403086aed
 kiwix-serve  kiwix-tools@3.8.2(musl-static-pie)  19122440  b52605db03ea0df58528d47ed5db2c29e154ea06f878e5bcb73500c8dedb517c
 kiwix-search kiwix-tools@3.8.2(musl-static-pie)  16323400  3fe5453d80957265903ce9f2b49461466b83f37d7decc06c385198d6d8262114
 frotz       frotz@2.44(musl-static)  136576  7932c3ca64f42636be277db1f3480e6a9b6560eeb7f2dc761c0209187fe676eb

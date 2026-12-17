@@ -159,14 +159,16 @@ patch_src() {
 # pdf (the survival floor: where-there-is-no-doctor, FM 21-76, every datasheet on
 # the knowledge stick) into text for busybox `less`, or `-F html` for links. it
 # bundles its own freetype/mujs/jbig2dec/openjpeg, so -static links clean with no
-# system libs. big (~40MB) because it carries a full pdf+font+js stack -- the only
-# thing that reads a pdf on a browserless box, and the stick has room.
+# system libs. ~24MB: it carries a full pdf+font+js stack, the only thing that
+# reads a pdf on a browserless box. -DTOFU_CJK_LANG drops its Source Han Serif
+# font (44M -> 24M); chinese, japanese and korean still draw and read, in the
+# Droid Sans fallback it keeps, and a latin pdf comes out byte-identical.
 ( set -e; log mutool
   mkdir -p /s && fetch mupdf m.tgz && tar xz -C /s -f m.tgz
   cd /s/mupdf-1.24.10-source
   # no explicit target: the default build emits build/release/mutool linked
   # against the bundled thirdparty libs. HAVE_X11/GLUT=no drops the GUI viewer.
-  make -j"$(nproc)" HAVE_X11=no HAVE_GLUT=no USE_SYSTEM_LIBS=no     XCFLAGS="-O2" LDFLAGS="-static" build=release >/s/mutool.log 2>&1
+  make -j"$(nproc)" HAVE_X11=no HAVE_GLUT=no USE_SYSTEM_LIBS=no     XCFLAGS="-O2 -DTOFU_CJK_LANG" LDFLAGS="-static" build=release >/s/mutool.log 2>&1
   file build/release/mutool | grep -q "statically linked" || { echo "not static"; tail -5 /s/mutool.log; exit 1; }
   build/release/mutool draw -F txt -o /dev/null docsrc/manual/*.pdf 2>/dev/null || true
   strip build/release/mutool
