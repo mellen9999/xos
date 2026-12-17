@@ -242,8 +242,11 @@ patch_src() {
 # *2john extractor scripts/binaries sit next to the john binary and are found
 # by relative path, not compiled in, so xexec's `-t DIR john` mode carries the
 # whole thing. dropped from the tree: *.chr (incremental-mode charsets,
-# 40MB, a mode this kit's dictionary+rules workflow doesn't use) and
-# password.lst (redundant with the staged rockyou.txt/SecLists).
+# 40MB, a mode this kit's dictionary+rules workflow doesn't use),
+# password.lst (redundant with the staged rockyou.txt/SecLists), and
+# opencl/ + ztex/ (19MB of GPU kernels and FPGA bitstreams: this build is
+# --disable-openmp and static, with no opencl or ztex format compiled in, so
+# they are dead weight on a cpu-only stick with no FPGA board).
 ( set -e; log john
   clone_pinned john /s/john
   cd /s/john/src
@@ -252,7 +255,7 @@ patch_src() {
   make -sj"$(nproc)" >>/s/john.log 2>&1
   file ../run/john | grep -q "statically linked" || { echo "not static"; tail -50 /s/john.log; exit 1; }
   strip ../run/john
-  cd ../run && rm -rf ./*.chr password.lst bip-0039 base64conv unshadow unafs undrop
+  cd ../run && rm -rf ./*.chr password.lst bip-0039 base64conv unshadow unafs undrop opencl ztex
   mkdir -p /out/john && cp -a . /out/john/ ) || log "john FAILED"
 
 # jq 1.7.1 -- every other tool here (nuclei/httpx/dnsx/subfinder) emits JSON
