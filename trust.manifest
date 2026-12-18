@@ -136,7 +136,7 @@ host   /usr/share/qemu/                             lab              the same ag
 img    /usr/share/learn                             -                the learn corpus, shipped in the squashfs
 img    /usr/share/xos                               -                the fingerprint wordlist
 img    /usr/share/udhcpc                            -                the dhcp hook script
-img    /usr/share/doc/xos                           -                the offline operator narrative (README), shipped in the squashfs
+img    /usr/share/doc/xos                           -                the offline operator narrative (README + docs/), shipped in the squashfs
 
 # ---- trust anchors shipped in the image ---------------------------------------
 ca     isrg-root-x1.pem                             tofu             the only CA tlstunnel will accept. see trust/README

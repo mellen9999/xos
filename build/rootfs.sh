@@ -70,6 +70,7 @@ rootfs() {
   # only how each command works. the curriculum is the how; this is the why.
   mkdir -p root/usr/share/doc/xos
   cp README.md root/usr/share/doc/xos/README
+  cp -R docs root/usr/share/doc/xos/
 
   # overlay carries the udhcpc script (without which dhcp silently configures
   # nothing) and the wordlist init turns the roothash into four spoken words.

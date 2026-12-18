@@ -137,8 +137,8 @@ read `docs/building.md` first; this assumes you can already build and flash xos.
 
 6. **populate p6.** stage the reference payload onto `XOS-KNOW` exactly as for a
    standalone knowledge stick -- `arsenal/build-books.sh`, `build-maps.sh`,
-   `build-games.sh`, plus any zims you supply. see the main README's "carrying
-   it" section.
+   `build-games.sh`, plus any zims you supply. see "carrying it" in
+   `docs/arsenal.md`.
 
 ## using it
 

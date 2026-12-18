@@ -166,12 +166,12 @@ usb() {
   sync
   printf '\n  \033[1;32mdone -- %s carries a verified xos\033[0m\n' "$dev"
   echo "  boot it: firmware boot menu -> USB. secure boot: enroll keys from the"
-  echo "  stick's /xos-keys (db, KEK, then PK last). see README."
+  echo "  stick's /xos-keys (db, KEK, then PK last). see docs/secure-boot.md."
 }
 
 # ── clone: a verified spare stick, p3 and all ───────────────────────────────
 #
-# the README calls for "a second cloned stick stored apart" and for backing up
+# docs/arsenal.md calls for "a second cloned stick stored apart" and for backing up
 # p3 offline; this is that, as tooling instead of a hand-typed dd an operator
 # gets wrong once. SRC is only read; DST is written and so is guarded exactly
 # like usb()/addstate() -- whole, removable, unmounted, model typed back. the

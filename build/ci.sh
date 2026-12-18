@@ -1,5 +1,5 @@
 #!/bin/bash
-# build/ci.sh -- the buildless tier: shellcheck, parse, parity, the schools, pin staleness, README counts -- and bump/outdated
+# build/ci.sh -- the buildless tier: shellcheck, parse, parity, the schools, pin staleness, a README with no stale count -- and bump/outdated
 # a module of build.sh: sourced by it, never run. it defines functions and
 # nothing else; every constant it reads lives in build.sh.
 
@@ -1064,30 +1064,25 @@ ci() {
   else
     cis pin-source "no image.sha256 or not a git tree"
   fi
-  if [ -f README.md ] && [ -d learn/ref ] && [ -d learn/levels ]; then
-    say "README counts match the tree"
+  # the README once stated the command, level and question totals, and they
+  # drifted release after release (202 vs 203 ref pages, 894 vs 963 questions)
+  # until this check re-derived them. it now states none: a count is the tree's
+  # to know, and `learn stats`/`learn list` print it live. hold it that way --
+  # a number that comes back is a number that goes stale.
+  if [ -f README.md ]; then
+    say "README states no count that goes stale"
     cic readme-counts
-    local rc_cmd rc_lvl rc_q claim_cmd claim_lvl claim_q
-    rc_cmd=$(find learn/ref -mindepth 1 -maxdepth 1 -type f | grep -c .)
-    rc_lvl=$(find learn/levels -mindepth 1 -maxdepth 1 -type f | grep -c .)
-    # the question total the way learn lint counts it (the authoritative source
-    # the README number is meant to equal)
-    rc_q=$(LEARN_ROOT="$PWD/learn" NO_COLOR=1 "${bb:-busybox}" ash learn/learn lint 2>/dev/null \
-             | grep -oE '[0-9]+ questions' | head -1 | awk '{print $1}' || true)
-    # || true: under pipefail a reworded README made grep exit 1 and set -e
-    # ended ci() mid-check with no word; an empty claim is reported below.
-    claim_cmd=$(grep -oE 'the [0-9]+ commands' README.md | grep -oE '[0-9]+' | head -1 || true)
-    claim_lvl=$(grep -oE '[0-9]+ levels' README.md | grep -oE '[0-9]+' | head -1 || true)
-    claim_q=$(grep -oE '[0-9]+ questions' README.md | grep -oE '[0-9]+' | head -1 || true)
-    local cnt_bad=0
-    [ "$claim_cmd" = "$rc_cmd" ] || { printf '  \033[1;31mREADME says %s commands, the tree has %s ref pages\033[0m\n' "${claim_cmd:-?}" "$rc_cmd" >&2; cnt_bad=1; }
-    [ "$claim_lvl" = "$rc_lvl" ] || { printf '  \033[1;31mREADME says %s levels, the tree has %s\033[0m\n' "${claim_lvl:-?}" "$rc_lvl" >&2; cnt_bad=1; }
-    # an empty count is a broken lint, not a pass: skipping the check on it
-    # let the README number go unchecked whenever lint stopped printing it.
-    [ -n "$rc_q" ] && [ "$claim_q" = "$rc_q" ] || { printf '  \033[1;31mREADME says %s questions, learn lint counts %s\033[0m\n' "${claim_q:-?}" "${rc_q:-nothing}" >&2; cnt_bad=1; }
-    if [ "$cnt_bad" -eq 0 ]; then printf '  %s commands, %s levels, %s questions -- README matches\n' "$rc_cmd" "$rc_lvl" "${rc_q:-?}"; else rc=1; fi
+    local rc_hits
+    rc_hits=$(grep -nE '[0-9]+ (commands|levels|questions|applets|lessons|missions|programs|cards)' README.md || true)
+    if [ -n "$rc_hits" ]; then
+      printf '  \033[1;31mREADME states a count the tree will outgrow -- say it without the number:\033[0m\n' >&2
+      printf '%s\n' "$rc_hits" | sed 's/^/    /' >&2
+      rc=1
+    else
+      printf '  README carries no count\n'
+    fi
   else
-    cis readme-counts "no README or learn corpus"
+    cis readme-counts "no README"
   fi
   ci_reconcile "$CI_ROSTER" "$CI_RAN" "$CI_SKIPPED" || rc=1
   [ "$rc" -eq 0 ] && printf '\033[1;32m  ci: buildless checks pass\033[0m\n' \

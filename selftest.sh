@@ -581,7 +581,7 @@ grep -q 'host-disk-drivers: none' <<< "$out" && ok "no sata/nvme/mmc driver in t
 	|| bad "a host-disk driver is registered (sata/nvme/mmc)"
 # ipv4-only: a compiled-in v6 stack would auto-configure a SLAAC address, the
 # stable network identity this stick refuses. /proc/net/if_inet6 exists iff
-# CONFIG_IPV6 was built, so its absence proves the README's "no ipv6 stack".
+# CONFIG_IPV6 was built, so its absence proves the "no ipv6 stack" limit (docs/hardening.md).
 grep -q 'ipv6-stack: absent' <<< "$out" && ok "no ipv6 stack in the running kernel" \
 	|| bad "an ipv6 stack is present (SLAAC would leak a stable address to the LAN)"
 grep -q 'mem-autoinit: heap alloc:on, heap free:on' <<< "$out" \
