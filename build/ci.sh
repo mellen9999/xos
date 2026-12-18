@@ -96,15 +96,18 @@ lint() {
   # the ash tier below stays at error -- shellcheck has no busybox-ash dialect,
   # so `local`, `read -s` and RANDOM are warnings there by design, not defects
   # (G35 parses every one of those scripts under the ash that actually ships).
-  outb=$(shellcheck -S warning -x build.sh build/*.sh selftest.sh overlay/usr/share/udhcpc/default.script \
+  # build.sh runs everything under LC_ALL=C, and shellcheck under C cannot
+  # print a file's non-ascii text: it dies mid-file with commitBuffer and the
+  # rest of that file goes unchecked while the tier still reads clean.
+  outb=$(LC_ALL=C.UTF-8 shellcheck -S warning -x build.sh build/*.sh selftest.sh overlay/usr/share/udhcpc/default.script \
                     ci/xos-repro ci/xos-ci-full ci/xos-refresh ci/xos-ci-status githooks/pre-commit githooks/pre-push; echo)
-  out+=$(shellcheck init learn/learn; echo)
-  out+=$(shellcheck -s sh learn/lib/* overlay/etc/shrc; echo)
+  out+=$(LC_ALL=C.UTF-8 shellcheck init learn/learn; echo)
+  out+=$(LC_ALL=C.UTF-8 shellcheck -s sh learn/lib/* overlay/etc/shrc; echo)
   # the arsenal tree was never shellchecked though it is the security-tooling
   # half of the codebase: the school driver, its libs, the xexec doorway and the
   # provisioning scripts. PARITY/rekeys are data, not scripts, and live outside
   # arsenal/lib so this glob does not reach them.
-  out+=$(shellcheck -s sh arsenal/learn arsenal/arsenal arsenal/xexec arsenal/qr arsenal/push arsenal/*.sh arsenal/lib/*; echo)
+  out+=$(LC_ALL=C.UTF-8 shellcheck -s sh arsenal/learn arsenal/arsenal arsenal/xexec arsenal/qr arsenal/push arsenal/*.sh arsenal/lib/*; echo)
   printf '%s\n' "$outb" "$out"
   # info/style are noise until they aren't; the bash tier fails on any warning,
   # the ash tier only on error-severity, so a bump in shellcheck's own defaults
@@ -113,6 +116,10 @@ lint() {
   # the tool prints openBinaryFile and the file drops out of the ratchet.
   if printf '%s' "$outb$out" | has 'openBinaryFile'; then
     printf '  \033[1;31mshellcheck could not open a listed file -- renamed or removed? fix the list\033[0m\n'
+    return 1
+  fi
+  if printf '%s' "$outb$out" | has 'commitBuffer'; then
+    printf '  \033[1;31mshellcheck died part-way through a file (commitBuffer) -- it was not checked\033[0m\n'
     return 1
   fi
   if printf '%s' "$outb" | has '(error):' || printf '%s' "$outb" | has '(warning):'; then
