@@ -45,6 +45,16 @@ that recurses for ever, ash and awk read no memory past what they were given
 ride in on, and tar tv and netstat -p show a name's escapes as `?` instead of
 sending them to the terminal. the config adds one more of the same kind:
 cpio, like tar and unzip, will not write above the directory it unpacks in.
+0025-0028 and 0030 are about a full disk and a stopped program: a command
+whose output never reached the disk says "write error" and exits non-zero,
+where awk, grep, wc, the sums and ls exited 0; vi says when a write did not
+fit, the shell keeps its history when a trimmed copy of it would not fit,
+and gzip leaves no cut-short `.gz` beside the original; ash puts the
+terminal back after a job is stopped or killed, and after a killed `$(...)`
+puts back what it found rather than a state it never saved, and less hands
+the terminal back at `^Z` and takes it again at `fg`. 0029 lets `vlock` lock
+an account that has no password to check, with a passphrase it asks for at
+lock time, and lock a terminal that is not a VT.
 each patch says why at its top, a patch that does not apply stops the build,
 a landed patch is never edited -- a change is the next patch -- and gates
 G46, G70 and G72 look for them in the built binary.
