@@ -9,7 +9,13 @@ stopped with ^Z, never restores it, and a shell that does not put it back
 leaves its user typing blind: no echo, no line editing, and nothing on the
 screen to say why. so here: a program killed raw, then less stopped with ^Z.
 after each, the shell's own stty must say icanon and echo. then fg, and less
-must draw its page again and take a key without Enter. exit 0 when all hold.
+must draw its page again and take a key without Enter.
+
+patch 0030: the command of a $(...) killed by a signal. ash put back a state
+saved for an earlier job, or as a fresh shell's first command one it had never
+saved: all zeroes, no echo, speed 0. so, each in a fresh shell: a $(...) whose
+command kills itself, and one stopped with ^C, must leave icanon and echo;
+and after stty -echo, a killed $(...) must leave echo off. exit 0 when all hold.
 """
 import os, pty, re, select, sys, tempfile, time
 
@@ -22,11 +28,16 @@ with open(page, "w") as f:
     for i in range(1, 200):
         f.write("line %d of the page\n" % i)
 
-pid, fd = pty.fork()
-if pid == 0:
-    os.environ.update(HOME=tmp, PS1="$ ", TERM="vt100", ENV="", LINES="24", COLUMNS="80")
-    os.execv(bb, [bb, "ash", "-i"])
+def shell():
+    """a fresh ash -i on a pty of its own"""
+    p, f = pty.fork()
+    if p == 0:
+        os.environ.update(HOME=tmp, PS1="$ ", TERM="vt100", ENV="", LINES="24", COLUMNS="80")
+        os.execv(bb, [bb, "ash", "-i"])
+    return p, f
 
+
+pid, fd = shell()
 buf = b""
 
 
@@ -50,21 +61,36 @@ def send(s):
     os.write(fd, s.encode() if isinstance(s, str) else s)
 
 
-def tty_sane(tag, n):
+def tty_sane(tag, n, words=("icanon", "echo"), lost="the shell was left without icanon and echo"):
     """ask the shell's terminal what it is now: SANE-2-N when it has both
-    icanon and echo. computed, so the line typed can never pass for it"""
+    WORDS, as stty -a spells them. computed, so the line typed can never
+    pass for it"""
     global buf
     buf = b""
-    send("echo SANE-$(%s stty -a | %s tr -s ' ;' '\\n\\n' | %s grep -cx -e icanon -e echo)-$((%d+1))\n"
-         % (bb, bb, bb, n))
+    send("echo SANE-$(%s stty -a | %s tr -s ' ;' '\\n\\n' | %s grep -cx %s)-$((%d+1))\n"
+         % (bb, bb, bb, " ".join("-e %s" % w for w in words), n))
     m = read_until(rb"SANE-\d-%d" % (n + 1)) and re.search(rb"SANE-(\d)-%d" % (n + 1), buf)
     if not m:
         print("ttycheck: %s: the shell never answered" % tag)
         return False
     if m.group(1) != b"2":
-        print("ttycheck: %s: the shell was left without icanon and echo" % tag)
+        print("ttycheck: %s: %s" % (tag, lost))
         return False
     return True
+
+
+def fresh():
+    """end the shell and start another: nothing run in it, nothing saved"""
+    global pid, fd, buf
+    try:
+        os.kill(pid, 9)
+        os.waitpid(pid, 0)
+    except OSError:
+        pass
+    os.close(fd)
+    pid, fd = shell()
+    buf = b""
+    read_until(rb"\$ $")
 
 
 bad = 0
@@ -96,6 +122,25 @@ send("q")
 time.sleep(0.3)
 send("exit\n")
 time.sleep(0.3)
+# 0030: a $(...) whose command is killed, as a shell's first command
+fresh()
+send("x=$(%s sh -c 'kill -9 $$')\n" % bb)
+time.sleep(0.5)
+bad += not tty_sane("killed $(...)", 3)
+# the same by hand: ^C while a $(...) runs
+fresh()
+send("x=$(%s sleep 5)\n" % bb)
+time.sleep(0.5)
+send(b"\x03")
+time.sleep(0.5)
+bad += not tty_sane("^C in $(...)", 4)
+# and an stty made since the last job stays made
+send("%s stty -echo\n" % bb)
+time.sleep(0.3)
+send("x=$(%s sh -c 'kill -9 $$')\n" % bb)
+time.sleep(0.5)
+bad += not tty_sane("stty -echo, killed $(...)", 5, ("icanon", "-echo"),
+                    "a killed $(...) undid the shell's stty -echo")
 try:
     os.kill(pid, 9)
 except OSError:

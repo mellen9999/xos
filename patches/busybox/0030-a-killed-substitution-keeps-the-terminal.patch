@@ -1,0 +1,95 @@
+a killed substitution keeps the terminal: ash put back a terminal
+state it had never saved when the command of a $(...) died of a signal.
+
+0026 turned on ash's restore of the terminal after a job is stopped or
+killed. ash saves the state before it starts a foreground job, but not
+before a command substitution, and restores it after either. so when
+the command of a $(...) was killed, the terminal got the state saved
+for some earlier job, undoing an stty since -- and with nothing saved
+yet, all zeroes: no echo, no line editing, speed 0, which on a serial
+line hangs up. ^C during x=$(sleep 5), typed as a shell's first
+command, was enough. the state is now saved before a substitution
+too, and upstream's TODO beside the restore, which asked about exactly
+this, goes.
+
+0025 and 0027 asked a stream for its error flag and closed it in one
+expression, ferror(f) | fclose(f). that leaves it to the compiler
+which call runs first, and ferror on a closed stream reads one that is
+gone. no build is known to have got it wrong; the flag is now read
+first, in a statement of its own, for awk's files at exit and for the
+shell's trimmed history copy.
+
+0027 fixed the history trim ash runs after a command. the other copy
+of that code, built with FEATURE_EDITING_SAVE_ON_EXIT, has the same
+unchecked copy and rename and gets the same check. the fort does not
+build it; it is here so the patch is the one sent upstream.
+
+How it was checked: ttycheck.py, on a pty: in a fresh ash -i,
+x=$(sh -c 'kill -9 $$') as the first command left stty saying -icanon
+-echo and speed 0, as did ^C during x=$(sleep 5); now icanon and echo.
+after stty -echo the same substitution turned echo back on; now it
+stays off. G46 runs it. fullcheck.py and G46's awk lines pass as
+before.
+
+--- a/shell/ash.c
++++ b/shell/ash.c
+@@ -3919,7 +3919,6 @@
+ static void
+ restore_tty_if_stopped_or_signaled(struct job *jp)
+ {
+-//TODO: check what happens if we come from waitforjob() in expbackq()
+ 	if (rootshell) {
+ 		int s = job_signal_status(jp);
+ 		if (s) /* WIFSIGNALED(s) || WIFSTOPPED(s) */
+@@ -6895,6 +6894,8 @@
+ 
+ 	if (pipe(pip) < 0)
+ 		ash_msg_and_raise_perror("can't create pipe");
++	/* waitforjob() in expbackq() restores it if the command is killed */
++	get_tty_state();
+ 	/* process substitution uses NULL job, like openhere() */
+ 	jp = (ctl == CTLBACKQ) ? makejob(1) : NULL;
+ 	if (forkshell(jp, n, FORK_NOJOB) == 0) {
+--- a/editors/awk.c
++++ b/editors/awk.c
+@@ -3733,8 +3733,9 @@
+ 			else if (hi->data.rs.F && hi->data.rs.F != stdin
+ 			 && hi->data.rs.F != stdout && hi->data.rs.F != stderr
+ 			) {
++				int failed = ferror(hi->data.rs.F);
+ 				errno = 0;
+-				if (ferror(hi->data.rs.F) | fclose(hi->data.rs.F)) {
++				if (fclose(hi->data.rs.F) | failed) {
+ 					bb_perror_msg("%s: %s", bb_msg_write_error, hi->name);
+ 					err = 1;
+ 				}
+--- a/libbb/lineedit.c
++++ b/libbb/lineedit.c
+@@ -1604,9 +1604,15 @@
+ 			fp = xfdopen_for_write(fd);
+ 			for (i = 0; i < st_temp->cnt_history; i++)
+ 				fprintf(fp, "%s\n", st_temp->history[i]);
+-			fclose(fp);
+-			if (rename(new_name, st->hist_file) == 0)
++			/* replace the file only if all of the copy was written */
++			i = ferror(fp);
++			if (fclose(fp) == 0 && i == 0
++			 && rename(new_name, st->hist_file) == 0
++			) {
+ 				st->cnt_history_in_file = st_temp->cnt_history;
++			} else {
++				unlink(new_name);
++			}
+ 		}
+ 		free(new_name);
+ 		free_line_input_t(st_temp);
+@@ -1659,7 +1665,8 @@
+ 			// on a full disk the copy is cut short, and renaming it
+ 			// over the history replaced it with what fitted -- often
+ 			// nothing. only a whole copy replaces it.
+-			if ((ferror(fp) | fclose(fp)) == 0
++			i = ferror(fp);
++			if (fclose(fp) == 0 && i == 0
+ 			 && rename(new_name, state->hist_file) == 0
+ 			) {
+ 				state->cnt_history_in_file = st_temp->cnt_history;
