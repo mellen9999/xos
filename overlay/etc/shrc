@@ -315,7 +315,8 @@ term() {
 			fi
 			case " $_TERMS " in
 				*" $1 "*) ;;
-				*) echo "term: $1 is not one xos knows -- learn draws plain there, and the tools may not start" ;;
+				*) echo "term: $1 is not one xos knows -- the tools may not start, and"
+				   echo "  learn draws plain unless the terminal answers a cursor query" ;;
 			esac
 			export TERM="$1"
 			_prompt

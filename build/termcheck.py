@@ -7,7 +7,9 @@
 # then /etc/shrc's term verb, the same way, on a line named as a serial one
 # and on one that is not. then the three lists of terminal names -- the
 # terminfo the arsenal ships, learn's table, term's names -- held to each
-# other. run from the repo root. prints each miss, exits 1 on any.
+# other. and learn's ui on a name it has never heard of: plain, unless the
+# terminal answers where its cursor is. run from the repo root. prints each
+# miss, exits 1 on any.
 import os, pty, re, select, subprocess, sys, tempfile, time
 
 bb = sys.argv[1]
@@ -158,6 +160,49 @@ for cols in (20, 40, 52, 80, 132):
         wide = [ln for ln in got.split('\n') if len(ln) >= cols and ' ' in ln.strip()]
         if wide or got.split() != raw.split() or (cols == 132 and got != raw):
             miss('%s at %d columns: %s' % (say, cols, wide or 'words lost or moved: %r' % got))
+
+# -- a name learn has never heard of is plain until the terminal answers where
+# its cursor is: an hp2621 or a hazeltine reads no ANSI escape and used to be
+# sent colour and cursor moves it printed as text. lib/ui is sourced on a pty
+# against a stand-in terminal that answers ESC[6n, or stays silent.
+def ui_probe(term, answers):
+    m, s = pty.openpty()
+    sn = os.ttyname(s)
+    script = 'cd "%s"; TERM=%s; unset NO_COLOR; . ./learn/lib/ui; echo "csi=$_csi colour=${C:+yes} sync=${SYNC_BEG:+yes}"' % (os.getcwd(), term)
+    p = subprocess.Popen([bb, 'ash', '-c', script], stdin=s, stdout=s, stderr=s, preexec_fn=os.setsid)
+    got, t0 = b'', time.time()
+    while p.poll() is None and time.time() - t0 < 10:
+        if select.select([m], [], [], 0.05)[0]:
+            try:
+                c = os.read(m, 4096)
+            except OSError:
+                break
+            got += c
+            if answers and (b'\x1b[6n' in c):
+                os.write(m, b'\x1b[3;3R')
+    try:
+        while select.select([m], [], [], 0.2)[0]:
+            c = os.read(m, 4096)
+            if not c:
+                break
+            got += c
+    except OSError:
+        pass
+    p.wait(timeout=10)
+    os.close(m), os.close(s)
+    return got.replace(b'\r', b'')
+
+
+for term, answers, want in (('hp2621', False, b'csi=0 colour= sync='), ('hazeltine', False, b'csi=0 colour= sync='),
+                            ('hp2621', True, b'csi=1 colour=yes sync=yes'), ('xterm-kitty', False, b'csi=1 colour=yes sync=yes'),
+                            ('vt420', False, b'csi=1 colour=yes sync=')):
+    out = ui_probe(term, answers)
+    if want + b'\n' not in out:
+        miss('ui on %s%s: %r (want %s)' % (term, ' that answers' if answers else '', out, want.decode()))
+    if term in ('hp2621', 'hazeltine') and not answers and out.count(b'\x1b') != 1:
+        miss('ui on silent %s: sent %d escapes, want only the one cursor question: %r' % (term, out.count(b'\x1b'), out))
+    if term == 'vt420' and (b'?2026' in out or b'[3J' in out):
+        miss('ui on vt420 sent a mode or erase it does not have: %r' % out)
 
 # -- one list of terminals, three places
 lst = open('arsenal/build-terminfo.sh').read()

@@ -53,5 +53,7 @@ terminal comes from that terminal's terminfo entry: colour where it has the
 eight, bold, underline and reverse on a monochrome vt, and on a terminal that
 reads no ansi escape -- a vt52, a wyse 60 in its own mode, an adm-3a -- plain
 text, the marks in a question becoming the quotes and backticks you would have
-typed. the banner and `learn` degrade to ascii on a terminal that reports no
+typed. a name xos has no entry for is treated the same way, unless the
+terminal answers a cursor-position query, which only one that reads escapes
+can. the banner and `learn` degrade to ascii on a terminal that reports no
 utf-8.
