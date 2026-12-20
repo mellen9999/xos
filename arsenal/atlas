@@ -19,7 +19,7 @@
 # layers, cities/labels and the interactive loop, all of it map-specific.
 import argparse, glob, gzip, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from canvas import detect_tier, detect_utf8, Pal, Canvas
+from canvas import detect_tier, detect_dec, detect_utf8, Pal, Canvas
 
 # --------------------------------------------------------------- data -----
 def maps_dir():
@@ -130,8 +130,9 @@ def render(data_dir, cols, rows, bbox, tier, utf8):
     pal = Pal(tier)
     layer_colour = {LAYER_KEY["border"]: pal.BORDER, LAYER_KEY["water"]: pal.WATER, LAYER_KEY["coast"]: pal.LAND}
     # a real vt320 (mono/colour, but not utf8) gets connected DEC line-draw;
-    # braille needs utf8, the pre-ANSI floor (tier none) has no SCS -> ascii.
-    if not braille and tier != "none":
+    # braille needs utf8, the pre-ANSI floor (tier none) has no SCS -> ascii,
+    # and nor does a terminal whose ESC(0 is not DEC's line set (ansi, tvi955)
+    if not braille and tier != "none" and detect_dec(os.environ.get("TERM", "")):
         canvas.pack_dec(layer_colour)
     else:
         canvas.pack(ASCII_CH, layer_colour)
@@ -239,11 +240,16 @@ def interactive(data_dir, tier, utf8, csi):
     matches, match_i, query = [], -1, ""
     help_on = False
 
+    # raw mode turns off the newline's carriage return: every line ends in
+    # both, or the map steps right a column a row
+    def out(text):
+        sys.stdout.write(text.replace("\n", "\r\n"))
+
     def clear():
-        if not csi:
-            sys.stdout.write("\033H\033J")  # vt50/52 pre-ANSI clear
-        else:
-            sys.stdout.write("\033[H\033[2J")
+        # a terminal that reads no CSI (a vt52, a wyse in its own mode) has
+        # each its own clear, or none: there the map scrolls up a screen,
+        # as learn's screens do
+        sys.stdout.write("\033[H\033[2J" if csi else "\r\n")
 
     def draw():
         clear()
@@ -251,11 +257,10 @@ def interactive(data_dir, tier, utf8, csi):
         if help_on:
             body = ("h/j/k/l pan   +/- zoom   / search   n/N next/prev match\n"
                     "g lon,lat goto   r reset   ? toggle help   q quit\n" + " " * cols)
-            rows_shown = min(rows, body.count("\n") + 1)
-            sys.stdout.write(body)
+            out(body)
         else:
-            sys.stdout.write(render(data_dir, cols, rows - 1, bbox, tier, utf8))
-        sys.stdout.write("\n" + status_line(tuple(center), max(span_lon, span_lat), tier, utf8, cols))
+            out(render(data_dir, cols, rows - 1, bbox, tier, utf8))
+        out("\n" + status_line(tuple(center), max(span_lon, span_lat), tier, utf8, cols))
         sys.stdout.flush()
 
     tty.setraw(fd)
@@ -270,8 +275,17 @@ def interactive(data_dir, tier, utf8, csi):
                 break
             elif ch in "hjkl" or ch in ("\x1b",):
                 if ch == "\x1b":
-                    rest = os.read(fd, 2).decode(errors="ignore")
-                    ch = {"[D": "h", "[B": "j", "[A": "k", "[C": "l"}.get(rest, "")
+                    # an arrow is ESC [ X or, in application mode, ESC O X;
+                    # read the whole sequence, with a cap, so a lone Esc
+                    # waits for nothing and no tail lands as a key
+                    rest = ""
+                    while len(rest) < 8 and select.select([fd], [], [], 0.3)[0]:
+                        c = os.read(fd, 1).decode(errors="ignore")
+                        rest += c
+                        if len(rest) > 1 and (c.isalpha() or c == "~"):
+                            break
+                    ch = {"[D": "h", "[B": "j", "[A": "k", "[C": "l",
+                          "OD": "h", "OB": "j", "OA": "k", "OC": "l"}.get(rest, "")
                 step_lon, step_lat = span_lon * 0.2, span_lat * 0.2
                 if ch == "h": center[0] = clamp(center[0] - step_lon, -180, 180)
                 elif ch == "l": center[0] = clamp(center[0] + step_lon, -180, 180)

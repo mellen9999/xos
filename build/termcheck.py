@@ -223,6 +223,29 @@ plain = set('|'.join(re.findall(r'^\t\t(\S+)\) _tier=none; _csi=0', block, re.M)
 if nocsi != plain:
     miss("the prompt's _NOCSI is not learn's no-CSI terminals: +%s -%s" % (sorted(nocsi - plain), sorted(plain - nocsi)))
 
+# -- the arsenal's drawing engine (atlas, view, chart) answers as learn does,
+# name for name: its table, and every pattern after it
+sys.path.insert(0, 'arsenal')
+import canvas
+ckeys = set(canvas.KNOWN)
+if ckeys != known:
+    miss("canvas.py's table is not learn's (rerun arsenal/build-terminfo.sh): +%s -%s"
+         % (sorted(ckeys - known), sorted(known - ckeys)))
+probe = sorted(set(shipped) | {'dec-vt52', 'dec-vt420', 'vt52-basic', 'vt05', 'vt61', 'vt55x', 'wy60-25', 'wy520-48',
+                               'vt420-w', 'vt525-w', 'vt520-m', 'xterm-mono', 'linux-nc', 'screen.vt320', 'xterm-kitty',
+                               'rxvt-unicode', 'st', 'putty-256color', 'wy999', 'tvi999', 'adm31', 'hp2621',
+                               'hazeltine', 'vt1000', 'konsole-direct', 'foo-16color'})
+ui_say = fns('learn/lib/ui', ('_ui_known', '_ui_tier')) + \
+    'for t in %s; do _ui_tier "$t"; echo "$t $_tier $_csi $_unk"; done' % ' '.join(probe)
+out = subprocess.run([bb, 'ash', '-c', ui_say], capture_output=True, text=True, timeout=10).stdout.split('\n')
+for line in filter(None, out):
+    t, tier, csi, unk = line.split()
+    ct, ccsi, _, cunk = canvas._tier_of(t)
+    if (ct, ccsi, cunk) != (tier, int(csi), int(unk)):
+        miss('canvas on %s: %s csi=%d unknown=%d, learn: %s csi=%s unknown=%s' % (t, ct, ccsi, cunk, tier, csi, unk))
+if len(list(filter(None, out))) != len(probe):
+    miss("learn's _ui_tier answered %d of %d names" % (len(list(filter(None, out))), len(probe)))
+
 # -- the vi-mode prompt mark: reverse where CSI is read, brackets where it is not
 pr = re.search(r'^_NOCSI=.*?\n', src, re.M).group(0) + fns('overlay/etc/shrc', ('_nocsi', '_prompt'))
 for t, esc in (('vt420', True), ('vt100', True), ('xterm', True), ('wy60', False), ('vt52', False),

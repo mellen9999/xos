@@ -13,7 +13,7 @@
 # useful to say about it -- an ANSI-256 nearest-colour lookup is the one place
 # in this codebase where that ramp is the right tool, not a shortcut around
 # the doctrine. off by default; only reachable on the colour tier.
-import argparse, os, shutil, subprocess, sys
+import re, argparse, os, shutil, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from canvas import detect_tier, detect_utf8, Pal, Canvas
 
@@ -221,7 +221,7 @@ def main():
     ap.add_argument("--rows", type=int, default=22)
     ap.add_argument("--dpi", type=int, default=150, help="mutool render resolution")
     ap.add_argument("--tier", choices=["auto", "none", "mono", "colour"], default="auto")
-    ap.add_argument("--half", action="store_true", help="colour tier only: half-block, ansi-256")
+    ap.add_argument("--half", action="store_true", help="half-block, on a 256-colour utf-8 terminal")
     grp = ap.add_mutually_exclusive_group()
     grp.add_argument("--utf8", dest="utf8", action="store_true", default=None)
     grp.add_argument("--no-utf8", dest="utf8", action="store_false")
@@ -245,7 +245,11 @@ def main():
 
     w, h, lum, rgb = load_source(args.file, args.page, args.dpi)
     pal = Pal(tier)
-    use_half = args.half and tier == "colour"
+    # the half blocks are 256 colours and a utf-8 glyph: a terminal with the
+    # eight, or no utf-8, gets the braille or ascii below instead
+    term = os.environ.get("TERM", "")
+    many = re.search(r"-(256color|direct)$|^(foot|alacritty|kitty)", term) is not None
+    use_half = args.half and tier == "colour" and utf8 and many
 
     if use_half:
         body = half_render(w, h, rgb, cols, rows)

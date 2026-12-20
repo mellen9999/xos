@@ -19,7 +19,8 @@
 # so what learn believes of a terminal is what terminfo says of it.
 #
 # needs: docker. output: ./arsenal/terminfo/ (or $1/terminfo/), the table in
-# learn/lib/ui and arsenal/lib/ui, plus the arsenal.lock row to paste, printed last.
+# learn/lib/ui, arsenal/lib/ui and arsenal/canvas.py, plus the arsenal.lock
+# row to paste, printed last.
 set -eu
 OUT="${1:-arsenal}"; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 command -v docker >/dev/null || { echo "no docker" >&2; exit 1; }
@@ -52,7 +53,10 @@ for t in linux dumb ansi \
   # this ncurses under-describes one: its vt525 has no colours, and the
   # terminal has the eight (ncurses 6.5's entry gives them back)
   [ "$t" = vt525 ] && tier=colour
-  printf '%s %s %s\n' "$t" "$tier" "$csi" >> /out/.tiers
+  # and whether ESC(0 draws DEC's line glyphs there: acsc maps q and x to
+  # themselves (not on the ansi of a pc, nor a televideo 955)
+  dec=0; [ "$csi" = 1 ] && printf '%s\n' "$d" | grep -q '^[[:space:]]*acsc=.*qq.*xx' && dec=1
+  printf '%s %s %s %s\n' "$t" "$tier" "$csi" "$dec" >> /out/.tiers
 done
 apk list -I 2>/dev/null | sed -n 's/^ncurses-terminfo-\([0-9][^ ]*\) .*/\1/p' > /out/terminfo/.ncurses
 chown -R "$(stat -c %u:%g /out)" /out/terminfo
@@ -75,6 +79,18 @@ for ui in "$(dirname "$0")/../learn/lib/ui" "$(dirname "$0")/lib/ui"; do
   sed -n '/^# END terms/,$p' "$ui"
 } > "$ui.new" && mv "$ui.new" "$ui"
 done
+# and the arsenal's drawing engine's (atlas, view, chart), which adds the
+# line glyphs: one entry a name, three a line, in the same order
+cv="$(dirname "$0")/canvas.py"
+{
+  sed -n '1,/^# BEGIN terms/p' "$cv"
+  echo 'KNOWN = {'
+  for k in colour mono none; do
+    awk -v k="$k" '$2 == k { printf "\"%s\": (\"%s\", %s, %s)\n", $1, $2, $3, $4 }' "$OUT/.tiers"
+  done | awk '{ l = l (n % 3 ? " " : "    ") $0 ","; if (++n % 3 == 0) { print l; l = "" } } END { if (l != "") print l }'
+  echo '}'
+  sed -n '/^# END terms/,$p' "$cv"
+} > "$cv.new" && mv "$cv.new" "$cv"
 rm -f "$OUT/.tiers"
 # one sha over the whole tree: every entry's own sha, in a fixed order
 sha=$(cd "$OUT" && find terminfo -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)

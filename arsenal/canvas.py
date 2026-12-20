@@ -10,23 +10,117 @@
 # vt320 is mono AND not utf8 -- that combination is the whole reason every
 # tool built on this has an ascii floor and not just a fallback string.
 
+import os, re, sys
+
 # ---------------------------------------------------------------- tier ----
+# what terminfo says of every terminal the arsenal ships an entry for: its
+# tier, whether it reads CSI, whether it draws DEC's line glyphs from ESC(0.
+# written by arsenal/build-terminfo.sh beside learn/lib/ui's table, from the
+# same entries; G71 holds the two to one answer for every name. edit the
+# script, not the table.
+# BEGIN terms
+KNOWN = {
+    "linux": ("colour", 1, 1), "ansi": ("colour", 1, 0), "vt525": ("colour", 1, 1),
+    "xterm": ("colour", 1, 1), "xterm-color": ("colour", 1, 1), "xterm-256color": ("colour", 1, 1),
+    "screen": ("colour", 1, 1), "screen-256color": ("colour", 1, 1), "tmux": ("colour", 1, 1),
+    "tmux-256color": ("colour", 1, 1), "dvtm": ("colour", 1, 1), "dvtm-256color": ("colour", 1, 1),
+    "foot": ("colour", 1, 1), "alacritty": ("colour", 1, 1), "st-256color": ("colour", 1, 1),
+    "vt100": ("mono", 1, 1), "vt102": ("mono", 1, 1), "vt220": ("mono", 1, 1),
+    "vt320": ("mono", 1, 1), "vt330": ("mono", 1, 1), "vt340": ("mono", 1, 1),
+    "vt420": ("mono", 1, 1), "vt510": ("mono", 1, 1), "vt520": ("mono", 1, 1),
+    "wy75": ("mono", 1, 1), "wy85": ("mono", 1, 1), "wy185": ("mono", 1, 1),
+    "wy370": ("mono", 1, 1), "wy520": ("mono", 1, 1), "tvi955": ("mono", 1, 0),
+    "dumb": ("none", 0, 0), "vt52": ("none", 0, 0), "wy50": ("none", 0, 0),
+    "wy60": ("none", 0, 0), "wy99gt": ("none", 0, 0), "wy120": ("none", 0, 0),
+    "wy160": ("none", 0, 0), "wy325": ("none", 0, 0), "wy350": ("none", 0, 0),
+    "tvi910": ("none", 0, 0), "tvi912": ("none", 0, 0), "tvi920c": ("none", 0, 0),
+    "tvi925": ("none", 0, 0), "tvi950": ("none", 0, 0), "adm3a": ("none", 0, 0),
+    "adm5": ("none", 0, 0), "h19": ("none", 0, 0), "hz1500": ("none", 0, 0),
+    "ibm3151": ("none", 0, 0), "qvt101": ("none", 0, 0),
+}
+# END terms
+
+MODERN = re.compile(r"(screen|tmux|xterm|rxvt|st$|st-|linux|foot|alacritty|dvtm|kitty|konsole|putty|cygwin)"
+                    r"|.*-(256color|direct|16color)$")
+
+
+def _tier_of(t):
+    """(tier, csi, dec, unknown) for the name t -- learn/lib/ui's _ui_tier,
+    arm for arm: the table, then the names a table entry goes by, then the
+    patterns, and a name nothing knows is plain until it answers"""
+    if t in KNOWN:
+        return KNOWN[t] + (0,)
+    if t.startswith("dec-"):
+        return _tier_of(t[4:])
+    m = re.fullmatch(r"(.*)-(m|mono|nc)", t)
+    if m:
+        tier, csi, dec, unk = _tier_of(m.group(1))
+        return ("mono" if tier == "colour" else tier), csi, dec, unk
+    if "-" in t and t.split("-")[0] in KNOWN:
+        return KNOWN[t.split("-")[0]] + (0,)
+    # pre-ANSI: a vt and exactly two digits. never vt52*: vt520 and vt525
+    if re.fullmatch(r"vt[0-9][0-9]([^0-9].*)?", t) or t in ("dumb", ""):
+        return "none", 0, 0, 0
+    if t.startswith("vt525"):
+        return "colour", 1, 1, 0
+    if t.startswith("vt"):
+        return "mono", 1, 1, 0
+    if t.startswith(("wy", "tvi", "adm")):
+        return "none", 0, 0, 0
+    if MODERN.match(t):
+        return "colour", 1, 1, 0
+    return "none", 0, 0, 1
+
+
+def _answers_cpr():
+    """an unknown name reads CSI if it answers where the cursor is. the
+    question is wiped with plain characters: one that is not CSI would not
+    know an escape to wipe it with"""
+    import termios, tty, select
+    fd = sys.stdin.fileno()
+    try:
+        old = termios.tcgetattr(fd)
+    except termios.error:
+        return False
+    got = b""
+    try:
+        tty.setraw(fd)
+        sys.stdout.write("\033[6n")
+        sys.stdout.flush()
+        while select.select([fd], [], [], 0.3)[0]:
+            c = os.read(fd, 1)
+            if not c:
+                break
+            got += c
+            if c == b"R":
+                break
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        sys.stdout.write("\r          \r")
+        sys.stdout.flush()
+    return re.search(rb"\033\[[0-9;]*R", got) is not None
+
+
+def term_caps(term, is_tty):
+    """(tier, csi, dec) for term on this tty, before NO_COLOR"""
+    tier, csi, dec, unk = _tier_of(term or "")
+    if unk and is_tty and sys.stdin.isatty() and _answers_cpr():
+        tier, csi, dec = "colour", 1, 0
+    return tier, bool(csi), bool(dec)
+
+
 def detect_tier(term, no_color, is_tty):
-    if term in ("vt50", "vt50h", "vt52") or term.startswith(("vt50-", "vt50h-", "vt52-")):
-        tier, csi = "none", False
-    elif term in ("dumb", ""):
-        tier, csi = "none", False
-    elif term.startswith(("vt241", "vt340", "vt525")):
-        tier, csi = "colour", True
-    elif term.startswith("vt") or term.endswith(("-m", "-mono", "-nc")):
-        tier, csi = "mono", True
-    else:
-        tier, csi = "colour", True
-    if no_color:
-        tier, csi = "none", False
-    if not is_tty:
+    """the drawing tier and whether CSI is read. NO_COLOR takes the colour,
+    not the screen control, as in learn/lib/ui; a pipe is plain"""
+    tier, csi, _ = term_caps(term, is_tty)
+    if no_color or not is_tty:
         tier = "none"
     return tier, csi
+
+
+def detect_dec(term):
+    """whether ESC(0 draws DEC's line glyphs there (terminfo's acsc)"""
+    return bool(_tier_of(term or "")[2])
 
 def detect_utf8(env):
     for k in ("LC_ALL", "LC_CTYPE", "LANG"):
