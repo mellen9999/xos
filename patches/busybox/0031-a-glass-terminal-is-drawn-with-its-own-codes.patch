@@ -1,0 +1,1330 @@
+a glass terminal is drawn with its own codes: busybox wrote ANSI
+escapes everywhere it drew, and a terminal in its own mode prints them.
+
+a vt52, an adm3a, a wyse or a televideo set to its native personality,
+a heathkit, a hazeltine, an ibm 3151 reads no ANSI escape. ESC [ is two
+letters to it and the rest of each sequence prints as text: the shell's
+line editor put [J after every backspace and [A across a wrapped line,
+vi and less and hexedit never drew a screen at all, top and watch and
+clear and reset sprayed their sequences, and ls coloured every name.
+
+libbb/glass.c is a table of those terminals and what each uses
+instead, from terminfo (ncurses 6.4), padding left out -- a serial
+line runs xon/xoff and the terminal holds it while it clears: its
+cursor address, one row up, one column right, clear to the end of the
+line and of the screen, clear the screen, standout, insert and delete
+a line, and whether its margin waits like a vt100's or wraps at once.
+standout is left out where it costs a cell (xmc). glass_find(TERM) is
+NULL for a terminal that reads ANSI, which is every name not in the
+table, as it has always been, bar the ones that name the same hardware
+another way: dec-NAME, a variant (wy60-25), the vt50h and vt61, which
+address the cursor as the vt52 does, and drawn with nothing: the other
+pre-ANSI vts (a vt and two digits, never vt52*: the vt520 and vt525 read
+ANSI), a wyse, televideo or adm the table has no row for, dumb, and an
+unset TERM.
+
+the line editor moves by the terminal's own steps, and where it has no
+clear-to-end (the adm3a) writes blanks over what is left and comes
+back. a margin that wraps at once has had the CR LF upstream sends at
+the right edge left out: it made a blank line and every later move up
+one row short. TERM is read through sh_get_var, so `export TERM=wy60`
+in the shell takes at the next prompt. a terminal with no cursor to
+move leaves the line to the kernel's own editing, as a tty with -echo
+already does: erase, kill and word erase still work.
+
+vi addresses the cursor, clears, flashes with the bell, and scrolls a
+terminal that can insert and delete a line by deleting at one end and
+inserting at the other, which moves the text and puts the status line
+back; one that can neither draws the lines again. less does the same,
+its rows addressed one by one with no newline after (a full-width line
+has wrapped the cursor already, and on the last row it scrolled the
+screen). hexedit is moved by address. top homes and clears with the
+terminal's codes, or clears each screen where it has no clear-to-end.
+watch, clear and reset clear with them. a screen-wide ex command line
+on a wrapping margin scrolled vi's screen: it is drawn again. sizes
+stop where the address reaches (95 rows and columns, 31 rows on the
+hazeltine). no cursor-position question, alternate screen, scroll
+region or reverse screen goes to one.
+
+dumb, which has no cursor: vi and hexedit say they cannot run and why,
+less pages forward a screen at a time with a prompt a carriage return
+wipes, top prints one screen as -b would, clear prints nothing, ls has
+no colour -- is_TERM_dumb means every terminal that reads no ANSI.
+
+How it was checked: glasscheck.py (G74) plays each of the 19 terminals
+from its terminfo entry, and dumb as cr, lf and bel; anything sent
+outside an entry is a miss. vi and less are typed at and told to draw
+the screen again, which must be the screen held; the line editor at 80
+and 40 columns is typed at, wrapped, deleted from, recalled from
+history, cut in vi mode and cleared, and the line on the screen must
+be the line held; hexedit's rows must be the file's; top, watch,
+clear, reset and ls are sent nothing a terminal does not know. the
+binary before this patch fails every one of the 101 runs; with the
+wrap fix taken out, every terminal whose margin wraps at once fails the
+shell's; with the adm3a's blanks taken out, the adm3a's; with vi's
+insert and delete swapped, 14 screens. screencheck.py (G72), on the
+vt420, passes as before.
+
+--- a/console-tools/clear.c
++++ b/console-tools/clear.c
+@@ -28,6 +28,10 @@
+ int clear_main(int argc, char **argv) MAIN_EXTERNALLY_VISIBLE;
+ int clear_main(int argc UNUSED_PARAM, char **argv UNUSED_PARAM)
+ {
+-	/* home; clear to the end of screen */
+-	return full_write1_str(ESC"[H" ESC"[J") != 6;
++	/* home; clear to the end of screen -- or the code a glass terminal
++	 * clears with. one with no cursor to move (dumb) has none */
++	const struct glass *g = glass_term();
++	const char *s = !g ? ESC"[H" ESC"[J" : g->clear ? g->clear : "";
++
++	return full_write1_str(s) != (ssize_t)strlen(s);
+ }
+--- a/console-tools/reset.c
++++ b/console-tools/reset.c
+@@ -50,7 +50,12 @@ int reset_main(int argc UNUSED_PARAM, char **argv UNUSED_PARAM)
+ 		 * "ESC [ J"      -- Erase to the end of screen
+ 		 * "ESC [ ? 25 h" -- Make cursor visible
+ 		 */
+-		printf(ESC"c" ESC"(B" ESC"[m" ESC"[J" ESC"[?25h");
++		const struct glass *g = glass_term();
++
++		if (!g)
++			printf(ESC"c" ESC"(B" ESC"[m" ESC"[J" ESC"[?25h");
++		else	/* a glass terminal: standout off, and clear */
++			printf("%s%s", g->se ? g->se : "", g->clear ? g->clear : "");
+ 		/* http://bugs.busybox.net/view.php?id=1414:
+ 		 * people want it to reset echo etc: */
+ #if ENABLE_STTY
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -341,6 +341,10 @@ struct globals {
+ 	int text_size;		// size of the allocated buffer
+ 
+ 	// the rest
++	// a terminal that reads no ANSI escape draws with these (libbb/glass.c),
++	// NULL for one that does; so_on/so_off are standout either way
++	const struct glass *glass;
++	const char *so_on, *so_off;
+ #if ENABLE_FEATURE_VI_SETOPTS
+ 	smallint vi_setops;     // set by setops()
+ #define VI_AUTOINDENT (1 << 0)
+@@ -852,6 +856,8 @@ static void write1(const char *out)
+ static int query_screen_dimensions(void)
+ {
+ 	int err = get_terminal_width_height(STDIN_FILENO, &columns, &rows);
++	if (G.glass)	// no further than its cursor address reaches
++		glass_fit(G.glass, &rows, &columns);
+ 	if (rows > MAX_SCR_ROWS)
+ 		rows = MAX_SCR_ROWS;
+ 	if (columns > MAX_SCR_COLS)
+@@ -912,32 +918,45 @@ static void place_cursor(int row, int col)
+ 	if (col < 0) col = 0;
+ 	if (col >= columns) col = columns - 1;
+ 
+-	sprintf(cm1, ESC_SET_CURSOR_POS, row + 1, col + 1);
++	if (G.glass)
++		glass_goto(cm1, G.glass, row, col);
++	else
++		sprintf(cm1, ESC_SET_CURSOR_POS, row + 1, col + 1);
+ 	write1(cm1);
+ }
+ 
+ //----- Erase from cursor to end of line -----------------------
+ static void clear_to_eol(void)
+ {
+-	write1(ESC_CLEAR2EOL);
++	write1(G.glass ? G.glass->el : ESC_CLEAR2EOL);
+ }
+ 
+ static void go_bottom_and_clear_to_eol(void)
+ {
+ 	place_cursor(rows - 1, 0);
++	if (G.glass && !G.glass->el) {
++		// nothing to clear a line with (the adm3a): blanks over it, all
++		// but the last cell, which would scroll the screen
++		int i;
++
++		for (i = 1; i < columns; i++)
++			bb_putchar(' ');
++		place_cursor(rows - 1, 0);
++		return;
++	}
+ 	clear_to_eol();
+ }
+ 
+ //----- Start standout mode ------------------------------------
+ static void standout_start(void)
+ {
+-	write1(ESC_BOLD_TEXT);
++	write1(G.so_on);
+ }
+ 
+ //----- End standout mode --------------------------------------
+ static void standout_end(void)
+ {
+-	write1(ESC_NORM_TEXT);
++	write1(G.so_off);
+ }
+ 
+ //----- Text Movement Routines ---------------------------------
+@@ -1361,19 +1380,33 @@ static void scroll_screen(void)
+ 	}
+ 	if (!best)
+ 		return;
+-	sprintf(cm, ESC"[1;%ur", n);
+-	write1(cm);
+ 	d = best < 0 ? -best : best;
+-	if (best > 0) {
+-		place_cursor(n - 1, 0);
++	if (G.glass) {
++		// no scroll region here. deleting lines at one end and inserting
++		// as many at the other moves the text the same way, and puts the
++		// status line back where it was
++		if (!G.glass->il || !G.glass->dl)
++			return;	// it can do neither: the lines are drawn again
++		place_cursor(best > 0 ? 0 : n - d, 0);
+ 		for (i = d; i; i--)
+-			write1("\n");
+-	} else {
+-		place_cursor(0, 0);
++			write1(G.glass->dl);
++		place_cursor(best > 0 ? n - d : 0, 0);
+ 		for (i = d; i; i--)
+-			write1(ESC"M");
++			write1(G.glass->il);
++	} else {
++		sprintf(cm, ESC"[1;%ur", n);
++		write1(cm);
++		if (best > 0) {
++			place_cursor(n - 1, 0);
++			for (i = d; i; i--)
++				write1("\n");
++		} else {
++			place_cursor(0, 0);
++			for (i = d; i; i--)
++				write1(ESC"M");
++		}
++		write1(ESC"[r");
+ 	}
+-	write1(ESC"[r");
+ 	// and the same on the screen kept here: what moved, and blank where
+ 	// the terminal opened lines
+ 	for (i = 0; i < 1 + VI_VISUAL; i++) {
+@@ -1526,7 +1559,7 @@ static void refresh(int full_screen)
+ static void redraw(int full_screen)
+ {
+ 	// cursor to top,left; clear to the end of screen
+-	write1(ESC_SET_CURSOR_TOPLEFT ESC_CLEAR2EOS);
++	write1(G.glass ? G.glass->clear : ESC_SET_CURSOR_TOPLEFT ESC_CLEAR2EOS);
+ 	screen_erase();		// erase the internal screen buffer
+ 	last_status_cksum = 0;	// force status update
+ 	refresh(full_screen);	// this will redraw the entire display
+@@ -1538,6 +1571,10 @@ static void flash(int h)
+ {
+ 	//standout_start();
+ 	//redraw(TRUE);
++	if (G.glass) {	// no reverse screen to flash: the bell
++		write1(ESC_BELL);
++		return;
++	}
+ 	write1(ESC"[?5h"); // "reverse screen on"
+ 
+ 	mysleep(h);
+@@ -1807,7 +1844,12 @@ static char *get_input_line(const char *prompt)
+ 			bb_putchar(c);
+ 		}
+ 	}
+-	refresh(FALSE);
++	// a line as wide as the screen, on a glass terminal whose margin wraps
++	// at once, scrolled the screen at its last cell: draw it all again
++	if (G.glass && !G.glass->xenl && i >= columns)
++		redraw(TRUE);
++	else
++		refresh(FALSE);
+ 	return buf;
+ #undef buf
+ }
+@@ -1942,15 +1984,15 @@ static void status_line_bold(const char *format, ...)
+ 
+ 	IF_VI_GLOBAL(bold_n++;)
+ 	va_start(args, format);
+-	strcpy(status_buffer, ESC_BOLD_TEXT);
+-	vsnprintf(status_buffer + (sizeof(ESC_BOLD_TEXT)-1),
+-		STATUS_BUFFER_LEN - sizeof(ESC_BOLD_TEXT) - sizeof(ESC_NORM_TEXT),
++	strcpy(status_buffer, G.so_on);
++	vsnprintf(status_buffer + strlen(G.so_on),
++		STATUS_BUFFER_LEN - strlen(G.so_on) - strlen(G.so_off) - 1,
+ 		format, args
+ 	);
+-	strcat(status_buffer, ESC_NORM_TEXT);
++	strcat(status_buffer, G.so_off);
+ 	va_end(args);
+ 
+-	have_status_msg = 1 + (sizeof(ESC_BOLD_TEXT)-1) + (sizeof(ESC_NORM_TEXT)-1);
++	have_status_msg = 1 + strlen(G.so_on) + strlen(G.so_off);
+ #if VI_MACROS
+ 	// one bold line is no error: a search that went on round the end
+ 	if (cmd_mode == 0 && strncmp(format, "search hit", 10) != 0)
+@@ -4675,9 +4717,9 @@ static void colon(char *buf)
+ 			c_is_no_print = (c & 0x80) && !Isprint(c);
+ 			if (c_is_no_print) {
+ //TODO: print fewer ESC if more than one ctrl char
+-				dst = stpcpy(dst, ESC_BOLD_TEXT);
++				dst = stpcpy(dst, G.so_on);
+ 				*dst++ = '.';
+-				dst = stpcpy(dst, ESC_NORM_TEXT);
++				dst = stpcpy(dst, G.so_off);
+ 				continue;
+ 			}
+ 			if (c < ' ' || c == 127) {
+@@ -8408,7 +8450,7 @@ static void crash_test()
+ 
+ 	if (msg[0]) {
+ 		printf("\n\n%d: \'%c\' %s\n\n\n%s[Hit return to continue]%s",
+-			totalcmds, last_input_char, msg, ESC_BOLD_TEXT, ESC_NORM_TEXT);
++			totalcmds, last_input_char, msg, G.so_on, G.so_off);
+ 		fflush_all();
+ 		while (safe_read(STDIN_FILENO, d, 1) > 0) {
+ 			if (d[0] == '\n' || d[0] == '\r')
+@@ -8563,7 +8605,7 @@ static void edit_file(char *fn)
+ 	columns = 80;
+ 	IF_FEATURE_VI_ASK_TERMINAL(G.get_rowcol_error =) query_screen_dimensions();
+ #if ENABLE_FEATURE_VI_ASK_TERMINAL
+-	if (G.get_rowcol_error /* TODO? && no input on stdin */) {
++	if (G.get_rowcol_error && !G.glass /* TODO? && no input on stdin */) {
+ 		uint64_t k;
+ 		write1(ESC"[999;999H" ESC"[6n");
+ 		fflush_all();
+@@ -8735,6 +8777,17 @@ int vi_main(int argc, char **argv)
+ 	int opts;
+ 
+ 	INIT_G();
++	G.glass = glass_term();
++	G.so_on = ESC_BOLD_TEXT;
++	G.so_off = ESC_NORM_TEXT;
++	if (G.glass) {
++		// a terminal with no cursor to move cannot hold a screen
++		if (!G.glass->cup)
++			bb_error_msg_and_die("TERM=%s has no cursor to move, so no screen to edit on",
++				getenv("TERM") ? getenv("TERM") : "");
++		G.so_on = G.glass->so ? G.glass->so : "";
++		G.so_off = G.glass->se ? G.glass->se : "";
++	}
+ 
+ #if ENABLE_FEATURE_VI_UNDO
+ 	//undo_stack_tail = NULL; - already is
+@@ -8814,7 +8867,8 @@ int vi_main(int argc, char **argv)
+ 	}
+ #endif
+ 	// "Save cursor, use alternate screen buffer, clear screen"
+-	write1(ESC"[?1049h");
++	if (!G.glass)
++		write1(ESC"[?1049h");
+ 	// This is the main file handling loop
+ 	optind = 0;
+ 	while (1) {
+@@ -8825,7 +8879,8 @@ int vi_main(int argc, char **argv)
+ 			break;
+ 	}
+ 	// "Use normal screen buffer, restore cursor"
+-	write1(ESC"[?1049l");
++	if (!G.glass)
++		write1(ESC"[?1049l");
+ 
+ 	return 0;
+ }
+--- a/include/libbb.h
++++ b/include/libbb.h
+@@ -1976,6 +1976,23 @@ extern void print_login_prompt(void) FAST_FUNC;
+ 
+ char *xmalloc_ttyname(int fd) FAST_FUNC RETURNS_MALLOC;
+ int is_TERM_dumb(void) FAST_FUNC;
++/* a terminal that reads no ANSI escape, and the codes it draws with instead
++ * (libbb/glass.c). glass_find() is NULL for one that reads ANSI; a terminal
++ * with no cursor address (dumb) has cup 0 and every code NULL */
++struct glass {
++	const char *name;
++	const char *up, *right;	/* one row up, one column right */
++	const char *el, *ed;	/* clear to the end of the line, of the screen */
++	const char *clear;	/* home and clear the screen */
++	const char *so, *se;	/* standout on and off: NULL if it has none */
++	const char *il, *dl;	/* insert, delete a line: NULL if it has none */
++	char cup;		/* how it addresses the cursor (glass_goto) */
++	char xenl;		/* holds the cursor at the margin, as a vt100 does */
++};
++const struct glass *glass_find(const char *term) FAST_FUNC;
++const struct glass *glass_term(void) FAST_FUNC;
++char *glass_goto(char *buf, const struct glass *g, unsigned row, unsigned col) FAST_FUNC;
++void glass_fit(const struct glass *g, unsigned *rows, unsigned *cols) FAST_FUNC;
+ /* NB: typically you want to pass fd 0, not 1. Think 'applet | grep something' */
+ int get_terminal_width_height(int fd, unsigned *width, unsigned *height) FAST_FUNC;
+ int get_terminal_width(int fd) FAST_FUNC;
+--- a/libbb/Kbuild.src
++++ b/libbb/Kbuild.src
+@@ -44,6 +44,7 @@ lib-y += get_last_path_component.o
+ lib-y += get_line_from_file.o
+ lib-y += getpty.o
+ lib-y += get_volsize.o
++lib-y += glass.o
+ lib-y += herror_msg.o
+ lib-y += human_readable.o
+ lib-y += inet_common.o
+--- /dev/null
++++ b/libbb/glass.c
+@@ -0,0 +1,129 @@
++/* vi: set sw=4 ts=4: */
++/*
++ * Glass terminals: the ones that read no ANSI escape.
++ *
++ * Busybox writes VT100 sequences everywhere it draws -- the line editor,
++ * vi, less, top, watch, hexedit, clear. A vt52, an adm3a, a wyse or a
++ * televideo in its own mode reads ESC [ as two letters and prints the rest
++ * of the sequence as text. This is what each of those terminals uses
++ * instead, from terminfo (ncurses 6.4), padding left out: a serial line
++ * here runs xon/xoff, and the terminal holds the line while it clears.
++ *
++ * The list is closed: these lines of hardware ended long ago. A name not
++ * here is taken to read ANSI, as every program has always taken it, bar
++ * the patterns below that name the same hardware another way.
++ *
++ * Licensed under GPLv2 or later, see file LICENSE in this source tree.
++ */
++#include "libbb.h"
++
++/* cup: 'Y' and '=' are ESC Y or ESC = then row and column, each plus 32;
++ * '~' is the hazeltine's ~ DC1 column row. 0: no cursor address at all. */
++#define G(n, cup, up, rt, el, ed, cl, so, se, il, dl, xenl) \
++	{ n, up, rt, el, ed, cl, so, se, il, dl, cup, xenl }
++/* standout is left out where it costs a cell on the screen (xmc) */
++static const struct glass glass_tab[] = {
++/* BEGIN glass */
++G("vt52",    'Y', "\033A", "\033C", "\033K", "\033J", "\033H\033J", NULL, NULL, NULL, NULL, 0),
++G("wy50",    '=', "\013", "\014", "\033T", "\033Y", "\033+", "\033`6\033)", "\033(", "\033E", "\033R", 0),
++G("wy60",    '=', "\013", "\014", "\033T", "\033Y", "\033+", "\033Gt", "\033G0", "\033E", "\033R", 0),
++G("wy99gt",  '=', "\013", "\014", "\033t", "\033y", "\033+", "\033Gt", "\033G0", "\033E", "\033R", 0),
++G("wy120",   '=', "\013", "\014", "\033T", "\033Y", "\033+", "\033Gt", "\033G0", "\033E", "\033R", 0),
++G("wy160",   '=', "\013", "\014", "\033T", "\033Y", "\033+", "\033Gt", "\033G0", "\033E", "\033R", 0),
++G("wy325",   '=', "\013", "\014", "\033T", "\033Y", "\033+", "\033Gt", "\033G0", "\033E", "\033R", 0),
++G("wy350",   '=', "\013", "\014", "\033T", "\033Y", "\033+", NULL, NULL, "\033E", "\033R", 0),
++G("tvi910",  '=', "\013", "\014", "\033T", "\033Y", "\032", NULL, NULL, NULL, NULL, 0),
++G("tvi912",  '=', "\013", "\014", "\033T", "\033y", "\032", NULL, NULL, "\033E", "\033R", 0),
++G("tvi920c", '=', "\013", "\014", "\033T", "\033y", "\032", "\033)", "\033(", "\033E", "\033R", 0),
++G("tvi925",  '=', "\013", "\014", "\033T", "\033Y", "\032", NULL, NULL, "\033E", "\033R", 0),
++G("tvi950",  '=', "\013", "\014", "\033t", "\033y", "\033*", NULL, NULL, "\033E", "\033R", 1),
++G("adm3a",   '=', "\013", "\014", NULL, NULL, "\032", NULL, NULL, NULL, NULL, 0),
++G("adm5",    '=', "\013", "\014", "\033T", "\033Y", "\032", NULL, NULL, NULL, NULL, 0),
++G("h19",     'Y', "\033A", "\033C", "\033K", "\033J", "\033E", "\033p", "\033q", NULL, NULL, 0),
++G("hz1500",  '~', "~\014", "\020", "~\017", "~\030", "~\034", "~\037", "~\031", "~\032", "~\023", 0),
++G("ibm3151", 'Y', "\033A", "\033C", "\033I", "\033J", "\033H\033J", "\0334!a", "\0334>b", "\033N", "\033O", 0),
++G("qvt101",  '=', "\013", "\014", "\033T", "\033Y", "\032", NULL, NULL, "\033E", "\033R", 0),
++/* END glass */
++};
++/* dumb: a carriage return, a line feed, a bell. nothing to draw with */
++static const struct glass glass_dumb = { "dumb" };
++
++static const struct glass *glass_name(const char *t, size_t n)
++{
++	unsigned i;
++
++	for (i = 0; i < ARRAY_SIZE(glass_tab); i++)
++		if (strlen(glass_tab[i].name) == n && strncmp(glass_tab[i].name, t, n) == 0)
++			return &glass_tab[i];
++	return NULL;
++}
++
++/* what TERM t draws with; NULL when it reads ANSI */
++const struct glass* FAST_FUNC glass_find(const char *t)
++{
++	const struct glass *g;
++	const char *dash;
++
++	if (!t || !t[0] || strcmp(t, "dumb") == 0)
++		return &glass_dumb;
++	if (strncmp(t, "dec-", 4) == 0)	/* terminfo's other spelling */
++		t += 4;
++	g = glass_name(t, strlen(t));
++	dash = strchr(t, '-');
++	/* a variant of one: wy60-25, tvi925-vb */
++	if (!g && dash)
++		g = glass_name(t, dash - t);
++	if (g)
++		return g;
++	/* a vt and two digits predates ANSI: the vt50h and vt61 address the
++	 * cursor as the vt52 does, the vt05, vt50 and vt55 do not. never
++	 * vt52*: that is the vt520 and the vt525 too, which read ANSI */
++	if (t[0] == 'v' && t[1] == 't' && isdigit(t[2]) && isdigit(t[3]) && !isdigit(t[4])) {
++		if (strncmp(t, "vt50h", 5) == 0 || strncmp(t, "vt61", 4) == 0)
++			return glass_name("vt52", 4);
++		return &glass_dumb;
++	}
++	/* a wyse, televideo or adm this has no row for: most of those speak
++	 * nothing it knows, and drawing nothing is the one safe guess */
++	if (strncmp(t, "wy", 2) == 0 || strncmp(t, "tvi", 3) == 0 || strncmp(t, "adm", 3) == 0)
++		return &glass_dumb;
++	return NULL;
++}
++
++const struct glass* FAST_FUNC glass_term(void)
++{
++	return glass_find(getenv("TERM"));
++}
++
++/* the cursor to row, col (from 0), into buf (at least 8 bytes) */
++char* FAST_FUNC glass_goto(char *buf, const struct glass *g, unsigned row, unsigned col)
++{
++	char *p = buf;
++
++	if (g->cup == '~') {
++		*p++ = '~';
++		*p++ = '\021';
++		*p++ = col + (col > 30 ? 32 : 0) + 96;
++		*p++ = row + 96;
++	} else {
++		*p++ = '\033';
++		*p++ = g->cup;
++		*p++ = row + 32;
++		*p++ = col + 32;
++	}
++	*p = '\0';
++	return buf;
++}
++
++/* the most rows and columns that address can reach */
++void FAST_FUNC glass_fit(const struct glass *g, unsigned *rows, unsigned *cols)
++{
++	unsigned r = 95, c = 95;
++
++	if (g->cup == '~')
++		r = 31;
++	if (*rows > r)
++		*rows = r;
++	if (*cols > c)
++		*cols = c;
++}
+--- a/libbb/lineedit.c
++++ b/libbb/lineedit.c
+@@ -155,6 +155,12 @@ struct lineedit_statics {
+ 	const char *cmdedit_prompt;
+ 	const char *prompt_last_line;  /* last/sole prompt line */
+ 
++	/* a terminal that reads no ANSI escape draws with these (libbb/glass.c);
++	 * NULL for one that does. glass_end is how far the line has been drawn
++	 * (row * width + column), for a terminal with no clear-to-end to call */
++	const struct glass *glass;
++	unsigned glass_end;
++
+ #if ENABLE_USERNAME_OR_HOMEDIR
+ 	char *user_buf;
+ 	char *home_pwd_buf;
+@@ -410,6 +416,75 @@ int adjust_width_and_validate_wc(unsigned *width_adj, int wc);
+ #endif
+ 
+ 
++/* the line's drawn end moves on to where the cursor is, if that is further */
++static void glass_reach(void)
++{
++	unsigned pos = cmdedit_y * cmdedit_termw + cmdedit_x;
++
++	if (S.glass_end < pos)
++		S.glass_end = pos;
++}
++
++/* up n rows, right n columns, left n columns: in ANSI, or as the glass
++ * terminal does it -- one row or column a code, which is a byte or two */
++static void move_up(unsigned n)
++{
++	if (!S.glass) {
++		fprintf(stderr, ESC"[%uA", n);
++		return;
++	}
++	while (n--)
++		fputs(S.glass->up, stderr);
++}
++
++static void move_right(unsigned n)
++{
++	if (!S.glass) {
++		fprintf(stderr, ESC"[%uC", n);
++		return;
++	}
++	while (n--)
++		fputs(S.glass->right, stderr);
++}
++
++static void move_left(unsigned n)
++{
++	if (!S.glass && n > 4) {
++		fprintf(stderr, ESC"[%uD", n);
++		return;
++	}
++	while (n--)
++		bb_putchar_stderr('\b');
++}
++
++/* clear from the cursor to the end of the screen. a terminal with no code
++ * for it (the adm3a) has blanks written over what is left of the line drawn
++ * before, and the cursor brought back */
++static void clear_to_end(void)
++{
++	unsigned pos = cmdedit_y * cmdedit_termw + cmdedit_x;
++
++	if (!S.glass)
++		fputs(SEQ_CLEAR_TILL_END_OF_SCREEN, stderr);
++	else if (S.glass->ed)
++		fputs(S.glass->ed, stderr);
++	else if (S.glass_end > pos) {
++		unsigned n = S.glass_end - pos, end = S.glass_end;
++
++		while (n--)
++			bb_putchar_stderr(' ');
++		/* its margin wraps at once: the cursor is at the cell after */
++		if (end / cmdedit_termw == cmdedit_y)
++			move_left(end - pos);
++		else {
++			move_up(end / cmdedit_termw - cmdedit_y);
++			bb_putchar_stderr('\r');
++			move_right(cmdedit_x);
++		}
++	}
++	S.glass_end = pos;
++}
++
+ /* Put 'command_ps[cursor]', cursor++.
+  * Advance cursor on screen. If we reached right margin, scroll text up
+  * and remove terminal margin effect by printing 'next_char' */
+@@ -441,6 +516,13 @@ static void put_cur_glyph_and_inc_cursor(void)
+ 		BB_PUTCHAR(c);
+ 	}
+ 
++	if (ofs_to_right >= 0 && S.glass && !S.glass->xenl) {
++		/* a glass terminal's margin wraps the moment the last column is
++		 * written (a vt100 waits for the next character): it is on the
++		 * next line already, and a CR LF would leave a blank one */
++		cmdedit_y++;
++		cmdedit_x = 0;
++	} else
+ 	if (ofs_to_right >= 0) {
+ 		/* we go to the next line */
+ #if HACK_FOR_WRONG_WIDTH
+@@ -474,6 +556,7 @@ static void put_cur_glyph_and_inc_cursor(void)
+ 		}
+ 		cmdedit_x = width;
+ 	}
++	glass_reach();
+ }
+ 
+ /* Move to end of line (by printing all chars till the end) */
+@@ -509,6 +592,7 @@ static void put_prompt_custom(bool is_full)
+ 	cursor = 0;
+ 	cmdedit_y = cmdedit_prmt_len / cmdedit_termw; /* new quasireal y */
+ 	cmdedit_x = cmdedit_prmt_len % cmdedit_termw;
++	glass_reach();
+ }
+ 
+ #define put_prompt_last_line() put_prompt_custom(0)
+@@ -550,7 +634,7 @@ static void input_backward(unsigned num)
+ 			} while (--num);
+ 			return;
+ 		}
+-		fprintf(stderr, ESC"[%uD", num);
++		move_left(num);
+ 		return;
+ 	}
+ 
+@@ -575,7 +659,8 @@ static void input_backward(unsigned num)
+ 		 */
+ 		unsigned sv_cursor;
+ 		/* go to 1st column; go up to first line */
+-		fprintf(stderr, "\r" ESC"[%uA", cmdedit_y);
++		bb_putchar_stderr('\r');
++		move_up(cmdedit_y);
+ 		cmdedit_y = 0;
+ 		sv_cursor = cursor;
+ 		put_prompt_last_line(); /* sets cursor to 0 */
+@@ -590,12 +675,13 @@ static void input_backward(unsigned num)
+ 		cmdedit_x = (cmdedit_termw * cmdedit_y - num) % cmdedit_termw;
+ 		cmdedit_y -= lines_up;
+ 		/* go to 1st column; go up */
+-		fprintf(stderr, "\r" ESC"[%uA", lines_up);
++		bb_putchar_stderr('\r');
++		move_up(lines_up);
+ 		/* go to correct column.
+ 		 * xterm, konsole, Linux VT interpret 0 as 1 below! wow.
+ 		 * need to *make sure* we skip it if cmdedit_x == 0 */
+ 		if (cmdedit_x)
+-			fprintf(stderr, ESC"[%uC", cmdedit_x);
++			move_right(cmdedit_x);
+ 	}
+ }
+ 
+@@ -603,11 +689,11 @@ static void input_backward(unsigned num)
+ static void draw_custom(int y, int back_cursor, bool is_full)
+ {
+ 	if (y > 0) /* up y lines */
+-		fprintf(stderr, ESC"[%uA", y);
++		move_up(y);
+ 	bb_putchar_stderr('\r');
+ 	put_prompt_custom(is_full);
+ 	put_till_end_and_adv_cursor();
+-	fputs(SEQ_CLEAR_TILL_END_OF_SCREEN, stderr);
++	clear_to_end();
+ 	input_backward(back_cursor);
+ }
+ 
+@@ -652,7 +738,7 @@ static void input_delete(int save)
+ 	command_len--;
+ 	put_till_end_and_adv_cursor();
+ 	/* Last char is still visible, erase it (and more) */
+-	fputs(SEQ_CLEAR_TILL_END_OF_SCREEN, stderr);
++	clear_to_end();
+ 	input_backward(cursor - j);     /* back to old pos cursor */
+ }
+ 
+@@ -1928,7 +2014,7 @@ static void ask_terminal(void)
+ 
+ 	pfd.fd = STDIN_FILENO;
+ 	pfd.events = POLLIN;
+-	if (safe_poll(&pfd, 1, 0) == 0) {
++	if (!S.glass && safe_poll(&pfd, 1, 0) == 0) {
+ 		S.sent_ESC_br6n = 1;
+ 		fputs(ESC"[6n", stderr);
+ 		fflush_all(); /* make terminal see it ASAP! */
+@@ -2193,12 +2279,12 @@ static void put_prompt_for_mode(int cmdmode)
+ 		return;
+ 	sv_cursor = cursor;
+ 	if (cmdedit_y > 0)
+-		fprintf(stderr, ESC"[%uA", cmdedit_y);
++		move_up(cmdedit_y);
+ 	bb_putchar_stderr('\r');
+ 	cmdedit_y = 0;
+ 	parse_and_put_prompt(cmdmode ? prompt_cmd_mode : prompt_ins_mode);
+ 	put_till_end_and_adv_cursor();
+-	fputs(SEQ_CLEAR_TILL_END_OF_SCREEN, stderr);
++	clear_to_end();
+ 	input_backward(command_len - sv_cursor);
+ }
+ #endif
+@@ -2542,11 +2628,23 @@ int FAST_FUNC read_line_input(line_input_t *st, const char *prompt, char *comman
+ 	//cmdedit_y = 0;  /* quasireal y, not true if line > xt*yt */
+ 	cmdedit_termw = 80;
+ 	IF_FEATURE_EDITING_VI(delptr = delbuf;)
++	/* TERM as the shell holds it: `export TERM=wy60` changes ash's own
++	 * table, and the environment only of what it runs next */
++#if EDITING_HAS_sh_get_var
++	S.glass = glass_find(st && st->sh_get_var ? st->sh_get_var("TERM") : getenv("TERM"));
++#else
++	S.glass = glass_term();
++#endif
+ 
+ 	n = get_termios_and_make_raw(STDIN_FILENO, &new_settings, &initial_settings, 0
+ 		| TERMIOS_CLEAR_ISIG /* turn off INTR (ctrl-C), QUIT, SUSP */
+ 	);
+-	if (n != 0 || (initial_settings.c_lflag & (ECHO|ICANON)) == ICANON) {
++	/* a terminal that cannot move its cursor at all (dumb, a teletype) is
++	 * left to the kernel's own line editing: erase, kill and word erase
++	 * still work, and nothing is drawn that it would print as text */
++	if (n != 0 || (initial_settings.c_lflag & (ECHO|ICANON)) == ICANON
++	 || (S.glass && !S.glass->cup)
++	) {
+ 		/* Happens when e.g. stty -echo was run before.
+ 		 * But if ICANON is not set, we don't come here.
+ 		 * (example: interactive python ^Z-backgrounded,
+@@ -2715,13 +2813,14 @@ int FAST_FUNC read_line_input(line_input_t *st, const char *prompt, char *comman
+ 			/* Control-k -- clear to end of line */
+ 			command_ps[cursor] = BB_NUL;
+ 			command_len = cursor;
+-			fputs(SEQ_CLEAR_TILL_END_OF_SCREEN, stderr);
++			clear_to_end();
+ 			break;
+ 		case CTRL('L'):
+ 		vi_case(CTRL('L')|VI_CMDMODE_BIT:)
+ 			/* Control-l -- clear screen */
+ 			/* cursor to top,left; clear to the end of screen */
+-			fputs(ESC"[H" ESC"[J", stderr);
++			fputs(S.glass ? S.glass->clear : ESC"[H" ESC"[J", stderr);
++			S.glass_end = 0;
+ 			draw_full(command_len - cursor);
+ 			break;
+ #if MAX_HISTORY > 0
+--- a/libbb/xfuncs.c
++++ b/libbb/xfuncs.c
+@@ -262,10 +262,11 @@ int FAST_FUNC get_terminal_width(int fd)
+ 	return width;
+ }
+ 
++/* a terminal that reads no ANSI escape: dumb, and every glass terminal
++ * libbb/glass.c knows (a wyse or a vt52 would print ls's colours as text) */
+ int FAST_FUNC is_TERM_dumb(void)
+ {
+-	char *term = getenv("TERM");
+-	return term && strcmp(term, "dumb") == 0;
++	return glass_term() != NULL;
+ }
+ 
+ int FAST_FUNC tcsetattr_stdin_TCSANOW(const struct termios *tp)
+--- a/miscutils/hexedit.c
++++ b/miscutils/hexedit.c
+@@ -26,6 +26,9 @@
+ #define CTRL(c)  ((c) & (uint8_t)~0x60)
+ 
+ struct globals {
++	/* a terminal that reads no ANSI escape draws with these
++	 * (libbb/glass.c), NULL for one that does */
++	const struct glass *glass;
+ 	smallint half;
+ 	smallint in_read_key;
+ 	int fd;
+@@ -56,7 +59,8 @@ struct globals {
+ static void restore_term(void)
+ {
+ 	tcsetattr_stdin_TCSANOW(&G.orig_termios);
+-	printf(POP_ALT_SCR);
++	if (!G.glass)
++		printf(POP_ALT_SCR);
+ 	fflush_all();
+ }
+ 
+@@ -122,7 +126,7 @@ static void redraw(unsigned cursor)
+ 	off_t offset;
+ 	unsigned i, pos;
+ 
+-	printf(HOME CLEAR);
++	fputs(G.glass ? G.glass->clear : HOME CLEAR, stdout);
+ 
+ 	/* if cursor is past end of screen, how many lines to move down? */
+ 	i = (cursor / 16) - G.height + 1;
+@@ -146,7 +150,27 @@ static void redraw(unsigned cursor)
+ 	}
+ 
+ 	G.row = cursor / 16;
+-	printf(ESC"[%u;%uH", 1 + G.row, 1 + pos + (cursor & 0xf) * 3);
++	if (G.glass) {
++		char cm[8];
++
++		fputs(glass_goto(cm, G.glass, G.row, pos + (cursor & 0xf) * 3), stdout);
++	} else
++		printf(ESC"[%u;%uH", 1 + G.row, 1 + pos + (cursor & 0xf) * 3);
++}
++
++/* a glass terminal is moved by address, not by a step: the cursor to the
++ * half-byte it is on */
++static void glass_place(void)
++{
++	char buf[LINEBUF_SIZE];
++	uint8_t *data;
++	int column;
++
++	column = (0xf & (uintptr_t)G.current_byte);
++	data = G.current_byte - column;
++	column = column*3 + G.half;
++	column += format_line(buf, data, G.offset + (data - G.baseaddr));
++	fputs(glass_goto(buf, G.glass, G.row, column), stdout);
+ }
+ 
+ static void redraw_cur_line(void)
+@@ -255,8 +279,17 @@ int hexedit_main(int argc UNUSED_PARAM, char **argv)
+ {
+ 	INIT_G();
+ 	INIT_PAGESIZE(G.pagesize);
++	G.glass = glass_term();
++	if (G.glass && !G.glass->cup)
++		bb_error_msg_and_die("TERM=%s has no cursor to move, so no screen to edit on",
++			getenv("TERM") ? getenv("TERM") : "");
+ 
+ 	get_terminal_width_height(-1, NULL, &G.height);
++	if (G.glass) {
++		unsigned cols = 80;
++
++		glass_fit(G.glass, &G.height, &cols);
++	}
+ 	if (1) {
+ 		/* reduce number of write() syscalls while PgUp/Down: fully buffered output */
+ 		unsigned sz = (G.height | 0xf) * LINEBUF_SIZE;
+@@ -270,7 +303,8 @@ int hexedit_main(int argc UNUSED_PARAM, char **argv)
+ 	G.size = xlseek(G.fd, 0, SEEK_END);
+ 
+ 	/* TERMIOS_RAW_CRNL suppresses \n -> \r\n translation, helps with down-arrow */
+-	printf(SET_ALT_SCR);
++	if (!G.glass)
++		printf(SET_ALT_SCR);
+ 	set_termios_to_raw(STDIN_FILENO, &G.orig_termios, TERMIOS_RAW_CRNL);
+ 	bb_signals(BB_FATAL_SIGS, sig_catcher);
+ 
+@@ -288,6 +322,7 @@ int hexedit_main(int argc UNUSED_PARAM, char **argv)
+ 		unsigned cnt;
+ 		int32_t key = key; /* for compiler */
+ 		uint8_t byte;
++		char buf_il[8];
+ 
+ 		fflush_all();
+ 		G.in_read_key = 1;
+@@ -343,7 +378,8 @@ int hexedit_main(int argc UNUSED_PARAM, char **argv)
+ 					/* rightmost pos, wrap to next line */
+ 					if (G.current_byte == G.eof_byte)
+ 						move_mapping_further();
+-					printf(ESC"[46D"); /* cursor left 3*15 + 1 chars */
++					if (!G.glass)
++						printf(ESC"[46D"); /* cursor left 3*15 + 1 chars */
+ 					goto down;
+ 				}
+ 				putchar(bb_hexdigits_upcase[byte & 0xf]);
+@@ -372,6 +408,8 @@ int hexedit_main(int argc UNUSED_PARAM, char **argv)
+ 				G.row--;
+ 				redraw_cur_line();
+ 			}
++			if (G.glass)
++				glass_place();
+ 			if (--cnt)
+ 				goto k_down;
+ 			break;
+@@ -379,7 +417,7 @@ int hexedit_main(int argc UNUSED_PARAM, char **argv)
+ 		case KEYCODE_LEFT:
+ 			if (G.half) {
+ 				G.half = 0;
+-				printf(ESC"[D");
++				fputs(G.glass ? "\b" : ESC"[D", stdout);
+ 				break;
+ 			}
+ 			if ((0xf & (uintptr_t)G.current_byte) == 0) {
+@@ -390,12 +428,13 @@ int hexedit_main(int argc UNUSED_PARAM, char **argv)
+ 				}
+ 				G.half = 1;
+ 				G.current_byte--;
+-				printf(ESC"[46C"); /* cursor right 3*15 + 1 chars */
++				if (!G.glass)
++					printf(ESC"[46C"); /* cursor right 3*15 + 1 chars */
+ 				goto up;
+ 			}
+ 			G.half = 1;
+ 			G.current_byte--;
+-			printf(ESC"[2D");
++			fputs(G.glass ? "\b\b" : ESC"[2D", stdout);
+ 			break;
+ 		case KEYCODE_PAGEUP:
+ 			cnt = G.height;
+@@ -409,7 +448,21 @@ int hexedit_main(int argc UNUSED_PARAM, char **argv)
+  up:
+ 			if (G.row != 0) {
+ 				G.row--;
+-				printf(ESC"[A"); /* up (won't scroll) */
++				if (G.glass)
++					glass_place();
++				else
++					printf(ESC"[A"); /* up (won't scroll) */
++			} else if (G.glass) {
++				/* a line opened at the top moves the rest down; a
++				 * terminal that cannot open one is drawn again */
++				if (G.glass->il) {
++					fputs(glass_goto(buf_il, G.glass, 0, 0), stdout);
++					fputs(G.glass->il, stdout);
++					glass_place();	/* where redraw_cur_line starts */
++					redraw_cur_line();
++				} else
++					redraw(G.current_byte - G.baseaddr);
++				glass_place();
+ 			} else {
+ 				//printf(ESC"[T"); /* scroll up */ - not implemented on Linux VT!
+ 				printf(ESC"M"); /* scroll up */
+@@ -424,6 +477,15 @@ int hexedit_main(int argc UNUSED_PARAM, char **argv)
+ 			/* [Enter]: goto specified position */
+ 			{
+ 				char buf[sizeof(G.offset)*3 + 4];
++				if (G.glass) {	/* to the last line, and clear it */
++					fputs(glass_goto(buf, G.glass, G.height - 1, 0), stdout);
++					if (G.glass->el)
++						fputs(G.glass->el, stdout);
++					else {
++						printf("%79s", "");
++						fputs(glass_goto(buf, G.glass, G.height - 1, 0), stdout);
++					}
++				} else
+ 				printf(ESC"[999;1H" CLEAR_TILL_EOL); /* go to last line */
+ 				if (read_line_input(NULL, "Go to (dec,0Xhex,0oct): ", buf, sizeof(buf)) > 0) {
+ 					off_t t;
+--- a/miscutils/less.c
++++ b/miscutils/less.c
+@@ -201,6 +201,11 @@ struct globals {
+ #if ENABLE_FEATURE_LESS_WINCH
+ 	unsigned winch_counter;
+ #endif
++	/* a terminal that reads no ANSI escape draws with these
++	 * (libbb/glass.c), NULL for one that does; so_on/so_off are its
++	 * standout either way */
++	const struct glass *glass;
++	const char *so_on, *so_off;
+ 	smallint ndelay_set;
+ 	ssize_t eof_error_ok; /* eof if 0, error if < 0, > 0 if last read did not indicate either */
+ 	size_t readpos;
+@@ -311,23 +316,47 @@ static void set_tty_cooked(void)
+    top-left corner of the console */
+ static void move_cursor(int line, int col)
+ {
+-	printf(ESC"[%u;%uH", line, col);
++	char buf[8];
++
++	if (G.glass)
++		fputs(glass_goto(buf, G.glass, line - 1, col - 1), stdout);
++	else
++		printf(ESC"[%u;%uH", line, col);
++}
++
++/* clear the line the cursor is at the start of, row line. a terminal with
++ * no code for it (the adm3a) has it written over with blanks -- bar the
++ * bottom row's last cell, which would scroll the screen */
++static void clear_to_eol(int line)
++{
++	unsigned i;
++
++	if (!G.glass) {
++		printf(CLEAR_2_EOL);
++	} else if (G.glass->el) {
++		fputs(G.glass->el, stdout);
++	} else {
++		for (i = line > (int)max_displayed_line + 1; i < width; i++)
++			bb_putchar(' ');
++		move_cursor(line, 1);
++	}
+ }
+ 
+ static void clear_line(void)
+ {
+-	printf(ESC"[%u;0H" CLEAR_2_EOL, max_displayed_line + 2);
++	move_cursor(max_displayed_line + 2, 1);
++	clear_to_eol(max_displayed_line + 2);
+ }
+ 
+ static void print_hilite(const char *str)
+ {
+-	printf(HIGHLIGHT"%s"NORMAL, str);
++	printf("%s%s%s", G.so_on, str, G.so_off);
+ }
+ 
+ static void print_statusline(const char *str)
+ {
+ 	clear_line();
+-	printf(HIGHLIGHT"%.*s"NORMAL, width - 1, str);
++	printf("%s%.*s%s", G.so_on, width - 1, str, G.so_off);
+ }
+ 
+ /* Exit the program gracefully */
+@@ -865,12 +894,12 @@ static void print_found(const char *line)
+ 
+ 	while (match_status == 0) {
+ 		xasprintf_inplace(growline,
+-			"%s%.*s"HIGHLIGHT"%.*s"NORMAL,
++			"%s%.*s%s%.*s%s",
+ 			growline ? growline : "",
+ 			(int)match_structs.rm_so,
+-				str,
++				str, G.so_on,
+ 			(int)(match_structs.rm_eo - match_structs.rm_so),
+-				str + match_structs.rm_so);
++				str + match_structs.rm_so, G.so_off);
+ 		str += match_structs.rm_eo;
+ 		line += match_structs.rm_eo;
+ 		eflags = REG_NOTBOL;
+@@ -882,7 +911,7 @@ static void print_found(const char *line)
+ 			match_status = 1;
+ 	}
+ 
+-	printf("%s%s\n", growline ? growline : "", str);
++	printf("%s%s%s", growline ? growline : "", str, G.glass ? "" : "\n");
+ 	free(growline);
+ }
+ #else
+@@ -918,7 +947,9 @@ static void print_ascii(const char *str)
+ 		*p = '\0';
+ 		print_hilite(buf);
+ 	}
+-	puts(str);
++	fputs(str, stdout);
++	if (!G.glass)
++		bb_putchar('\n');
+ }
+ 
+ /* the screen lines buffer_print knows of i and j: the same, or not */
+@@ -954,25 +985,43 @@ static void shown_scroll(unsigned n, char **key)
+ 	if (!best)
+ 		return;
+ 	d = best < 0 ? -best : best;
+-	printf(ESC"[1;%ur", n);
+-	if (best > 0) {
+-		move_cursor(n, 1);
++	if (G.glass) {
++		/* no scroll region here. deleting lines at one end and inserting
++		 * as many at the other moves the text the same way, and puts the
++		 * status line back where it was */
++		if (!G.glass->il || !G.glass->dl)
++			return;	/* it can do neither: the lines are drawn again */
++		move_cursor(best > 0 ? 1 : n - d + 1, 1);
+ 		for (i = d; i; i--)
+-			bb_putchar('\n');
++			fputs(G.glass->dl, stdout);
++		move_cursor(best > 0 ? n - d + 1 : 1, 1);
++		for (i = d; i; i--)
++			fputs(G.glass->il, stdout);
++	} else
++		printf(ESC"[1;%ur", n);
++	if (best > 0) {
++		if (!G.glass) {
++			move_cursor(n, 1);
++			for (i = d; i; i--)
++				bb_putchar('\n');
++		}
+ 		for (i = 0; i < d; i++)
+ 			free(G.shown[i]);
+ 		memmove(G.shown, G.shown + d, (n - d) * sizeof(G.shown[0]));
+ 		memset(G.shown + n - d, 0, d * sizeof(G.shown[0]));
+ 	} else {
+-		move_cursor(1, 1);
+-		for (i = d; i; i--)
+-			printf(ESC"M");
++		if (!G.glass) {
++			move_cursor(1, 1);
++			for (i = d; i; i--)
++				printf(ESC"M");
++		}
+ 		for (i = n - d; i < (int)n; i++)
+ 			free(G.shown[i]);
+ 		memmove(G.shown + d, G.shown, (n - d) * sizeof(G.shown[0]));
+ 		memset(G.shown, 0, d * sizeof(G.shown[0]));
+ 	}
+-	printf(ESC"[r");
++	if (!G.glass)
++		printf(ESC"[r");
+ }
+ 
+ /* Print the buffer: what is not on the screen already */
+@@ -1003,7 +1052,7 @@ static void buffer_print(void)
+ 			continue;
+ 		}
+ 		move_cursor(i + 1, 1);
+-		printf(CLEAR_2_EOL);
++		clear_to_eol(i + 1);
+ 		if (option_mask32 & FLAG_N)
+ 			print_lineno(buffer[i]);
+ 		if (pattern_valid)
+@@ -1192,7 +1241,7 @@ static void reinitialize(void)
+ 	max_lineno = 0;
+ 	open_file_and_read_lines();
+ #if ENABLE_FEATURE_LESS_ASK_TERMINAL
+-	if (G.winsize_err)
++	if (G.winsize_err && !G.glass)
+ 		printf(ESC"[999;999H" ESC"[6n");
+ #endif
+ 	buffer_fill_and_print();
+@@ -1658,7 +1707,7 @@ static void show_flag_status(void)
+ 	}
+ 
+ 	clear_line();
+-	printf(HIGHLIGHT"The status of the flag is: %u"NORMAL, flag_val != 0);
++	printf("%sThe status of the flag is: %u%s", G.so_on, flag_val != 0, G.so_off);
+ }
+ #endif
+ 
+@@ -1944,6 +1993,58 @@ static void tstp_handler(int sig UNUSED_PARAM)
+ }
+ #endif
+ 
++/* the pager for a terminal that cannot move its cursor (dumb, a teletype):
++ * a screenful, then a prompt that a carriage return and blanks wipe, and
++ * the next. no going back, no search: none of that can be drawn there */
++static int less_scroll(int tty_fd, char **argv)
++{
++	static const char prompt[] = "--less-- space: page  return: line  q: quit";
++	unsigned rows = max_displayed_line, cols = width, n = 0;
++	char *line;
++	FILE *f;
++	int rc = EXIT_SUCCESS;
++
++	if (rows < 2)
++		rows = 24;
++	if (cols < 2)
++		cols = 80;
++	ndelay_off(tty_fd);
++	term_less.c_lflag &= ~(ICANON | ECHO);
++	do {
++		f = fopen_or_warn_stdin(*argv ? *argv : "-");
++		if (!f) {
++			rc = EXIT_FAILURE;
++			continue;
++		}
++		while ((line = xmalloc_fgetline(f)) != NULL) {
++			unsigned len = strlen(line);
++
++			puts(line);
++			free(line);
++			/* a line wider than the screen takes more than one row */
++			n += len ? (len + cols - 1) / cols : 1;
++			if (n >= rows - 1) {
++				char c = 0;
++
++				fputs(prompt, stdout);
++				fflush_all();
++				tcsetattr(tty_fd, TCSANOW, &term_less);
++				if (safe_read(tty_fd, &c, 1) != 1)
++					c = 'q';
++				tcsetattr(tty_fd, TCSANOW, &term_orig);
++				printf("\r%*s\r", (int)sizeof(prompt) - 1, "");
++				if ((c | 0x20) == 'q') {
++					fclose_if_not_stdin(f);
++					return rc;
++				}
++				n = (c == '\r' || c == '\n') ? rows - 2 : 0;
++			}
++		}
++		fclose_if_not_stdin(f);
++	} while (*argv && *++argv);
++	return rc;
++}
++
+ int less_main(int argc, char **argv) MAIN_EXTERNALLY_VISIBLE;
+ int less_main(int argc, char **argv)
+ {
+@@ -1951,6 +2052,13 @@ int less_main(int argc, char **argv)
+ 	int tty_fd;
+ 
+ 	INIT_G();
++	G.glass = glass_term();
++	G.so_on = HIGHLIGHT;
++	G.so_off = NORMAL;
++	if (G.glass) {
++		G.so_on = G.glass->so ? G.glass->so : "";
++		G.so_off = G.glass->se ? G.glass->se : "";
++	}
+ 
+ 	/* TODO: -x: do not interpret backspace, -xx: tab also
+ 	 * -xxx: newline also
+@@ -2035,6 +2143,13 @@ int less_main(int argc, char **argv)
+ 	get_termios_and_make_raw(tty_fd, &term_less, &term_orig, TERMIOS_RAW_CRNL_INPUT);
+ 
+ 	IF_FEATURE_LESS_ASK_TERMINAL(G.winsize_err =) get_terminal_width_height(tty_fd, &width, &max_displayed_line);
++	if (G.glass) {
++		/* a terminal with no cursor to move gets the pages one after
++		 * another, as they scroll by */
++		if (!G.glass->cup)
++			return less_scroll(tty_fd, argv);
++		glass_fit(G.glass, &max_displayed_line, &width);
++	}
+ 	/* 20: two tabstops + 4 */
+ 	if (width < 20 || max_displayed_line < 3)
+ 		return bb_cat(argv);
+@@ -2060,6 +2175,8 @@ int less_main(int argc, char **argv)
+  again:
+ 			winch_counter--;
+ 			IF_FEATURE_LESS_ASK_TERMINAL(G.winsize_err =) get_terminal_width_height(kbd_fd, &width, &max_displayed_line);
++			if (G.glass)
++				glass_fit(G.glass, &max_displayed_line, &width);
+  IF_FEATURE_LESS_ASK_TERMINAL(got_size:)
+ 			/* 20: two tabstops + 4 */
+ 			if (width < 20)
+--- a/procps/top.c
++++ b/procps/top.c
+@@ -165,6 +165,10 @@ enum { LINE_BUF_SIZE = 512 - 64 };
+ struct globals {
+ 	top_status_t *top;
+ 	int ntop;
++	/* what a screen is drawn with: ANSI, or a glass terminal's own codes
++	 * (libbb/glass.c). one with no clear-to-end is cleared every screen */
++	const char *home, *eol, *eos, *rev, *norm;
++	char home_buf[8];
+ 	smallint inverted;
+ 	smallint first_line_printed;
+ #if ENABLE_FEATURE_TOPMEM
+@@ -419,13 +423,13 @@ static void print_line_buf(void)
+ 	const char *fmt;
+ 
+ 	G.lines_remaining--;
+-	fmt = OPT_BATCH_MODE ? "\n""%.*s" : "\n""%.*s"CLREOL;
++	fmt = "\n";
+ 	if (!G.first_line_printed) {
+ 		G.first_line_printed = 1;
+ 		/* Go to top */
+-		fmt = OPT_BATCH_MODE ? "%.*s" : HOME"%.*s"CLREOL;
++		fmt = OPT_BATCH_MODE ? "" : G.home;
+ 	}
+-	printf(fmt, G.scr_width - 1, G.line_buf);
++	printf("%s%.*s%s", fmt, G.scr_width - 1, G.line_buf, OPT_BATCH_MODE ? "" : G.eol);
+ }
+ 
+ static void print_line_bold(void)
+@@ -436,13 +440,19 @@ static void print_line_bold(void)
+ //		printf(OPT_BATCH_MODE ? "%.*s" : HOME"%.*s"CLREOL, G.scr_width - 1, G.line_buf);
+ //		G.first_line_printed = 1;
+ //	} else {
+-		printf(OPT_BATCH_MODE ? "\n""%.*s" : "\n"REVERSE"%.*s"NORMAL CLREOL, G.scr_width - 1, G.line_buf);
++		if (OPT_BATCH_MODE)
++			printf("\n""%.*s", G.scr_width - 1, G.line_buf);
++		else
++			printf("\n""%s%.*s%s%s", G.rev, G.scr_width - 1, G.line_buf, G.norm, G.eol);
+ //	}
+ }
+ 
+ static void print_end(void)
+ {
+-	fputs_stdout(OPT_BATCH_MODE ? "\n" : CLREOS"\r");
++	if (OPT_BATCH_MODE)
++		fputs_stdout("\n");
++	else
++		printf("%s\r", G.eos);
+ 	/* next print will be "first line" (will clear the screen) */
+ 	G.first_line_printed = 0;
+ }
+@@ -1255,6 +1265,32 @@ int top_main(int argc UNUSED_PARAM, char **argv)
+ 	sort_function[0] = mem_sort;
+ #endif
+ 
++	G.home = HOME;
++	G.eol = CLREOL;
++	G.eos = CLREOS;
++	G.rev = REVERSE;
++	G.norm = NORMAL;
++	{
++		const struct glass *g = glass_term();
++
++		if (g && !g->cup) {
++			/* no cursor to move, so no screen to keep: one,
++			 * printed the way -b prints it */
++			option_mask32 |= OPT_b;
++			if (!(opt & OPT_n))
++				iterations = 1;
++		} else if (g) {
++			G.home = glass_goto(G.home_buf, g, 0, 0);
++			G.eol = g->el;
++			G.eos = g->ed;
++			if (!G.eol || !G.eos) {
++				G.home = g->clear;
++				G.eol = G.eos = "";
++			}
++			G.rev = g->so ? g->so : "";
++			G.norm = g->se ? g->se : "";
++		}
++	}
+ 	if (OPT_BATCH_MODE) {
+ 		option_mask32 |= OPT_EOF;
+ 	}
+--- a/procps/watch.c
++++ b/procps/watch.c
+@@ -86,8 +86,19 @@ int watch_main(int argc UNUSED_PARAM, char **argv)
+ 	width = (unsigned)-1; // make sure first time new_width != width
+ 	header = NULL;
+ 	while (1) {
+-		// home; clear to the end of screen
+-		printf(ESC"[H" ESC"[J");
++		// home; clear to the end of screen. a glass terminal with no
++		// cursor to move (dumb) gets each run below the last, a rule
++		// between
++		{
++			const struct glass *g = glass_term();
++
++			if (!g)
++				printf(ESC"[H" ESC"[J");
++			else if (g->cup)
++				fputs(g->clear, stdout);
++			else
++				puts("--");
++		}
+ 		if (!(opt & 0x2)) { // no -t
+ 			const unsigned time_len = sizeof("1234-67-90 23:56:89");
+ 

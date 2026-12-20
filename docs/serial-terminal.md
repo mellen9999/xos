@@ -25,9 +25,11 @@ set the terminal up once, in its own setup menu:
 | flow | xon/xoff, local echo off | same | same |
 
 7-bit controls matter: in 8-bit mode the arrow keys send a byte the shell does
-not read. a vt's own mode matters on a wyse or televideo: their native modes
-draw fine for `learn` and the ncurses tools, but `vi`, the line editor and
-`irc` speak ansi only.
+not read. a wyse or televideo in its own mode works too: the line editor, `vi`,
+`less`, `top`, `hexedit` and `learn` draw with that terminal's own codes, and
+`irc` shows its chat as lines that scroll by. the vt mode is still the better
+one -- its arrow keys are read, where a native mode's arrows are not (use the
+letter keys: `hjkl` in `vi` and `less`), and only it has a scroll region.
 
 `term` at the prompt says what the line is now and how to change it:
 

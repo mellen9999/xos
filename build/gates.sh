@@ -88,6 +88,7 @@
 #   G71 a serial line asks its terminal what it is and how big, and term keeps it
 #   G72 the built vi's and less's screens are what they hold, and they scroll rather than redraw
 #   G73 every login says where everything is, a shell inside one does not, and help names it all
+#   G74 every glass terminal (vt52, adm3a, wyse, televideo native) is sent only its own codes, and its screens are what they hold
 # ────────────────────────────────────────────────────────────────────────────
 # the gates -- every claim this repo makes, checked before it ships
 # ────────────────────────────────────────────────────────────────────────────
@@ -1652,6 +1653,28 @@ G51
   local g72=FAIL
   python3 patches/busybox/screencheck.py "$PWD/busybox" >/dev/null && g72=ok
   g "G72 vi's and less's screens are what they hold, and they scroll" "$g72"
+
+  # G74 -- a glass terminal in its own mode (a vt52, an adm3a, a wyse or a
+  # televideo set to native) reads no ANSI escape, and busybox wrote them
+  # wherever it drew. 0031 draws there with each terminal's own codes.
+  # glasscheck.py plays all of them from terminfo, and dumb as cr/lf/bel:
+  # vi and less redrawn from nothing must match what they held, the line
+  # editor's line on the screen must be the line, hexedit's rows the file,
+  # and nothing goes out that the terminal does not know -- abduco's attach
+  # included (its patch 0001). the terminals 0031's table draws for,
+  # abduco's list, the ones learn's table calls no-CSI, and the ones
+  # glasscheck plays are held to one another.
+  local g74=ok glass_c glass_ui glass_py glass_ab
+  python3 patches/busybox/glasscheck.py "$PWD/busybox" "$PWD/abduco" >&2 || g74=FAIL
+  glass_c=$(sed -n '/BEGIN glass/,/END glass/s/^+G("\([a-z0-9]*\)".*/\1/p' patches/busybox/0031-*.patch | sort | tr '\n' ' ')
+  glass_ui=$(sed -n 's/^\t\t\(.*\)) _tier=none; _csi=0 ;;$/\1/p' learn/lib/ui | tr '|' '\n' | grep -vx dumb | sort | tr '\n' ' ')
+  glass_py=$(python3 -c 'import ast,sys; t=ast.parse(open(sys.argv[1]).read()); g=[n.value for n in t.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "GLASS"][0]; print(" ".join(sorted(e.value for e in g.elts)))' patches/busybox/glasscheck.py 2>/dev/null)
+  glass_ab=$(sed -n '/glass\[\] = {/,/NULL,/s/^+//p' patches/abduco/0001-*.patch | grep -o '"[a-z0-9]*"' | tr -d '"' | grep -vx dumb | sort | tr '\n' ' ')
+  if [ -z "$glass_c" ] || [ "$glass_c" != "$glass_ui" ] || [ "${glass_py} " != "$glass_c" ] || [ "$glass_ab" != "$glass_c" ]; then
+    printf 'G74: glass tables differ\n  0031:   %s\n  learn:  %s\n  check:  %s\n  abduco: %s\n' "$glass_c" "$glass_ui" "$glass_py" "$glass_ab" >&2
+    g74=FAIL
+  fi
+  g "G74 a glass terminal is sent only its own codes, and its screen is what it holds" "$g74"
 
   # G47 -- the arsenal is not the signed image, but README calls it "built and
   # pinned", and a pin is only a pin if it is checked BEFORE the build. the

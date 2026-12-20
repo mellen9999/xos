@@ -336,7 +336,8 @@ abduco() {
   # override is a tracked file so the change shows up in a diff.
   [ -f abduco.config.h ] || { echo "FAIL: abduco.config.h missing" >&2; return 1; }
   cp abduco.config.h "$d/config.h"
-  # abduco carries no patch, and this refuses a tree patched by one that was
+  # patches/abduco: a glass terminal gets no alternate screen (G74). a tree
+  # patched by one no longer carried is refused
   patch_tree "$d" patches/abduco || return 1
   rm -f "$d/abduco"
   # -lutil for forkpty(). musl keeps forkpty in libc and ships an empty

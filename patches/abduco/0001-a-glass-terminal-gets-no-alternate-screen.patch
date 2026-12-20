@@ -1,0 +1,57 @@
+a terminal that reads no ansi escape is sent no alternate screen: abduco
+wrote ESC [ ? 1049 h and ESC [ H at every attach, which a vt52, an adm-3a,
+or a wyse or televideo in its own mode prints as text.
+
+the attach and detach sequences now go only to a terminal that reads
+ANSI. the test is the list busybox patch 0031 draws for (libbb/glass.c),
+with its patterns: dec-NAME, a variant (wy60-25), a vt and two digits
+(never vt52*, the vt520 reads ANSI), any other wyse, televideo or adm,
+dumb, and no TERM. xos gate G74 holds the two lists alike, and attaches
+abduco on each terminal that list names.
+
+--- a/client.c
++++ b/client.c
+@@ -31,6 +31,34 @@
+ 	}
+ }
+ 
++/* a terminal that reads no ANSI escape -- dumb, a vt52, an adm-3a, a wyse
++ * or televideo in its own mode -- prints the alternate screen's sequences
++ * as text, so it is sent none: the names busybox's libbb/glass.c draws for,
++ * the same patterns after them (xos gate G74 holds the two lists alike) */
++static bool term_reads_ansi(void) {
++	static const char *const glass[] = {
++		"dumb", "vt52", "wy50", "wy60", "wy99gt", "wy120", "wy160", "wy325", "wy350",
++		"tvi910", "tvi912", "tvi920c", "tvi925", "tvi950", "adm3a", "adm5", "h19",
++		"hz1500", "ibm3151", "qvt101", NULL,
++	};
++	const char *t = getenv("TERM");
++	size_t n;
++
++	if (!t || !*t)
++		return false;
++	if (strncmp(t, "dec-", 4) == 0)
++		t += 4;
++	n = strcspn(t, "-");
++	for (const char *const *g = glass; *g; g++)
++		if (strcmp(t, *g) == 0 || (strlen(*g) == n && strncmp(t, *g, n) == 0))
++			return false;
++	/* vt05 vt50 vt52 vt55 vt61: never vt52*, the vt520 reads ANSI */
++	if (t[0] == 'v' && t[1] == 't' && t[2] >= '0' && t[2] <= '9'
++	 && t[3] >= '0' && t[3] <= '9' && !(t[4] >= '0' && t[4] <= '9'))
++		return false;
++	return strncmp(t, "wy", 2) && strncmp(t, "tvi", 3) && strncmp(t, "adm", 3);
++}
++
+ static void client_setup_terminal(void) {
+ 	atexit(client_restore_terminal);
+ 
+@@ -45,7 +73,7 @@
+ 	cur_term.c_cc[VTIME] = 0;
+ 	tcsetattr(STDIN_FILENO, TCSANOW, &cur_term);
+ 
+-	if (!alternate_buffer) {
++	if (!alternate_buffer && term_reads_ansi()) {
+ 		printf("\033[?1049h\033[H");
+ 		fflush(stdout);
+ 		alternate_buffer = true;

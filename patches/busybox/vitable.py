@@ -65,7 +65,9 @@ def run(path, text, keys, slow):
     pid, fd = pty.fork()
     if pid == 0:
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
-        os.environ["TERM"] = "dumb"
+        # what is left in the file is checked, not the screen; but a dumb
+        # terminal has no screen to edit on, and vi (0031) says so and stops
+        os.environ["TERM"] = "vt100"
         os.execv(editor, argv + [path])
     # an editor that draws without end is cut off here, not waited on
     until = time.time() + 20 * slow

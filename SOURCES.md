@@ -54,10 +54,15 @@ terminal back after a job is stopped or killed, and after a killed `$(...)`
 puts back what it found rather than a state it never saved, and less hands
 the terminal back at `^Z` and takes it again at `fg`. 0029 lets `vlock` lock
 an account that has no password to check, with a passphrase it asks for at
-lock time, and lock a terminal that is not a VT.
+lock time, and lock a terminal that is not a VT. 0031 draws on a terminal
+that reads no ansi escape -- a vt52, an adm-3a, a wyse or televideo in its own
+mode -- with that terminal's own codes, from terminfo: the line editor, vi,
+less, top, watch, hexedit, clear, reset, and ls, which colours nothing there.
 each patch says why at its top, a patch that does not apply stops the build,
 a landed patch is never edited -- a change is the next patch -- and gates
-G46, G70 and G72 look for them in the built binary.
+G46, G70, G72 and G74 look for them in the built binary. abduco carries one
+patch the same way, in `patches/abduco/`: an attach sends no alternate-screen
+sequence to a terminal that reads no ansi escape (G74).
 
 Note what dropping bash cost this table, and what refilled it. bash was the
 only entry anchored to a maintainer's PGP signature -- the strongest link here
