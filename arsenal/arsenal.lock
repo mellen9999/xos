@@ -24,7 +24,7 @@ mutool      mupdf@1.24.10(musl-static)  24257576  1f7b51ab4a60c400b6bb6c3ea18045
 kiwix-serve  kiwix-tools@3.8.2(musl-static-pie)  19122440  b52605db03ea0df58528d47ed5db2c29e154ea06f878e5bcb73500c8dedb517c
 kiwix-search kiwix-tools@3.8.2(musl-static-pie)  16323400  3fe5453d80957265903ce9f2b49461466b83f37d7decc06c385198d6d8262114
 frotz       frotz@2.44(musl-static)  136576  7932c3ca64f42636be277db1f3480e6a9b6560eeb7f2dc761c0209187fe676eb
-viquest     viquest@1.1.5+62bef82(musl-static-pie)  419984  f89bed3051728e093511c3f9583143e38a41bc2b9652811ed98f098c20c63963
+viquest     viquest@1.1.6+6873887(musl-static-pie)  419984  c3cf9617a28af3981c5389a3fecf5dcedc4adfc9bf2ead78e239ef29c054a2ec
 whois       whois@5.6.6(musl-static)  137408  3d2648a0ca3df6d387500fb313b3ddebb71ab50bb6f18b6c531301e69eb14f32
 hydra       hydra@9.5(musl-static)  4985432  e9be1b201918aeca3afb777d64ac868de1e7e4388d30a572b44a79c351bbd756
 john        github.com/openwall/john@9a336d8(musl-static)  22521439  git-checkout
