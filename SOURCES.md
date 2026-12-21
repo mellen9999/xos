@@ -60,10 +60,11 @@ mode -- with that terminal's own codes, from terminfo: the line editor, vi,
 less, top, watch, hexedit, clear, reset, and ls, which colours nothing there.
 0032 tells the two kinds apart by two lists written from every terminfo entry
 (`arsenal/build-terminfo.sh`), so a wyse 520 or televideo 955 is drawn as the
-ansi terminal it is and an hp 2621 or a teletype is sent no escape. each patch
-says why at its top, a patch that does not apply stops the build, a landed
-patch is never edited -- a change is the next patch -- and gates G46, G70, G72
-and G74 look for them in the built binary. abduco carries one
+ansi terminal it is and an hp 2621 or a teletype is sent no escape; 0033 draws
+vi's screen again after a `:` or `/` line wider than it. each patch says why
+at its top, a patch that does not apply stops the build, a landed patch is
+never edited -- a change is the next patch -- and gates G46, G70, G72 and G74
+look for them in the built binary. abduco carries one
 patch the same way, in `patches/abduco/`: an attach sends no alternate-screen
 sequence to a terminal that reads no ansi escape, told by the same lists (G74).
 the arsenal's sqlmap carries one in `arsenal/patches/sqlmap/`: it honours

@@ -1616,7 +1616,8 @@ G51
   # types their keys. 0014 and 0015 add none: G72 counts the bytes a scroll
   # costs. 0017 and 0020 close reads of memory nothing can see from outside
   # without a sanitizer build; the stamps above are what hold them. 0031 and
-  # 0032 are held by G74, which plays them
+  # 0032 are held by G74, which plays them; 0033 by G72 and G74, which type a
+  # line wider than the screen
   g "G46 carried patches applied and in effect" "$g46"
 
   # G70 -- G46 says the vi patch is IN the binary; this says it is RIGHT. it

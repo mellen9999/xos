@@ -1,0 +1,52 @@
+an ex or search line wider than the screen leaves no stale screen.
+
+typed past the last column, a : or / line wraps off the bottom row and
+scrolls the text up a line. vi then refreshed only what it thought had
+changed, so every row stood one line high until something drew it all:
+on a vt100, a linux console, any xterm, as in stock vi. patch 0031 drew
+again only for a glass terminal whose margin wraps at once, and only
+if the line was still that long when it ran (backspace undid nothing
+the scroll had done).
+
+get_input_line keeps the widest the line got, and draws the screen
+again when it was wider than the screen, or as wide where the margin
+wraps at once. xos gates G72 and G74 type such a line, then check the
+screen against a redraw of it.
+
+--- a/editors/vi.c
++++ b/editors/vi.c
+@@ -1810,13 +1810,14 @@
+ 
+ 	int c;
+ 	int i;
++	int most;
+ 
+ 	strcpy(buf, prompt);
+ 	last_status_cksum = 0;	// force status update
+ 	go_bottom_and_clear_to_eol();
+ 	write1(buf);      // write out the :, /, or ? prompt
+ 
+-	i = strlen(buf);
++	i = most = strlen(buf);
+ 	while (i < MAX_INPUT_LEN - 1) {
+ 		c = get_one_char();
+ 		if (c == 27) {
+@@ -1842,11 +1843,15 @@
+ 			buf[i] = c;
+ 			buf[++i] = '\0';
+ 			bb_putchar(c);
++			if (most < i)
++				most = i;
+ 		}
+ 	}
+-	// a line as wide as the screen, on a glass terminal whose margin wraps
+-	// at once, scrolled the screen at its last cell: draw it all again
+-	if (G.glass && !G.glass->xenl && i >= columns)
++	// a line wider than the screen wrapped off the bottom row and scrolled
++	// the text up, as did one just as wide where the margin wraps at once
++	// (a glass terminal with no xenl), even if it was then backed up:
++	// draw it all again
++	if (most > columns || (most == columns && G.glass && !G.glass->xenl))
+ 		redraw(TRUE);
+ 	else
+ 		refresh(FALSE);
