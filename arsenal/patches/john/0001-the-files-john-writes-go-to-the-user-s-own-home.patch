@@ -1,0 +1,162 @@
+john 9a336d8: the files john writes go to the user's own ~/.john
+
+john keeps its pot file, its log and its crash-recovery file in the directory
+it was run out of, beside the binary. xos stages a carried tree onto an exec
+surface and remounts it read only (xexec -t, and the school's jail), so the
+first thing john did there was die: "open: /tmp/.xexec.XXXXXX/john.log:
+Read-only file system" -- the carried cracker could not crack anything on the
+stick it ships on.
+
+upstream already separates the two kinds of file: a systemwide build reads its
+data from /usr/share/john and writes to ~/.john, which it creates. only the
+fixed data path makes that build useless here -- a carried tree lives wherever
+it was staged. so the writing half is split from the systemwide half:
+JOHN_PRIVATE_STATE (on by default in this build) names the pot, log and
+recovery file under ~/.john and brings in the code that makes it, while john's
+data is still read from the directory the program was run out of. john.conf
+and the *2john scripts ride the tree as before.
+
+the pot file now outlives the surface the tool ran on, which is what a cracker
+wants: `john --show` after a run in another jail still reports the password.
+
+Upstream: not sent. Applies to the pinned commit 9a336d8 (build-arsenal-c.sh).
+Carried by xos; applied by clone_pinned's patch_src. Drop it when john writes
+its state somewhere a read-only install can.
+
+diff --git a/src/params.h b/src/params.h
+index 06fa9206..76501fe9 100644
+--- a/src/params.h
++++ b/src/params.h
+@@ -109,6 +109,20 @@
+ #ifndef JOHN_SYSTEMWIDE_HOME
+ #define JOHN_SYSTEMWIDE_HOME		"/usr/share/john"
+ #endif
++#endif
++
++/*
++ * Keep the files john writes -- the pot file, the log and the crash recovery
++ * file -- in the user's own directory, while john's data is still read from
++ * the directory the program was run out of. A build installed into a place
++ * nobody may write to needs this and is not a systemwide build: an immutable
++ * image, a read-only mount, a staged tree.
++ */
++#ifndef JOHN_PRIVATE_STATE
++#define JOHN_PRIVATE_STATE		1
++#endif
++
++#if JOHN_SYSTEMWIDE || JOHN_PRIVATE_STATE
+ #define JOHN_PRIVATE_HOME		"~/.john"
+ #endif
+ 
+@@ -164,7 +178,7 @@
+ #else
+ #define CFG_FULL_NAME			"$JOHN/john.conf"
+ #endif
+-#if JOHN_SYSTEMWIDE
++#if JOHN_SYSTEMWIDE || JOHN_PRIVATE_STATE
+ #ifdef __DJGPP__
+ #define CFG_PRIVATE_FULL_NAME		JOHN_PRIVATE_HOME "/john.ini"
+ #else
+diff --git a/src/path.c b/src/path.c
+index fd81565a..dd8b9887 100644
+--- a/src/path.c
++++ b/src/path.c
+@@ -22,7 +22,7 @@
+ static char *john_home_path = NULL;
+ static int john_home_length;
+ 
+-#if JOHN_SYSTEMWIDE
++#if JOHN_SYSTEMWIDE || JOHN_PRIVATE_STATE
+ #if (!AC_BUILT || HAVE_UNISTD_H) && !_MSC_VER
+ #include <unistd.h>
+ #endif
+@@ -33,24 +33,18 @@ static int john_home_length;
+ 
+ static char *user_home_path = NULL;
+ static int user_home_length;
+-#endif
+-
+ 
+-void path_init(char **argv)
++/*
++ * Find the user's own directory, so that "~/" names the files john writes,
++ * and make the directory they live in. Called whether john's data comes
++ * from a systemwide place or from the one the program was run out of.
++ */
++static void private_home_init(void)
+ {
+-#if JOHN_SYSTEMWIDE
+ 	char *home_dir;
+ #ifdef JOHN_PRIVATE_HOME
+ 	const char *private;
+ #endif
+-#else
+-	char *pos;
+-#endif
+-
+-#if JOHN_SYSTEMWIDE
+-	john_home_path = mem_alloc(PATH_BUFFER_SIZE);
+-	strnzcpy(john_home_path, JOHN_SYSTEMWIDE_HOME "/", PATH_BUFFER_SIZE);
+-	john_home_length = strlen(john_home_path);
+ 
+ 	if (user_home_path) return;
+ 
+@@ -86,6 +80,20 @@ void path_init(char **argv)
+ 		fprintf(stderr, "Created directory: %s\n", private);
+ #endif
+ #endif
++}
++#endif
++
++
++void path_init(char **argv)
++{
++#if !JOHN_SYSTEMWIDE
++	char *pos;
++#endif
++
++#if JOHN_SYSTEMWIDE
++	john_home_path = mem_alloc(PATH_BUFFER_SIZE);
++	strnzcpy(john_home_path, JOHN_SYSTEMWIDE_HOME "/", PATH_BUFFER_SIZE);
++	john_home_length = strlen(john_home_path);
+ #else
+ 	if (argv[0]) {
+ 		int dos=0;
+@@ -121,6 +129,10 @@ void path_init(char **argv)
+ 		}
+ 	}
+ #endif
++
++#if JOHN_SYSTEMWIDE || JOHN_PRIVATE_STATE
++	private_home_init();
++#endif
+ }
+ 
+ const char *path_expand(const char *name)
+@@ -135,7 +147,7 @@ const char *path_expand(const char *name)
+ 		return name + 6;
+ 	}
+ 
+-#if JOHN_SYSTEMWIDE
++#if JOHN_SYSTEMWIDE || JOHN_PRIVATE_STATE
+ 	if (!strncmp(name, "~/", 2)) {
+ 		if (user_home_path &&
+ 		    user_home_length + strlen(name) - 2 < PATH_BUFFER_SIZE) {
+@@ -168,7 +180,7 @@ const char *path_expand_safe(const char *name)
+ 		return full_path;
+ 	}
+ 
+-#if JOHN_SYSTEMWIDE
++#if JOHN_SYSTEMWIDE || JOHN_PRIVATE_STATE
+ 	if (!strncmp(name, "~/", 2)) {
+ 		if (user_home_path &&
+ 		    user_home_length + strlen(name) - 2 < PATH_BUFFER_SIZE) {
+@@ -212,7 +224,7 @@ char *path_session(const char *session, const char *suffix)
+ void path_done(void)
+ {
+ 	MEM_FREE(john_home_path);
+-#if JOHN_SYSTEMWIDE
++#if JOHN_SYSTEMWIDE || JOHN_PRIVATE_STATE
+ 	MEM_FREE(user_home_path);
+ #endif
+ }

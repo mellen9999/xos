@@ -68,7 +68,11 @@ look for them in the built binary. abduco carries one
 patch the same way, in `patches/abduco/`: an attach sends no alternate-screen
 sequence to a terminal that reads no ansi escape, told by the same lists (G74).
 the arsenal's sqlmap carries one in `arsenal/patches/sqlmap/`: it honours
-`NO_COLOR`, which the shell sets on such a terminal.
+`NO_COLOR`, which the shell sets on such a terminal. its john carries one in
+`arsenal/patches/john/`: john wrote its pot file, log and recovery file beside
+its binary, which is staged on a read-only surface, so it writes them under
+`~/.john` instead (the directory a systemwide build already uses), while its
+data is still read from where it was run.
 
 Note what dropping bash cost this table, and what refilled it. bash was the
 only entry anchored to a maintainer's PGP signature -- the strongest link here
