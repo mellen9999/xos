@@ -5,10 +5,11 @@
 # stand-in terminal that answers (or does not) as each real one does: the
 # model it says it is, and where the cursor stopped when sent to 999;999.
 # then /etc/shrc's term verb, the same way, on a line named as a serial one
-# and on one that is not. then the three lists of terminal names -- the
-# terminfo the arsenal ships, learn's table, term's names -- held to each
-# other. and learn's ui on a name it has never heard of: plain, unless the
-# terminal answers where its cursor is. run from the repo root. prints each
+# and on one that is not. then the lists of terminal names -- the
+# terminfo the arsenal ships, learn's table, term's names, and the two lists
+# of every other name terminfo knows -- held to each other. and learn's ui on
+# a name it has never heard of: plain, unless the terminal answers where its
+# cursor is. run from the repo root. prints each
 # miss, exits 1 on any.
 import os, pty, re, select, subprocess, sys, tempfile, time
 
@@ -100,8 +101,9 @@ for name, pin, size, da2, da1, cpr, want_t, want_s in cases:
 
 # -- term: what it saves, what it refuses, and that it saves nothing off a serial line
 src = open('overlay/etc/shrc').read()
-verb = re.search(r'^_TERMS=.*?\n', src, re.M).group(0) + re.search(r'^_NOCSI=.*?\n', src, re.M).group(0) \
-    + fns('overlay/etc/shrc', ('_nocsi', '_prompt', '_fit', 'term'))
+lists = re.search(r'^_NOCSI=.*?\n_ANSIKIN=.*?\n', src, re.M).group(0)
+verb = re.search(r'^_TERMS=.*?\n', src, re.M).group(0) + lists \
+    + fns('overlay/etc/shrc', ('_nocsi', '_plainenv', '_prompt', '_fit', 'term'))
 
 
 def term(tty, body, home):
@@ -162,9 +164,11 @@ for cols in (20, 40, 52, 80, 132):
             miss('%s at %d columns: %s' % (say, cols, wide or 'words lost or moved: %r' % got))
 
 # -- a name learn has never heard of is plain until the terminal answers where
-# its cursor is: an hp2621 or a hazeltine reads no ANSI escape and used to be
-# sent colour and cursor moves it printed as text. lib/ui is sourced on a pty
-# against a stand-in terminal that answers ESC[6n, or stays silent.
+# its cursor is: a hazeltine reads no ANSI escape and used to be sent colour
+# and cursor moves it printed as text. a name terminfo knows as no ANSI
+# terminal (an hp2621) is asked nothing at all, and one that reads ANSI though
+# its model does not (h19-a) is asked. lib/ui is sourced on a pty against a
+# stand-in terminal that answers ESC[6n, or stays silent.
 def ui_probe(term, answers):
     m, s = pty.openpty()
     sn = os.ttyname(s)
@@ -193,14 +197,18 @@ def ui_probe(term, answers):
     return got.replace(b'\r', b'')
 
 
-for term, answers, want in (('hp2621', False, b'csi=0 colour= sync='), ('hazeltine', False, b'csi=0 colour= sync='),
-                            ('hp2621', True, b'csi=1 colour=yes sync=yes'), ('xterm-kitty', False, b'csi=1 colour=yes sync=yes'),
-                            ('vt420', False, b'csi=1 colour=yes sync=')):
+for term, answers, want, escs in (('hp2621', False, b'csi=0 colour= sync=', 0),
+                                  ('hp2621-48', False, b'csi=0 colour= sync=', 0),
+                                  ('hazeltine', False, b'csi=0 colour= sync=', 1),
+                                  ('hazeltine', True, b'csi=1 colour=yes sync=yes', None),
+                                  ('h19-a', True, b'csi=1 colour=yes sync=yes', None),
+                                  ('xterm-kitty', False, b'csi=1 colour=yes sync=yes', None),
+                                  ('vt420', False, b'csi=1 colour=yes sync=', None)):
     out = ui_probe(term, answers)
     if want + b'\n' not in out:
         miss('ui on %s%s: %r (want %s)' % (term, ' that answers' if answers else '', out, want.decode()))
-    if term in ('hp2621', 'hazeltine') and not answers and out.count(b'\x1b') != 1:
-        miss('ui on silent %s: sent %d escapes, want only the one cursor question: %r' % (term, out.count(b'\x1b'), out))
+    if escs is not None and out.count(b'\x1b') != escs:
+        miss('ui on silent %s: sent %d escapes, want %d: %r' % (term, out.count(b'\x1b'), escs, out))
     if term == 'vt420' and (b'?2026' in out or b'[3J' in out):
         miss('ui on vt420 sent a mode or erase it does not have: %r' % out)
 
@@ -218,24 +226,37 @@ known = set('|'.join(re.findall(r'^\t\t(\S+)\) ', block, re.M)).split('|')) - {'
 if known != set(shipped):
     miss("learn's table is not the arsenal's terminfo (rerun arsenal/build-terminfo.sh): +%s -%s"
          % (sorted(known - set(shipped)), sorted(set(shipped) - known)))
+# the two lists every name is decided by, the prompt's and learn's alike,
+# and every no-CSI terminal learn ships an entry for among them
 nocsi = set(re.search(r'^_NOCSI="(.*)"', src, re.M).group(1).split())
+kin = set(re.search(r'^_ANSIKIN="(.*)"', src, re.M).group(1).split())
 plain = set('|'.join(re.findall(r'^\t\t(\S+)\) _tier=none; _csi=0', block, re.M)).split('|'))
-if nocsi != plain:
-    miss("the prompt's _NOCSI is not learn's no-CSI terminals: +%s -%s" % (sorted(nocsi - plain), sorted(plain - nocsi)))
+if not plain <= nocsi:
+    miss("learn's no-CSI terminals are not all in the prompt's _NOCSI: %s" % sorted(plain - nocsi))
+for name, mine in (('_UI_NOCSI', nocsi), ('_UI_ANSIKIN', kin)):
+    theirs = set(re.search(r'^%s="(.*)"' % name, block, re.M).group(1).split())
+    if theirs != mine:
+        miss("learn's %s is not the prompt's (rerun arsenal/build-terminfo.sh): +%s -%s"
+             % (name, sorted(theirs - mine)[:8], sorted(mine - theirs)[:8]))
 
 # -- the arsenal's drawing engine (atlas, view, chart) answers as learn does,
 # name for name: its table, and every pattern after it
 sys.path.insert(0, 'arsenal')
 import canvas
 ckeys = set(canvas.KNOWN)
+if canvas.NOCSI != nocsi or canvas.ANSIKIN != kin:
+    miss("canvas.py's two lists are not the prompt's (rerun arsenal/build-terminfo.sh)")
 if ckeys != known:
     miss("canvas.py's table is not learn's (rerun arsenal/build-terminfo.sh): +%s -%s"
          % (sorted(ckeys - known), sorted(known - ckeys)))
 probe = sorted(set(shipped) | {'dec-vt52', 'dec-vt420', 'vt52-basic', 'vt05', 'vt61', 'vt55x', 'wy60-25', 'wy520-48',
                                'vt420-w', 'vt525-w', 'vt520-m', 'xterm-mono', 'linux-nc', 'screen.vt320', 'xterm-kitty',
                                'rxvt-unicode', 'st', 'putty-256color', 'wy999', 'tvi999', 'adm31', 'hp2621',
-                               'hazeltine', 'vt1000', 'konsole-direct', 'foo-16color'})
-ui_say = fns('learn/lib/ui', ('_ui_known', '_ui_tier')) + \
+                               'hazeltine', 'vt1000', 'konsole-direct', 'foo-16color', 'h19-a', 'tvi970',
+                               'adm36', 'wy99-ansi', 'wy75ap', 'tty33', 'unknown', 'wy30', 'hp2621-48', 'dec-wy60',
+                               'glasstty', 'minitel1b-80', 'ansi-mr'})
+ui_say = re.search(r'^_UI_NOCSI=.*?\n_UI_ANSIKIN=.*?\n', ui, re.M).group(0) + \
+    fns('learn/lib/ui', ('_ui_known', '_ui_tier')) + \
     'for t in %s; do _ui_tier "$t"; echo "$t $_tier $_csi $_unk"; done' % ' '.join(probe)
 out = subprocess.run([bb, 'ash', '-c', ui_say], capture_output=True, text=True, timeout=10).stdout.split('\n')
 for line in filter(None, out):
@@ -247,11 +268,13 @@ if len(list(filter(None, out))) != len(probe):
     miss("learn's _ui_tier answered %d of %d names" % (len(list(filter(None, out))), len(probe)))
 
 # -- the vi-mode prompt mark: reverse where CSI is read, brackets where it is not
-pr = re.search(r'^_NOCSI=.*?\n', src, re.M).group(0) + fns('overlay/etc/shrc', ('_nocsi', '_prompt'))
+pr = lists + fns('overlay/etc/shrc', ('_nocsi', '_plainenv', '_prompt'))
 for t, esc in (('vt420', True), ('vt100', True), ('xterm', True), ('wy60', False), ('vt52', False),
                ('vt52-basic', False), ('adm3a', False), ('dumb', False), ('vt61', False),
                ('vt55', False), ('dec-vt52', False), ('wy60-25', False), ('vt520', True),
-               ('vt525-w', True), ('dec-vt420', True), ('wy520-48', True), ('vt420-w', True)):
+               ('vt525-w', True), ('dec-vt420', True), ('wy520-48', True), ('vt420-w', True),
+               ('wy520', True), ('tvi970', True), ('h19-a', True), ('hp2621', False), ('hp2621-48', False),
+               ('tty33', False), ('wy30', False), ('', False)):
     out = subprocess.run([bb, 'ash', '-c', pr + 'TERM=%s; _prompt; printf %%s "$PS1_CMD"' % t],
                          capture_output=True, timeout=10).stdout
     if (b'\x1b[0;7m' in out) != esc or (not esc and b'\x1b' in out):

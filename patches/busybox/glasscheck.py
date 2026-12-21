@@ -21,10 +21,10 @@ when every terminal agrees.
 """
 import concurrent.futures, fcntl, os, pty, random, re, select, shutil, struct, subprocess, sys, tempfile, termios, time
 
-if len(sys.argv) not in (2, 3):
-    sys.exit("usage: glasscheck.py BUSYBOX [ABDUCO]")
-bb = os.path.abspath(sys.argv[1])
-abduco = os.path.abspath(sys.argv[2]) if len(sys.argv) == 3 else None
+bb = abduco = None  # set by main(); the emulator below is imported alone too
+APPLETS = None      # a PATH of busybox's applets, for the shell's own rc and the schools
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+SHRC = os.path.join(REPO, "overlay", "etc", "shrc")
 
 # the terminals patch 0031 draws for: every one terminfo gives a cursor
 # address that is not CSI (arsenal/build-terminfo.sh's none tier)
@@ -228,35 +228,178 @@ class Dumb:
             self.unknown.append(repr(s[m.start():m.start() + 6]))
 
 
+class Tee:
+    """one stream to two terminals"""
+
+    def __init__(self, *terms):
+        self.terms = terms
+
+    def feed(self, data):
+        for t in self.terms:
+            t.feed(data)
+
+
+def lists():
+    """the two lists every program here decides by, as /etc/shrc holds them
+    (arsenal/build-terminfo.sh writes every copy from every terminfo entry)"""
+    src = open(SHRC).read()
+    return (set(re.search(r'^_NOCSI="(.*)"', src, re.M).group(1).split()),
+            set(re.search(r'^_ANSIKIN="(.*)"', src, re.M).group(1).split()))
+
+
+def reads_ansi(t):
+    """the rule: listed, a variant of one listed, a vt and two digits"""
+    nocsi, kin = lists()
+    t = t[4:] if t.startswith("dec-") else t
+    if not t or t in nocsi:
+        return False
+    if t in kin:
+        return True
+    if "-" in t and t.split("-")[0] in nocsi:
+        return False
+    return not re.match(r"vt[0-9][0-9]([^0-9]|$)", t)
+
+
+def classify_run():
+    """every name terminfo knows, the lists' own and their variants: busybox,
+    /etc/shrc, learn and the arsenal's canvas each give the rule's answer"""
+    nocsi, kin = lists()
+    toe = subprocess.run(["toe", "-a"], capture_output=True, text=True).stdout.splitlines()
+    names = sorted({l.split()[0] for l in toe if l.strip() and not l.startswith("-->") and "+" not in l.split()[0]}
+                   | nocsi | kin | {n + "-x" for n in nocsi} | {"dec-" + g for g in GLASS}
+                   | {"", "unknown", "xterm-kitty", "wy520", "wy85-w", "h19-a", "hp2621-48", "vt50h", "vt05",
+                      "vt520", "vt525", "dec-vt100", "foot", "wy30-x", "tvi970", "adm36", "wy99-ansi", "tty33"})
+    want = {t: reads_ansi(t) for t in names}
+    bad = []
+    got = subprocess.run([bb, "sh", "-c", 'for t; do printf "%s=" "$t"; TERM="$t" "$0" clear | "$0" od -An -tx1 '
+                          '| "$0" tr -d " \n"; echo; done', bb] + names, capture_output=True, text=True).stdout
+    seen = dict(line.split("=", 1) for line in got.splitlines())
+    for t in names:
+        if ("1b5b" in seen.get(t, "?")) != want[t]:
+            bad.append("busybox clear on %r: %s" % (t, seen.get(t, "nothing")))
+    src = open(SHRC).read()
+    fn = re.search(r'^_NOCSI=.*?\n_ANSIKIN=.*?\n', src, re.M).group(0) + \
+        re.search(r'^_nocsi\(\) \{.*?^\}\n', src, re.S | re.M).group(0)
+    got = subprocess.run([bb, "sh", "-c", fn + 'for t; do if _nocsi "$t"; then echo "$t=0"; else echo "$t=1"; fi; done',
+                          "_"] + names, capture_output=True, text=True).stdout
+    for line in got.splitlines():
+        t, c = line.rsplit("=", 1)
+        if (c == "1") != want[t]:
+            bad.append("/etc/shrc _nocsi on %r: %s" % (t, c))
+    ui = open(os.path.join(REPO, "learn", "lib", "ui")).read()
+    fn = re.search(r'^_UI_NOCSI=.*?\n_UI_ANSIKIN=.*?\n', ui, re.M).group(0) + "".join(
+        re.search(r'^%s\(\) \{.*?^\}\n' % n, ui, re.S | re.M).group(0) for n in ("_ui_known", "_ui_tier"))
+    got = subprocess.run([bb, "sh", "-c", fn + 'for t; do _ui_tier "$t"; echo "$t=$_csi$_unk"; done', "_"] + names,
+                         capture_output=True, text=True).stdout
+    for line in got.splitlines():
+        t, c = line.rsplit("=", 1)
+        # learn may ask a name it cannot place (unk); one that reads no CSI never
+        if (c in ("10", "01")) != want[t] or c not in ("10", "01", "00"):
+            bad.append("learn's _ui_tier on %r: csi, unknown = %s" % (t, c))
+    sys.path.insert(0, os.path.join(REPO, "arsenal"))
+    import canvas
+    for t in names:
+        _, csi, _, unk = canvas._tier_of(t)
+        if bool(csi or unk) != want[t] or (csi and unk):
+            bad.append("canvas on %r: csi %d, unknown %d" % (t, csi, unk))
+    if len(seen) != len(names):
+        bad.append("busybox answered %d of %d names" % (len(seen), len(names)))
+    return bad[:12] + (["and %d more" % (len(bad) - 12)] if len(bad) > 12 else [])
+
+
 def abduco_run(term):
-    """an attach: the session's own output, and on a glass terminal nothing
-    of abduco's"""
+    """a session that ends at once, attached to and back: its own output;
+    where the terminal reads ANSI the alternate screen, and where it does
+    not nothing of abduco's"""
     t = Dumb(24, 80)
-    pid, m, d = spawn([abduco, "-c", "g", bb, "sh", "-c", "echo attached; sleep 0.5"], term, 24, 80, [],
-                      prog=abduco)
-    drain(m, t, 1.5)
+    pid, m, d = spawn([abduco, "-c", "g", bb, "sh", "-c", "echo attached"], term, 24, 80, [], prog=abduco)
+    end = time.time() + 3
+    while "terminated" not in t.out and time.time() < end:
+        drain(m, t, 0.5)
     finish(pid, d)
     alt = "\x1b[?1049h" in t.out
-    if "attached" not in t.out:
-        return "abduco on %s never showed the session: %r" % (term, t.out[-120:])
-    if term == "vt420":
-        return None if alt else "abduco on a vt420 took no alternate screen: %r" % t.out[:80]
+    if "attached" not in t.out or "terminated" not in t.out:
+        return "abduco on %s never showed the session end: %r" % (term, t.out[-120:])
+    if reads_ansi(term):
+        return None if alt else "abduco on %s took no alternate screen: %r" % (term, t.out[:80])
     if t.unknown or "\x1b" in t.out:
         return "abduco on %s sent %r" % (term, t.out[:80])
     return None
 
 
+def shrc_run(term, rows=24, cols=80):
+    """the shell as a login has it, /etc/shrc and all: the vi-mode mark is
+    brackets, programs are told NO_COLOR, `term` says what the line is, and
+    nothing goes out the terminal does not know"""
+    t = Glass(term, rows, cols)
+    src = open(SHRC).read().replace("/tmp/.xos-greeted", "./.greeted")
+    pid, m, d = spawn(["sh", "-i"], term, rows, cols, [("shrc", src)], {"ENV": "./shrc", "PATH": APPLETS})
+    drain(m, t, 1.5)
+    bad = None
+    for k, want in (("\x0c", None), ('echo "nc=$NO_COLOR wg=$WG_COLOR_MODE"\r', "nc=1 wg=never"),
+                    ("\x1b", "[$]"), ("i", None), ("term\r", "TERM=%s," % term)):
+        typed(m, t, k)
+        drain(m, t, 0.4)
+        if t.unknown:
+            bad = "after %r, sent what %s does not know: %s" % (k, term, sorted(set(t.unknown))[:6])
+            break
+        if want and not any(want in line for line in t.lines()):
+            bad = "after %r, no %r on the screen: %r" % (k, want, [x for x in t.lines() if x.strip()][-3:])
+            break
+    finish(pid, d)
+    return bad
+
+
+def school_run(term, rows=24, cols=80):
+    """learn, a level's first card (its hint, its reference, a wrong answer),
+    the list, the arsenal's school and the tutorial: where the terminal reads
+    no ANSI escape, not one is sent; where it does, they draw"""
+    ansi = reads_ansi(term)
+    env = {"LEARN_ROOT": os.path.join(REPO, "learn"), "ARSENAL_ROOT": os.path.join(REPO, "arsenal"),
+           "PATH": APPLETS, "LEARN_SH": os.path.join(APPLETS, "ash")}
+    out = []
+    row = term in GLASS  # busybox draws there with the terminal's own codes (learn list pages with less)
+    for name, argv, keys in (
+            ("learn", ["ash", os.path.join(REPO, "learn", "learn")], ["p", "1\r", "?", "\t", "nope\r", "\x04", "q"]),
+            ("learn list", ["ash", os.path.join(REPO, "learn", "learn"), "list"], ["q"]),
+            ("arsenal learn", ["ash", os.path.join(REPO, "arsenal", "learn")], ["q"]),
+            ("tutorial", ["ash", os.path.join(REPO, "tutorial")], ["\r", "\r", "\r"])):
+        t, raw = (Glass(term, rows, cols) if row else Dumb(rows, cols)), Dumb(rows, cols)
+        pid, m, d = spawn(argv, term, rows, cols, [], env)
+        both = Tee(t, raw)
+        drain(m, both, 2.0)
+        for k in keys:
+            typed(m, both, k)
+            drain(m, both, 0.6)
+        finish(pid, d)
+        if len(raw.out) < 80:
+            out.append("%s on %s drew nothing: %r" % (name, term, raw.out))
+        elif ansi and "\x1b[" not in raw.out:
+            out.append("%s on %s, which reads ANSI, was sent none" % (name, term))
+        elif not ansi and (t.unknown or (not row and "\x1b" in raw.out)):
+            out.append("%s on %s sent %s" % (name, term, sorted(set(t.unknown))[:4] or repr(raw.out[:60])))
+    return out
+
+
 def spawn(argv, term, rows, cols, files, env=None, prog=None):
+    """argv on a pty of rows x cols in a directory of its own holding files;
+    term None leaves TERM out"""
     d = tempfile.mkdtemp()
     for name, text in files:
         with open(os.path.join(d, name), "w") as f:
             f.write(text)
     pid, m = pty.fork()
     if pid == 0:
-        os.chdir(d)
-        os.environ.clear()
-        os.environ.update(TERM=term, LINES=str(rows), COLUMNS=str(cols), HOME=d, PATH="/nonexistent", **(env or {}))
-        os.execv(prog or bb, argv)
+        try:
+            os.chdir(d)
+            os.environ.clear()
+            os.environ.update(LINES=str(rows), COLUMNS=str(cols), HOME=d, PATH="/nonexistent")
+            os.environ.update(env or {})
+            if term is not None:
+                os.environ["TERM"] = term
+            os.execv(prog or bb, argv)
+        finally:
+            os._exit(127)  # never this program again, in the child
     fcntl.ioctl(m, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     return pid, m, d
 
@@ -334,12 +477,20 @@ def screen_run(term, argv, rows, cols, seed, files, keys, nkeys=70):
     return bad
 
 
-def shell_run(term, rows, cols):
-    """the line editor: type, wrap, delete, recall, kill; what the terminal
-    shows of the line must be the line"""
+def shell_run(term, rows, cols, late=False):
+    """the line editor: type, wrap, delete, recall, kill, complete; what the
+    terminal shows of the line must be the line. late: the shell starts on a
+    vt100 and is told `export TERM=...`, which takes at the next prompt"""
     t = Glass(term, rows, cols)
-    pid, m, d = spawn(["sh", "-i"], term, rows, cols, [], {"PS1": "P> ", "ENV": "/nonexistent"})
-    drain(m, t, 0.8)
+    files = [("alpha1", ""), ("alpha2", ""), ("alphabet", "")]
+    pid, m, d = spawn(["sh", "-i"], "vt100" if late else term, rows, cols, files, {"PS1": "P> ", "ENV": "/nonexistent"})
+    if late:
+        was = Dumb(rows, cols)
+        drain(m, was, 0.8)
+        typed(m, was, "export TERM=%s\r" % term)
+        drain(m, was, 0.3)
+    else:
+        drain(m, t, 0.8)
     bad = None
     long_ = " ".join("word%d" % i for i in range(30))  # wraps at 80, twice at 40
 
@@ -361,6 +512,9 @@ def shell_run(term, rows, cols):
         ("ort " + long_, "P> echo short " + long_),
         ("\x7f" * 12, "P> echo short " + long_[:-12]),
         ("\x15", "P>"),                              # ^U
+        ("ls alp\t", "P> ls alpha"),                 # tab completes what is common
+        ("\t", "P> ls alpha"),                       # and lists the rest under it
+        ("\x15", "P>"),
         ("echo one\r", None),
         ("echo a-longer-line-than-the-last\r", None),
         ("\x1bk", "P> echo a-longer-line-than-the-last"),  # vi mode: k recalls
@@ -421,6 +575,19 @@ def hexedit_run(term, rows, cols):
                 break
         if bad:
             break
+    if not bad:
+        # enter asks where to go, on the last row, and goes there
+        typed(m, t, "\r")
+        drain(m, t, 0.5)
+        if not any("Go to" in line for line in t.lines()):
+            bad = "enter showed no go-to prompt: %r" % t.lines()[-1]
+        else:
+            typed(m, t, "2048\r")
+            drain(m, t, 0.5)
+            if t.unknown:
+                bad = "the go-to prompt sent what %s does not know: %s" % (term, sorted(set(t.unknown))[:6])
+            elif not any(line.startswith("00000800") for line in t.lines()):
+                bad = "go to 2048 shows %r" % t.lines()[:2]
     finish(pid, d)
     shutil.rmtree(d0)
     return bad
@@ -428,7 +595,7 @@ def hexedit_run(term, rows, cols):
 
 def tools_run(term, rows, cols):
     """top, watch, clear, reset, ls: only codes the terminal knows"""
-    for argv, keys, wait in ((["top", "-d", "1"], "q", 1.5), (["watch", "-n", "1", "echo", "hi"], "\x03", 1.5),
+    for argv, keys, wait in ((["top", "-d", "1"], "PMNTq", 1.5), (["watch", "-n", "1", "echo", "hi"], "\x03", 1.5),
                              (["clear"], "", 0.3), (["reset"], "", 0.5), (["ls", "-a", "/"], "", 0.3)):
         t = Glass(term, rows, cols)
         pid, m, d = spawn(argv, term, rows, cols, [])
@@ -446,15 +613,17 @@ def tools_run(term, rows, cols):
     return None
 
 
-def dumb_run():
+def dumb_run(term="dumb"):
     """dumb: no cursor to move. the shell edits in the kernel's own way, vi
     and hexedit say why they cannot run, less pages, top prints one screen,
-    and not one escape goes out"""
+    and not one escape goes out. so too with no TERM at all, and on a name
+    terminfo knows has no ANSI escape and this has no row for (an hp2621)"""
     rows, cols = 24, 80
     text = "".join("line %d\n" % i for i in range(60))
     out = []
     for argv, keys, check in (
             (["sh", "-i"], "echo hel\x7flo\r", lambda o: "helo" in o),
+            (["sh", "-i"], "echo x\x03echo y\r", lambda o: re.search(r"(?m)^y\r?$", o)),
             (["vi", "t"], "", lambda o: "no cursor to move" in o),
             (["hexedit", "t"], "", lambda o: "no cursor to move" in o),
             (["less", "t"], " q", lambda o: "line 30" in o and "--less--" in o and "line 59" not in o),
@@ -462,7 +631,7 @@ def dumb_run():
             (["clear"], "", lambda o: o == ""),
             (["ls", "-a", "/"], "", lambda o: "proc" in o)):
         t = Dumb(rows, cols)
-        pid, m, d = spawn(argv, "dumb", rows, cols, [("t", text)], {"PS1": "P> ", "ENV": "/nonexistent"})
+        pid, m, d = spawn(argv, term, rows, cols, [("t", text)], {"PS1": "P> ", "ENV": "/nonexistent"})
         drain(m, t, 0.8)
         for ch in keys:
             os.write(m, ch.encode())
@@ -470,13 +639,18 @@ def dumb_run():
         drain(m, t, 0.5)
         finish(pid, d)
         if t.unknown:
-            out.append("dumb: %s sent %s" % (argv[0], sorted(set(t.unknown))[:6]))
+            out.append("%s sent %s" % (argv[0], sorted(set(t.unknown))[:6]))
         elif not check(t.out):
-            out.append("dumb: %s showed %r" % (argv[0], t.out[-200:]))
+            out.append("%s showed %r" % (argv[0], t.out[-200:]))
     return out
 
 
 fails = 0
+
+
+def _init(b, a, ap):
+    global bb, abduco, APPLETS
+    bb, abduco, APPLETS = b, a, ap
 
 
 def say(what, why):
@@ -487,29 +661,53 @@ def say(what, why):
 
 
 def main():
+    global bb, abduco
+    if len(sys.argv) not in (2, 3):
+        sys.exit("usage: glasscheck.py BUSYBOX [ABDUCO]")
+    bb = os.path.abspath(sys.argv[1])
+    abduco = os.path.abspath(sys.argv[2]) if len(sys.argv) == 3 else None
     rnd = random.Random(74)
     words = "the a line of text that vi will scroll and draw again if it must do so".split()
     prose = "".join(" ".join(rnd.choice(words) for _ in range(rnd.randint(0, 14))) + "\n" for _ in range(200))
     code = "".join(("\t" * rnd.randint(0, 3)) + "if (x) { y(%d); }\n" % i if i % 5 else "\n" for i in range(200))
     wide = "".join(" ".join(rnd.choice(words) for _ in range(rnd.randint(0, 30))) +
                    ("\x01" if i % 9 == 0 else "") + "\n" for i in range(200))
-    jobs = []
+    global APPLETS
+    APPLETS = tempfile.mkdtemp()
+    for a in subprocess.run([bb, "--list"], capture_output=True, text=True, check=True).stdout.split():
+        os.symlink(bb, os.path.join(APPLETS, a))
+    jobs = [("every terminfo name", classify_run, ())]
     for i, term in enumerate(GLASS):
         jobs.append(("%s vi" % term, screen_run, (term, ["vi", "t"], 24, 80, i, [("t", prose if i % 2 else code)], VI_KEYS)))
         jobs.append(("%s less" % term, screen_run, (term, ["less", "t", "u"], 24, 80, 100 + i, [("t", wide), ("u", code)], LESS_KEYS)))
-        jobs.append(("%s shell" % term, shell_run, (term, 24, 80 if i % 2 else 40)))
+        if i % 4 == 0:  # the narrowest screen, and one wider than the address reaches (95)
+            for cols in (40, 132):
+                jobs.append(("%s vi at %d" % (term, cols), screen_run, (term, ["vi", "t"], 24, cols, 200 + i, [("t", wide)], VI_KEYS)))
+                jobs.append(("%s less at %d" % (term, cols), screen_run, (term, ["less", "t"], 24, cols, 300 + i, [("t", wide)], LESS_KEYS)))
+        jobs.append(("%s shell" % term, shell_run, (term, 24, 80 if i % 2 else 40, i % 3 == 1)))
         jobs.append(("%s hexedit" % term, hexedit_run, (term, 24, 80)))
         jobs.append(("%s top watch clear reset ls" % term, tools_run, (term, 24, 80)))
-    with concurrent.futures.ProcessPoolExecutor(min(32, len(jobs))) as pool:
+        jobs.append(("%s /etc/shrc" % term, shrc_run, (term,)))
+    # each worker is a fresh process (never a fork of this one, whose pool
+    # threads may hold a lock) and is handed the paths main() set
+    with concurrent.futures.ProcessPoolExecutor(32, initializer=_init, initargs=(bb, abduco, APPLETS)) as pool:
         done = [(what, pool.submit(fn, *a)) for what, fn, a in jobs]
-        dumb = pool.submit(dumb_run)
+        many = [("dumb" if t == "dumb" else "TERM %s" % (t or "unset"), pool.submit(dumb_run, t))
+                for t in ("dumb", None, "hp2621", "tty33")]
+        many += [("schools", pool.submit(school_run, t)) for t in GLASS + ["dumb", "hp2621", "wy520", "h19-a"]]
         if abduco:
-            done += [("%s abduco" % term, pool.submit(abduco_run, term)) for term in GLASS + ["dumb", "vt420"]]
+            done += [("%s abduco" % term, pool.submit(abduco_run, term)) for term in
+                     GLASS + ["dumb", "vt420", "wy520", "tvi970", "adm36", "wy99-ansi", "h19-a", "hp2621",
+                              "hp2621-48", "tty33", "unknown", "wy30", "adm1a", "xterm-kitty"]]
         for what, f in done:
-            say(what, f.result())
-        for why in dumb.result():
-            say("dumb", why)
-    print("glass terminals: %d terminals, every screen what it holds" % len(GLASS) if not fails else "%d run(s) failed" % fails)
+            r = f.result()
+            for why in (r if isinstance(r, list) else [r]):
+                say(what, why)
+        for what, f in many:
+            for why in f.result():
+                say(what, why)
+    shutil.rmtree(APPLETS)
+    print("glass terminals: %d drawn, every name terminfo knows told apart, every screen what it holds" % len(GLASS) if not fails else "%d run(s) failed" % fails)
     sys.exit(1 if fails else 0)
 
 

@@ -59,3 +59,14 @@ typed. a name xos has no entry for is treated the same way, unless the
 terminal answers a cursor-position query, which only one that reads escapes
 can. the banner and `learn` degrade to ascii on a terminal that reports no
 utf-8.
+
+which names read ansi is decided once, from every terminfo entry: one whose
+cursor moves by no ansi escape -- an hp 2621, a data general, a teletype,
+`unknown` -- is sent none, by the shell, `vi`, `less`, `abduco`, `learn` and
+the arsenal alike. on such a terminal the shell sets `NO_COLOR=1` (and
+`WG_COLOR_MODE=never` for `wg`), so the carried tools print plain; a few also
+need a flag there, named on their reference pages: `ffuf -s`, `gobuster --nc
+--np`, `-nc` for httpx, nuclei, subfinder and dnsx, `ddrescue -q`. links'
+screen, radare2's shell, ligolo-proxy's console and viquest need a terminal
+that reads ansi: there use `links -dump`, `r2 -qc 'CMDS' FILE`, or an ssh
+session from one that does.

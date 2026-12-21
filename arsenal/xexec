@@ -28,6 +28,14 @@ case "$0" in */*) _here=${0%/*} ;; *) _here=. ;; esac
 if [ -z "${TERMINFO:-}${TERMINFO_DIRS:-}" ] && [ -d "$_here/terminfo" ]; then
 	TERMINFO_DIRS=$(cd "$_here/terminfo" && pwd) && export TERMINFO_DIRS
 fi
+# a terminal that reads no ANSI escape (a wyse in its own mode, an hp2621):
+# jq, rg and most of the rest colour anything that is a terminal unless told
+# NO_COLOR, which /etc/shrc sets at login and at `term`. asked again here for
+# a TERM exported by hand since. a caller's own wins
+if [ -z "${NO_COLOR+x}" ] && [ -r /etc/shrc ] \
+	&& ( . /etc/shrc; _nocsi "${TERM:-dumb}" ) </dev/null >/dev/null 2>&1; then
+	NO_COLOR=1; export NO_COLOR
+fi
 # the stick ships no CA store, and python's static OpenSSL (sqlmap, impacket)
 # looks for /etc/ssl/cert.pem which the signed root does not have -- so HTTPS
 # and LDAPS verify fails and --insecure becomes the only way through. point the

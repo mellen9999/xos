@@ -58,11 +58,16 @@ lock time, and lock a terminal that is not a VT. 0031 draws on a terminal
 that reads no ansi escape -- a vt52, an adm-3a, a wyse or televideo in its own
 mode -- with that terminal's own codes, from terminfo: the line editor, vi,
 less, top, watch, hexedit, clear, reset, and ls, which colours nothing there.
-each patch says why at its top, a patch that does not apply stops the build,
-a landed patch is never edited -- a change is the next patch -- and gates
-G46, G70, G72 and G74 look for them in the built binary. abduco carries one
+0032 tells the two kinds apart by two lists written from every terminfo entry
+(`arsenal/build-terminfo.sh`), so a wyse 520 or televideo 955 is drawn as the
+ansi terminal it is and an hp 2621 or a teletype is sent no escape. each patch
+says why at its top, a patch that does not apply stops the build, a landed
+patch is never edited -- a change is the next patch -- and gates G46, G70, G72
+and G74 look for them in the built binary. abduco carries one
 patch the same way, in `patches/abduco/`: an attach sends no alternate-screen
-sequence to a terminal that reads no ansi escape (G74).
+sequence to a terminal that reads no ansi escape, told by the same lists (G74).
+the arsenal's sqlmap carries one in `arsenal/patches/sqlmap/`: it honours
+`NO_COLOR`, which the shell sets on such a terminal.
 
 Note what dropping bash cost this table, and what refilled it. bash was the
 only entry anchored to a maintainer's PGP signature -- the strongest link here

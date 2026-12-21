@@ -1,0 +1,47 @@
+sqlmap d486742: NO_COLOR is honoured, and --disable-coloring holds for the banner
+
+sqlmap coloured every terminal it wrote to unless given --disable-coloring,
+and ignored NO_COLOR (no-color.org). xos sets NO_COLOR for a terminal that
+reads no ANSI escape -- a wyse in its own mode, an hp2621 -- which printed
+every colour code as text. NO_COLOR now asks what the option does.
+
+and the option itself leaked: the banner is written before the options are
+read, so setColor saw no disableColoring and coloured the text between two
+quotes -- the banner's own and any of its three random characters that was
+one, about two runs in five. setColor asks argv too.
+
+Upstream: not sent. Applies to the pinned revision d486742 (build-python.sh).
+Carried by xos; applied by arsenal/build-python.sh. Drop it when sqlmap reads
+NO_COLOR.
+
+diff --git a/lib/core/common.py b/lib/core/common.py
+index fb4ec825..f1e101a5 100644
+--- a/lib/core/common.py
++++ b/lib/core/common.py
+@@ -988,7 +988,9 @@ def setColor(message, color=None, bold=False, level=None, istty=None):
+     retVal = message
+ 
+     if message:
+-        if (IS_TTY or istty) and not conf.get("disableColoring"):  # colorizing handler
++        # the banner is coloured before conf is read, so the option is asked of
++        # argv too: a quote among the banner's random characters was coloured
++        if (IS_TTY or istty) and not conf.get("disableColoring") and not any(_ in sys.argv for _ in ("--disable-coloring", "--disable-colouring")):  # colorizing handler
+             if level is None:
+                 levels = re.findall(r"\[(?P<result>%s)\]" % '|'.join(_[0] for _ in getPublicTypeMembers(LOGGING_LEVELS)), message)
+ 
+diff --git a/sqlmap.py b/sqlmap.py
+index cc0f139d..e6f55a17 100755
+--- a/sqlmap.py
++++ b/sqlmap.py
+@@ -37,6 +37,11 @@ try:
+     except NameError:
+         ResourceWarning = Warning
+ 
++    # NO_COLOR (no-color.org) asks what --disable-coloring does: xos sets it
++    # for a terminal that reads no ANSI escape
++    if os.environ.get("NO_COLOR") and not any(_ in sys.argv for _ in ("--disable-coloring", "--disable-colouring")):
++        sys.argv.append("--disable-coloring")
++
+     if "--deprecations" not in sys.argv:
+         warnings.filterwarnings(action="ignore", category=DeprecationWarning)
+     else:

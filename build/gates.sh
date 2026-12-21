@@ -88,7 +88,7 @@
 #   G71 a serial line asks its terminal what it is and how big, and term keeps it
 #   G72 the built vi's and less's screens are what they hold, and they scroll rather than redraw
 #   G73 every login says where everything is, a shell inside one does not, and help names it all
-#   G74 every glass terminal (vt52, adm3a, wyse, televideo native) is sent only its own codes, and its screens are what they hold
+#   G74 every glass terminal (vt52, adm3a, wyse, televideo native) is sent only its own codes, and its screens are what they hold; every name terminfo knows is sorted ANSI or not alike everywhere
 # ────────────────────────────────────────────────────────────────────────────
 # the gates -- every claim this repo makes, checked before it ships
 # ────────────────────────────────────────────────────────────────────────────
@@ -1615,7 +1615,8 @@ G51
   # 0004, 0005, 0006 and 0012 add no words of their own to look for: G70
   # types their keys. 0014 and 0015 add none: G72 counts the bytes a scroll
   # costs. 0017 and 0020 close reads of memory nothing can see from outside
-  # without a sanitizer build; the stamps above are what hold them
+  # without a sanitizer build; the stamps above are what hold them. 0031 and
+  # 0032 are held by G74, which plays them
   g "G46 carried patches applied and in effect" "$g46"
 
   # G70 -- G46 says the vi patch is IN the binary; this says it is RIGHT. it
@@ -1663,8 +1664,11 @@ G51
   # and nothing goes out that the terminal does not know -- abduco's attach
   # included (its patch 0001). the terminals 0031's table draws for,
   # abduco's list, the ones learn's table calls no-CSI, and the ones
-  # glasscheck plays are held to one another.
-  local g74=ok glass_c glass_ui glass_py glass_ab
+  # glasscheck plays are held to one another. every other name terminfo
+  # knows is sorted by two lists build-terminfo.sh writes (busybox 0032,
+  # abduco 0002, shrc, learn, canvas): glasscheck plays the rule on each,
+  # and each copy must be shrc's, word for word.
+  local g74=ok glass_c glass_ui glass_py glass_ab lists_sh lists f
   python3 patches/busybox/glasscheck.py "$PWD/busybox" "$PWD/abduco" >&2 || g74=FAIL
   glass_c=$(sed -n '/BEGIN glass/,/END glass/s/^+G("\([a-z0-9]*\)".*/\1/p' patches/busybox/0031-*.patch | sort | tr '\n' ' ')
   glass_ui=$(sed -n 's/^\t\t\(.*\)) _tier=none; _csi=0 ;;$/\1/p' learn/lib/ui | tr '|' '\n' | grep -vx dumb | sort | tr '\n' ' ')
@@ -1674,6 +1678,15 @@ G51
     printf 'G74: glass tables differ\n  0031:   %s\n  learn:  %s\n  check:  %s\n  abduco: %s\n' "$glass_c" "$glass_ui" "$glass_py" "$glass_ab" >&2
     g74=FAIL
   fi
+  lists_sh=$(sed -n 's/^_NOCSI="\(.*\)"$/\1/p; s/^_ANSIKIN="\(.*\)"$/\1/p' overlay/etc/shrc)
+  for f in patches/busybox/0032-*.patch patches/abduco/0002-*.patch learn/lib/ui arsenal/canvas.py; do
+    lists=$(sed -n 's/^+static const char glass_\(nocsi\|ansikin\)\[\] = " \(.*\) ";$/\2/p
+      s/^_UI_\(NOCSI\|ANSIKIN\)="\(.*\)"$/\2/p; s/^\(NOCSI\|ANSIKIN\) = frozenset("\(.*\)"\.split())$/\2/p' "$f")
+    if [ "$(printf '%s\n' "$lists_sh" | wc -l)" != 2 ] || [ "$lists" != "$lists_sh" ]; then
+      printf 'G74: %s does not sort terminals as overlay/etc/shrc does: run arsenal/build-terminfo.sh\n' "$f" >&2
+      g74=FAIL
+    fi
+  done
   g "G74 a glass terminal is sent only its own codes, and its screen is what it holds" "$g74"
 
   # G47 -- the arsenal is not the signed image, but README calls it "built and

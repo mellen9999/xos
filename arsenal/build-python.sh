@@ -67,10 +67,19 @@ fi
 # land on the exact pin EVERY run, not only the first clone: an existing checkout
 # left at some other commit (stale, hand-edited, tampered) would otherwise ship
 # unverified -- the same re-check build-docs/build-arsenal-c already do. assert it.
-git -C sqlmap checkout -q "$SQLMAP_REV" 2>/dev/null \
+# -f and clean: a hand edit in the tree is thrown away, not carried past the pin
+git -C sqlmap checkout -q -f "$SQLMAP_REV" 2>/dev/null && git -C sqlmap clean -qfdx \
   || { echo "FAIL: sqlmap cannot check out pin $SQLMAP_REV" >&2; exit 1; }
 _sh=$(git -C sqlmap rev-parse HEAD 2>/dev/null)
 case "$_sh" in "$SQLMAP_REV"*) : ;; *) echo "FAIL: sqlmap HEAD $_sh != pin $SQLMAP_REV" >&2; exit 1 ;; esac
+# the carried patches (arsenal/patches/sqlmap), checked first: one that no
+# longer fits the pin refuses the build rather than ship sqlmap unpatched
+for p in "$SELF/patches/sqlmap"/*.patch; do
+  [ -f "$p" ] || continue
+  { git -C sqlmap apply --check "$p" && git -C sqlmap apply "$p"; } \
+    || { echo "FAIL: carried patch $(basename "$p") does not apply to sqlmap $SQLMAP_REV" >&2; exit 1; }
+  echo "sqlmap: applied $(basename "$p")"
+done
 # ---- impacket: the carried python offensive suite -------------------------
 # every wheel version+sha256-pinned in impacket.requirements; --require-hashes
 # --no-deps makes pip refuse anything not named there (the complete 21-dist

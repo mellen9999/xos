@@ -663,7 +663,7 @@ ci() {
   # (cis, with the reason, in yellow); the summary reconciles both against this
   # list. a rostered name that did neither is a FAIL -- the check vanished.
   local CI_ROSTER="provenance shellcheck parse pyparse dockerfile trust
-    learn-ledger learn-corpus learn-c arsenal-selftest arsenal-ledger arsenal-order xexec login-shell
+    learn-ledger learn-corpus learn-c arsenal-selftest arsenal-ledger arsenal-order xexec toolglass login-shell
     one-q eg-paths tool-cards lock-roster lock-guard ref-pages libparity schoolship learnship
     pin-source readme-counts sources-versions keyseal try-look"
   CI_ROSTER=$(echo $CI_ROSTER)   # one line, single spaces: the matches below are word-bounded by spaces
@@ -884,6 +884,20 @@ ci() {
   if ! [ -x ./busybox ]; then cis xexec "no built busybox to stage (./build.sh busybox first)"
   elif ! unshare -rm true 2>/dev/null; then cis xexec "no user namespaces on this host -- behaviour unverified"
   else cic xexec; xexecproof || rc=1; fi
+  # the carried tools on a terminal that reads no escape: each run on a pty
+  # the way xexec runs it, with no network, on a wyse 60, a vt52, an adm-3a,
+  # an hp2621 and dumb, must print plain, and each curses tool must send a
+  # glass terminal its own codes and no others (arsenal/toolglass.py). it
+  # needs the built tools, which no clone carries: this tree's staging, or
+  # XOS_ARSENAL, as the arsenal selftest reads.
+  local tga="${XOS_ARSENAL:-$PWD/arsenal}"
+  if ! [ -x "$tga/ffuf" ] || ! [ -d "$tga/terminfo" ]; then
+    cis toolglass "no arsenal staging here (build the arsenal, or set XOS_ARSENAL) -- the carried tools on glass are unverified"
+  elif ! unshare -rnm true 2>/dev/null; then cis toolglass "no user namespaces on this host -- the carried tools on glass are unverified"
+  else
+    say "the carried tools on glass terminals"
+    cic toolglass; unshare -rnm python3 arsenal/toolglass.py "$tga" >&2 || rc=1
+  fi
   if ! [ -x ./busybox ]; then cis login-shell "no built busybox to run the profile with"
   elif ! unshare -rm true 2>/dev/null; then cis login-shell "no user namespaces on this host -- the login shell is unverified"
   else cic login-shell; loginproof || rc=1; fi
