@@ -1085,7 +1085,7 @@ ok = until(rb"M42") and ok
 ok = ok and out.count(b"start here") == 1
 os.write(fd, b"help\n")
 ok = until(rb"fingerprint") and ok
-ok = ok and b"learn list" in out and b"vlock -a" in out
+ok = ok and b"cmdchamp list" in out and b"vlock -a" in out
 os.kill(pid, 9); os.waitpid(pid, 0)
 sys.exit(0 if ok else 1)
 G73

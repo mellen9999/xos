@@ -119,7 +119,6 @@ hint: the ledger is "count stamp"; -d' ' splits on the space, -f1 keeps the coun
 setup: And the machine documents itself. Everything it can do is enumerable.
 q: %count% the commands this system documents, using `cmdchamp` `list`
 a: cmdchamp list | wc -l
-a: learn list | wc -l
 cmp: ref
 ref: cmdchamp
 teach: cmdchamp

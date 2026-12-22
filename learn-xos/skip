@@ -54,7 +54,8 @@ dbclient -N      # forward ports without a shell; -L teaches forwarding
 dbclient -R      # remote-to-local forward; -L teaches the idea
 dbclient -J      # proxy through a command, a jump-host nicety
 dbclient -f      # background after auth
-learn -k         # learn's own keyword search; the menu teaches learn itself
+cmdchamp -k      # cmdchamp's own keyword search; the menu teaches cmdchamp itself
+learn *          # cmdchamp's old name: the same program, taught as cmdchamp
 udhcpc -a        # arping duplicate check; udhcpc reconfigures the live nic
 arping -A        # arp reply instead of request
 arping -U        # unsolicited announce; -D is the check worth running
