@@ -1,0 +1,79 @@
+---
+q: {see what your machine is doing on the network -- what sockets is it using|report the sockets this machine is currently using|list this machine's current sockets}
+a: netstat
+why: live-net
+ref: netstat
+teach: netstat
+hint: netstat alone lists the sockets currently in use
+---
+q: what's accepting connections -- %show% listening sockets, with `netstat`
+a: netstat -l
+eg: netstat -l | grep :443
+why: live-net
+ref: netstat
+teach: netstat -l
+hint: -l filters down to sockets in the listening state
+---
+q: %show% every socket, listening or not, with `netstat`
+a: netstat -a
+eg: netstat -a | grep ESTABLISHED
+why: live-net
+ref: netstat
+teach: netstat -a
+hint: -a shows every socket, listening and connected alike
+---
+q: dns is down -- %show% `netstat` sockets numerically, no names resolved
+a: netstat -n
+why: live-net
+ref: netstat
+teach: netstat -n
+hint: -n skips resolving hostnames and service names to numbers
+---
+q: %show% only tcp sockets, with `netstat`
+a: netstat -t
+why: live-net
+ref: netstat
+teach: netstat -t
+hint: -t filters to tcp sockets only
+---
+q: %show% only udp sockets, with `netstat`
+a: netstat -u
+eg: netstat -u | grep :53
+why: live-net
+ref: netstat
+teach: netstat -u
+hint: -u filters to udp sockets only
+---
+q: which process has a port open -- %show% who owns it, with `netstat`
+a: netstat -p
+why: live-net
+ref: netstat
+teach: netstat -p
+hint: -p adds the pid and process name that owns each socket
+---
+setup: a service talks over a local socket file, not the network, and the usual listing won't show it
+q: %show% unix domain sockets, with `netstat`
+a: netstat -x
+eg: netstat -x | grep /tmp
+why: live-net
+ref: netstat
+teach: netstat -x
+hint: -x filters to unix domain sockets
+---
+setup: something on this box talks in raw packets, skipping tcp and udp entirely, and you want to see it
+q: %show% raw sockets, with `netstat`
+a: netstat -w
+eg: netstat -w | head -5
+why: live-net
+ref: netstat
+teach: netstat -w
+hint: -w filters to raw sockets
+---
+setup: you need to know which user owns a socket, not just that it's open
+q: %show% `netstat` output with extended information
+a: netstat -e
+eg: netstat -e | grep root
+why: live-net
+ref: netstat
+teach: netstat -e
+hint: -e adds extended fields like user and inode

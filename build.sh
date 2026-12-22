@@ -133,6 +133,13 @@ export LC_ALL=C
 # against a number that does not move quietly. G1 measures xos.img; G19
 # measures the whole bootable system (UKI + image) and is the binding one.
 IMAGE_MAX=8388608
+# what of the merged learn tree ships to /usr/share/learn: what the engine
+# reads (learnship holds this to the engine's own text), never cmdchamp's
+# installers, tests, packaging or its tools track
+LEARN_SHIP="learn lib ref pools levels scenarios projects c lab acts bashisms chains \
+  migrations phrases pkgs rekeys skip skip-syntax syn syntax vs builtins verbs hook.sh xos-tools"
+# the merged tree (build/rootfs.sh learntree): exported, the python gates read it
+export LEARN_TREE="$PWD/.learn"
 SALT=56524c000000000000000000000000000000000000000000000000000000000a
 SBGUID=11111111-2222-3333-4444-555555555555
 # the verity superblock carries a UUID that veritysetup randomises per format.
@@ -423,10 +430,7 @@ ovmf() { # [code|vars]
 # build.sh and build/ are in the list because rootfs()'s file layout and every
 # build flag live there; a gate-only edit therefore also asks for a re-pin.
 # that is the honest cost -- cpin is three minutes, a wrong pin is a false claim.
-IMAGE_SRC="README.md docs init tutorial overlay
-  learn/learn learn/ref learn/lib learn/pools learn/levels learn/scenarios learn/projects learn/c
-  learn/skip learn/skip-syntax learn/builtins learn/verbs learn/phrases learn/chains
-  learn/syntax learn/vs learn/bashisms learn/migrations learn/rekeys learn/acts learn/syn
+IMAGE_SRC="README.md docs init tutorial overlay learn learn-xos
   build.sh build kernel.config busybox.config.applets busybox.config.features patches
   dropbear.localoptions.h abduco.config.h tlstunnel.c trust musl-static-pie.specs sources.sha256"
 
@@ -594,7 +598,7 @@ usage: ./build.sh <verb> [args]      (no verb prints this; `all` is the build)
   single steps, in the order `all` runs them
     deps fetch kernel headers busybox tls ii_ abduco cryptsetup_ wg_ dropbear_
     rootfs verity uki stick   and: dbx ta ovmf blob stub blobver seed
-    libparity learnship xexecproof loginproof keysealproof tryproof build_repro   (pieces of ci)
+    learnpin learnship xexecproof loginproof keysealproof tryproof build_repro   (pieces of ci)
 HELP
 }
 
@@ -602,7 +606,7 @@ case "${1:-help}" in
   install) shift; stick_install "$@" ;;
   flash) shift; flash "$@" ;;
   help|-h|--help) help ;;
-  deps|fetch|kernel|headers|busybox|ii_|abduco|cryptsetup_|wg_|dropbear_|addstate|tls|ta|rootfs|verity|keys|seal|reseal|unlock|lock|ramkeys|sign|uki|dbx|revoke|stick|usb|clone|pin|seed|gates|boot|bootusb|ovmf|blob|stub|blobver|blobpin|attest|verify|verify_log|verify_sigs|toolver|toolpin|trustver|lint|ci|libparity|learnship|xexecproof|loginproof|keysealproof|outdated|bump|vouch|repro|build_repro|cpin|crepro|try|tryproof) "$@" ;;
+  deps|fetch|kernel|headers|busybox|ii_|abduco|cryptsetup_|wg_|dropbear_|addstate|tls|ta|rootfs|learntree|verity|keys|seal|reseal|unlock|lock|ramkeys|sign|uki|dbx|revoke|stick|usb|clone|pin|seed|gates|boot|bootusb|ovmf|blob|stub|blobver|blobpin|attest|verify|verify_log|verify_sigs|toolver|toolpin|trustver|lint|ci|learnpin|learnship|xexecproof|loginproof|keysealproof|outdated|bump|vouch|repro|build_repro|cpin|crepro|try|tryproof) "$@" ;;
   all) build_all ;;
   *) echo "unknown verb: $1" >&2; help >&2; exit 1 ;;
 esac

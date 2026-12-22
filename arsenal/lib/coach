@@ -31,10 +31,11 @@
 # _c_row LABEL TEXT -- one dim-label row, every row the same width column.
 # the table of bash habits this shell lacks (learn/bashisms). the fort ships
 # it beside the corpus; the arsenal school reads the fort's copy -- the stick
-# always has one, and a standalone install has learn's -- so one table is the
-# truth for both. no table, no row: never a failed lesson.
+# always has one, and a pc with cmdchamp (or an older xos-learn) has its --
+# so one table is the truth for both. no table, no row: never a failed lesson.
 if [ -z "${BASHISMS:-}" ]; then
 	for BASHISMS in "$ROOT/bashisms" /usr/share/learn/bashisms \
+		"${XDG_DATA_HOME:-$HOME/.local/share}/cmdchamp/game/bashisms" /usr/share/cmdchamp/bashisms \
 		"${XDG_DATA_HOME:-$HOME/.local/share}/xos-learn/bashisms"; do
 		[ -f "$BASHISMS" ] && break
 	done
@@ -310,7 +311,7 @@ $_anorm"
 #
 # it was retry-forever with nothing past the one-line hint, and a learner who
 # could not see it had the reference and nothing else: the wall a beginner
-# quits at. shared by both schools, byte for byte (arsenal/PARITY).
+# quits at.
 RESCUE_SHAPE=2
 RESCUE_ANSWER=4
 

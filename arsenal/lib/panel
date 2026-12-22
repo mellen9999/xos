@@ -1,7 +1,7 @@
 # panel -- the shell-syntax glosses and the corpus examples a reference panel
-# shows under a command's flags. both schools draw the same panel, so these
-# live here and arsenal carries a byte-identical copy (build.sh libparity):
-# the fort's lib/explain and arsenal's driver each build their card on top.
+# shows under a command's flags. the school's own copy: it came from the fort's
+# learn, which is cmdchamp's engine now (learn/, pinned) and moves on its own;
+# arsenal's driver builds its card on top.
 # reads $SYNTAX (the grammar table, default $ROOT/syntax), $SYNALWAYS, the
 # level files under $LEVELS and the pools lib/ctx names; $SCENARIOS and
 # $CHAINS add the fort's missions and gauntlet to the examples when set.

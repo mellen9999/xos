@@ -39,32 +39,25 @@ rootfs() {
   local dbn
   for dbn in dropbear dbclient dropbearkey; do ln -sf dropbearmulti "root/bin/$dbn"; done
 
-  # learn is this repo's own: an ash script over a plain-text corpus. on a
-  # read-only root the filesystem IS the lookup table, so it needs no shell
-  # data structures -- which is what lets the one shell be ash.
-  [ -x learn/learn ] || { echo "FAIL: learn/learn missing or not executable" >&2; return 1; }
+  # learn is cmdchamp: learn/ is a pinned copy of its repo (an ash script over
+  # a plain-text corpus -- on a read-only root the filesystem IS the lookup
+  # table, so it needs no shell data structures, which is what lets the one
+  # shell be ash), and learn-xos/ is what only this system teaches. learntree
+  # merges the two; the merged tree is what ships and what every gate reads.
   [ -x tutorial ]    || { echo "FAIL: tutorial missing or not executable" >&2; return 1; }
-  local part
-  for part in ref lib pools levels scenarios projects c; do
-    [ -d "learn/$part" ] || { echo "FAIL: learn/$part missing -- run ./build.sh seed" >&2; return 1; }
-  done
-  for _f in skip skip-syntax builtins verbs phrases syntax vs bashisms chains migrations rekeys; do
-    [ -f "learn/$_f" ] || { echo "FAIL: learn/$_f missing" >&2; return 1; }
-  done
-  install -m 0755 learn/learn root/bin/learn
+  learntree || return 1
+  install -m 0755 learn-xos/learn root/bin/learn
+  ln -sf learn root/bin/cmdchamp
   # the front door: the first-boot tutorial. it sources the corpus UI below, so
   # it ships beside learn and is greeted from /etc/shrc on the first shell.
   install -m 0755 tutorial root/bin/tutorial
   mkdir -p root/usr/share/learn
-  cp -R learn/ref learn/lib learn/pools learn/levels learn/scenarios learn/projects learn/c root/usr/share/learn/
-  # acts (the level groupings the climb is narrated by) and syn (the syntax
-  # labels every page carries) were read by the engine and never shipped: on
-  # the stick both opened as nothing, 2>/dev/null, while the dev host -- where
-  # every grader runs -- had them. ci's "learn ships what the engine reads"
-  # check now derives this list's floor from the engine itself.
-  cp learn/skip learn/skip-syntax learn/builtins learn/verbs learn/phrases learn/chains \
-     learn/syntax learn/vs learn/bashisms learn/migrations learn/rekeys \
-     learn/acts learn/syn root/usr/share/learn/
+  # what the engine reads, and nothing of cmdchamp's own installers, tests or
+  # its tools track (the stick's is the arsenal's school, on p3: xos-tools)
+  local _l
+  for _l in $LEARN_SHIP; do
+    cp -R "$LEARN_TREE/$_l" root/usr/share/learn/ || { echo "FAIL: learn tree has no $_l" >&2; return 1; }
+  done
   # the full operator narrative -- boot ledger, refusals, the arsenal, the verbs
   # -- shipped offline so a booted stranger can read what this machine is, not
   # only how each command works. the curriculum is the how; this is the why.
@@ -235,4 +228,34 @@ verity() {
 
   printf '  xos.img: %d bytes  root hash: %s
 ' "$(stat -c%s xos.img)" "$rh"
+}
+
+# learntree -- cmdchamp's tree (learn/) with this system's own merged in
+# (learn-xos/), written whole to .learn and swapped in at the end. the merge
+# is additive and loud: a card fragment goes after the cards of the level it
+# names, which must exist; a mission is added or replaces cmdchamp's of that
+# name (xos plays the version written for it); a page may only add a command
+# cmdchamp has no page for; skip rows join cmdchamp's. card keys are
+# level/index#template and the engine re-homes a moved index by template, so
+# a progress file from the old learn finds its cards again.
+learntree() {
+  local t="$LEARN_TREE" f n
+  [ -f learn/learn ] && [ -d learn-xos/levels ] \
+    || { echo "FAIL: learntree needs learn/ (cmdchamp) and learn-xos/" >&2; return 1; }
+  rm -rf "$t.new" && mkdir -p "$t.new" && cp -R learn/. "$t.new/" || return 1
+  for f in learn-xos/levels/*; do
+    n=${f##*/}
+    [ -f "$t.new/levels/$n" ] || { echo "FAIL: learn-xos/levels/$n names no cmdchamp level" >&2; return 1; }
+    # a level file that ends without a newline would weld its last line to ---
+    [ -z "$(tail -c1 "$t.new/levels/$n")" ] || echo >> "$t.new/levels/$n"
+    cat "$f" >> "$t.new/levels/$n"
+  done
+  cp learn-xos/scenarios/* "$t.new/scenarios/" || return 1
+  for f in learn-xos/ref/*; do
+    [ ! -e "$t.new/ref/${f##*/}" ] || { echo "FAIL: learn-xos/ref/${f##*/} would replace cmdchamp's page" >&2; return 1; }
+    cp "$f" "$t.new/ref/" || return 1
+  done
+  { echo; cat learn-xos/skip; } >> "$t.new/skip" || return 1
+  cp learn-xos/verbs learn-xos/builtins "$t.new/" && cp -R learn-xos/tools "$t.new/xos-tools" || return 1
+  rm -rf "$t" && mv "$t.new" "$t"
 }

@@ -1,6 +1,6 @@
 #!/bin/sh
 # push [HOST...] -- install or refresh the arsenal school on a remote host over
-# ssh. the sibling of learn/push.
+# ssh. the shell school's own is cmdchamp's push.
 #
 # what ships is exactly what install.sh would install: it is run into a scratch
 # home here and that tree goes over the wire, so the two can never disagree
@@ -54,7 +54,7 @@ for host in ${*:-${ARSENAL_HOSTS:-titan}}; do
 			rm -rf \"\$R/.old.\$it\"
 		done
 		rm -rf \"\$R/.staging\"
-		# the host's own applets, refreshed every push (see learn/push).
+		# the host's own applets, refreshed every push.
 		rm -rf \"\$R/bb\"; mkdir -p \"\$R/bb\"
 		busybox --install -s \"\$R/bb\" 2>/dev/null ||
 			for a in \$(busybox --list); do ln -sf \"\$(command -v busybox)\" \"\$R/bb/\$a\"; done

@@ -120,7 +120,9 @@ _fumble() {
 		false:*|test:*|'[':*) return 0 ;;
 		grep:1|egrep:1|fgrep:1|cmp:1|diff:1|expr:1|pgrep:1|pkill:1|ping:1|which:1|kill:1) return 0 ;;
 	esac
-	[ -f "${LEARN_ROOT:-/usr/share/learn}/ref/$l" ] && echo "$l" >> "$q"
+	# a page alone is not enough: the corpus carries pages for commands xos does
+	# not ship (their cards hide here), and a miss at one is not a fumble
+	[ -f "${LEARN_ROOT:-/usr/share/learn}/ref/$l" ] && command -v "$l" >/dev/null 2>&1 && echo "$l" >> "$q"
 	return 0
 }
 [ -f "${XDG_STATE_HOME:-$HOME/.local/state}/learn/fumbles" ] && PS1='$(_fumble $?)'"$PS1"

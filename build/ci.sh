@@ -102,11 +102,11 @@ lint() {
   outb=$(LC_ALL=C.UTF-8 shellcheck -S warning -x build.sh build/*.sh selftest.sh overlay/usr/share/udhcpc/default.script \
                     ci/xos-repro ci/xos-ci-full ci/xos-refresh ci/xos-ci-status githooks/pre-commit githooks/pre-push; echo)
   out+=$(LC_ALL=C.UTF-8 shellcheck init learn/learn; echo)
-  out+=$(LC_ALL=C.UTF-8 shellcheck -s sh learn/lib/* overlay/etc/shrc; echo)
+  out+=$(LC_ALL=C.UTF-8 shellcheck -s sh learn/lib/* learn-xos/learn learn-xos/tools/learn overlay/etc/shrc; echo)
   # the arsenal tree was never shellchecked though it is the security-tooling
   # half of the codebase: the school driver, its libs, the xexec doorway and the
-  # provisioning scripts. PARITY/rekeys are data, not scripts, and live outside
-  # arsenal/lib so this glob does not reach them.
+  # provisioning scripts. rekeys is data, not a script, and lives outside
+  # arsenal/lib so this glob does not reach it.
   out+=$(LC_ALL=C.UTF-8 shellcheck -s sh arsenal/learn arsenal/arsenal arsenal/xexec arsenal/qr arsenal/push arsenal/*.sh arsenal/lib/*; echo)
   printf '%s\n' "$outb" "$out"
   # info/style are noise until they aren't; the bash tier fails on any warning,
@@ -134,44 +134,32 @@ lint() {
   return 0
 }
 
-libparity() {
-  # the engine libs arsenal COPIES from the fort must not silently drift. p3
-  # cannot source the signed fort (the signing boundary), so lib/cards lib/coach
-  # lib/ctx lib/grade lib/ui are duplicated by hand -- and a fix that lands in
-  # one copy and not the other is exactly how two ui fixes and the whole SRS
-  # read-side went missing from arsenal for a release. every shared basename
-  # (learn/lib INTERSECT arsenal/lib, discovered here so a future lib is covered
-  # for free) must be byte-identical, EXCEPT the pairs pinned in
-  # arsenal/lib/PARITY -- and a pinned pair is checked by hash on BOTH sides, so
-  # the pin cannot be quieted by editing one file to match the other, or both
-  # without re-pinning. reads only committed files: buildless by construction.
-  # the pin file (arsenal/PARITY) lives top-level, not under arsenal/lib, so the
-  # script-parse and shellcheck globs never try to read its data rows as shell.
-  say "engine-lib parity (learn/lib <-> arsenal/lib)"
-  local f lh ah pin="arsenal/PARITY" bad=0 want_l want_a
-  for f in $(comm -12 <(ls learn/lib 2>/dev/null | sort) <(ls arsenal/lib 2>/dev/null | sort)); do
-    [ -f "learn/lib/$f" ] && [ -f "arsenal/lib/$f" ] || continue
-    lh=$(sha256sum < "learn/lib/$f" | cut -d' ' -f1)
-    ah=$(sha256sum < "arsenal/lib/$f" | cut -d' ' -f1)
-    if [ "$lh" = "$ah" ]; then
-      # a stale pin (the files agree again) is a soft note, so the allowlist
-      # cleans itself rather than accumulating dead rows.
-      grep -q "^lib/${f}[[:space:]]" "$pin" 2>/dev/null \
-        && printf '  \033[1;33mnote\033[0m lib/%s matches -- its PARITY row is stale, remove it\n' "$f"
-      continue
-    fi
-    want_l=$(awk -v p="lib/$f" '$1==p && $2=="learn"   {print $3}' "$pin" 2>/dev/null)
-    want_a=$(awk -v p="lib/$f" '$1==p && $2=="arsenal" {print $3}' "$pin" 2>/dev/null)
-    if [ "$want_l" = "$lh" ] && [ "$want_a" = "$ah" ]; then
-      printf '  lib/%s: pinned divergence ok\n' "$f"
-    else
-      printf '  \033[1;31mlib/%s DIVERGED and is not pinned\033[0m (learn=%.8s arsenal=%.8s)\n' "$f" "$lh" "$ah" >&2
-      printf '    port the change to both copies, or add a reviewed pin to %s\n' "$pin" >&2
-      bad=1
-    fi
-  done
-  [ "$bad" = 0 ] && printf '  \033[1;32mshared engine libs in parity\033[0m\n'
-  return $bad
+learnpin() {
+  # learn/ is cmdchamp's repo, pinned by git subtree: a fix to the engine or the
+  # corpus goes upstream and comes back with `git subtree pull --squash`, never
+  # as an edit here, or the stick grades by a learn no one else runs and the
+  # next pull fights it. the squash commit of the last add or pull carries the
+  # exact tree it brought in; learn/ at HEAD must still be that tree. xos's own
+  # cards live in learn-xos/, which is free to change. reads git objects only.
+  say "learn/ is the pinned cmdchamp tree, unedited"
+  local sq up have
+  git rev-parse --verify -q HEAD >/dev/null 2>&1 \
+    || { printf '  \033[1;33mskipped: not a git checkout\033[0m\n'; return 0; }
+  # the squash commit's own tree is learn/ as it came in
+  sq=$(git log --format='%H' -1 --grep='^git-subtree-dir: learn$' 2>/dev/null)
+  [ -n "$sq" ] || { printf '  \033[1;33mskipped: no subtree history here (a shallow clone?)\033[0m\n'; return 0; }
+  # the add/pull merge names the squash as its second parent; a squash with no
+  # parent of its own is the content itself
+  git rev-parse -q --verify "$sq^2" >/dev/null 2>&1 && sq=$(git rev-parse "$sq^2")
+  up=$(git log --format='%b' -1 "$sq" | sed -n 's/^git-subtree-split: //p')
+  have=$(git rev-parse HEAD:learn 2>/dev/null)
+  if [ "$have" = "$(git rev-parse "$sq^{tree}")" ]; then
+    printf '  learn/ is cmdchamp %.12s as pinned\n' "$up"; return 0
+  fi
+  printf '  \033[1;31mlearn/ differs from the cmdchamp %.12s it was pinned at\033[0m\n' "$up" >&2
+  printf '    fix it in cmdchamp and pull it: git subtree pull --prefix=learn --squash <cmdchamp> <rev>\n' >&2
+  printf '    an xos-only card or page belongs in learn-xos/\n' >&2
+  return 1
 }
 
 # xexecproof -- the carried executor, behaving, not just parsing. xexec is the
@@ -249,26 +237,25 @@ loginproof() {
 }
 
 # learnship -- every $ROOT/<name> the learn engine reads is a name rootfs()
-# ships to /usr/share/learn. otherwise the stick opens it as nothing (2>/dev/null)
-# while the dev host, where every grader runs, has it: acts (the level groupings
-# the climb is narrated by) and syn (the labels every page carries) were exactly
-# that for months. the floor is derived from the engine's own text, so a file
-# the engine starts reading fails here until rootfs() ships it. two dev-only
-# exceptions, named: compose (a build-time ledger, G63) and learn itself (lint
-# greps its own source for stray escapes); no verb on the stick reads either.
+# ships to /usr/share/learn (LEARN_SHIP, build.sh). otherwise the stick opens it
+# as nothing (2>/dev/null) while the dev host, where every grader runs, has it:
+# acts (the level groupings the climb is narrated by) and syn (the labels every
+# page carries) were exactly that for months. the floor is derived from the
+# engine's own text, so a file the engine starts reading fails here until it
+# ships. two exceptions, named: compose (a build-time ledger, G63) and tools
+# (cmdchamp's tools track; the stick opens the arsenal's school, xos-tools).
 learnship() {
   say "learn ships what the engine reads"
-  local lref lship f lmiss=""
+  local lref f lmiss=""
   lref=$(grep -ohE '\$\{?ROOT\}?/[A-Za-z0-9_.-]+' learn/learn learn/lib/* 2>/dev/null | sed -E 's/^\$\{?ROOT\}?\///' | sort -u)
-  lship=$(fnbody rootfs | sed -e ':a' -e '/\\$/N; s/\\\n//; ta' \
-            | grep -E '^[[:space:]]*cp ' | grep -F 'root/usr/share/learn/' | grep -oE 'learn/[A-Za-z0-9_.-]+' | sed 's|^learn/||' | sort -u)
-  [ -n "$lref" ] && [ -n "$lship" ] || { echo "  FAIL: could not read the engine's references or rootfs()'s learn copies" >&2; return 1; }
+  [ -n "$lref" ] && [ -n "$LEARN_SHIP" ] || { echo "  FAIL: could not read the engine's references or LEARN_SHIP" >&2; return 1; }
   for f in $lref; do
-    case "$f" in compose|learn) continue ;; esac
-    printf '%s\n' "$lship" | grep -qxF -- "$f" || lmiss="$lmiss $f"
+    # compose: a build-time ledger (G63); tools: the stick's is xos-tools
+    case "$f" in compose|tools) continue ;; esac
+    case " $(echo $LEARN_SHIP) " in *" $f "*) ;; *) lmiss="$lmiss $f" ;; esac
   done
   if [ -z "$lmiss" ]; then printf '  %s names read by the engine, all shipped\n' "$(printf '%s\n' "$lref" | grep -c .)"; return 0; fi
-  printf '  \033[1;31mthe learn engine reads $ROOT/{%s } but rootfs() never ships it\033[0m\n' "$lmiss" >&2
+  printf '  \033[1;31mthe learn engine reads $ROOT/{%s } but LEARN_SHIP (build.sh) never ships it\033[0m\n' "$lmiss" >&2
   return 1
 }
 
@@ -664,7 +651,7 @@ ci() {
   # list. a rostered name that did neither is a FAIL -- the check vanished.
   local CI_ROSTER="provenance shellcheck parse pyparse dockerfile trust
     learn-ledger learn-corpus learn-c arsenal-selftest arsenal-ledger arsenal-order xexec toolglass login-shell
-    one-q eg-paths tool-cards lock-roster lock-guard ref-pages libparity schoolship learnship
+    one-q eg-paths tool-cards lock-roster lock-guard ref-pages learn-pin schoolship learnship
     pin-source readme-counts sources-versions keyseal try-look"
   CI_ROSTER=$(echo $CI_ROSTER)   # one line, single spaces: the matches below are word-bounded by spaces
   local CI_RAN="" CI_SKIPPED=""
@@ -704,7 +691,7 @@ ci() {
   cic parse
   for f in build.sh build/*.sh selftest.sh init learn/learn learn/lib/* \
            overlay/usr/share/udhcpc/default.script overlay/etc/shrc githooks/pre-commit githooks/pre-push \
-           learn/install.sh learn/push learn/wrapper ci/xos-* \
+           learn-xos/learn learn-xos/tools/learn ci/xos-* \
            arsenal/*.sh arsenal/push arsenal/wrapper arsenal/arsenal arsenal/xexec arsenal/qr \
            arsenal/learn arsenal/lib/*; do
     [ -f "$f" ] || continue
@@ -753,9 +740,11 @@ ci() {
   # the learn authoring ledger: pure static analysis, no busybox needed. it is
   # advisory by design (see lib/lint) -- printed so drift shows in the ci log,
   # never a hard fail, so it cannot breed filler.
+  # every learn check below reads the merged tree: cmdchamp's with xos's own
+  learntree || rc=1
   if [ -d learn/ref ]; then
     say "learn authoring ledger"; cic learn-ledger
-    LEARN_ROOT="$PWD/learn" ./learn/learn lint 2>&1 || true
+    LEARN_ROOT="$LEARN_TREE" LEARN_LINT_WORDS='' "$LEARN_TREE/learn" lint 2>&1 || true
   else
     cis learn-ledger "no learn/ref"
   fi
@@ -769,11 +758,11 @@ ci() {
     say "learn corpus order and coverage"
     cic learn-corpus
     local cv_out cv_rc=0
-    LEARN_ROOT="$PWD/learn" "$bb" ash learn/learn order || rc=1
+    LEARN_ROOT="$LEARN_TREE" "$bb" ash "$LEARN_TREE/learn" order || rc=1
     # captured rather than piped: a pipe hands back the exit status of the
     # last stage, so `coverage | sed` reports sed's success and an untaught
     # flag would have sailed past the check that exists to catch it.
-    cv_out=$(LEARN_ROOT="$PWD/learn" "$bb" ash learn/learn coverage -q 2>&1) || cv_rc=1
+    cv_out=$(LEARN_ROOT="$LEARN_TREE" "$bb" ash "$LEARN_TREE/learn" coverage -q 2>&1) || cv_rc=1
     printf '%s\n' "$cv_out" | sed -n '3,5p'
     [ "$cv_rc" -eq 0 ] || { printf '%s\n' "$cv_out" >&2; rc=1; }
   else
@@ -816,9 +805,9 @@ ci() {
     [ -n "$lstrict" ] || printf '  \033[1;33mno gcc or clang\033[0m -- the strict c11 pass did not run\n'
     local lc_t lc_out lc_rc=0
     lc_t=$(mktemp -d); "$bb" --install -s "$lc_t" 2>/dev/null
-    lc_out=$(PATH="$lc_t:$PATH" LEARN_ROOT="$PWD/learn" LEARN_SH="$lc_t/ash" NO_COLOR=1 \
+    lc_out=$(PATH="$lc_t:$PATH" LEARN_ROOT="$LEARN_TREE" LEARN_SH="$lc_t/ash" NO_COLOR=1 \
              XDG_STATE_HOME="$lc_t/state" LEARN_CC="$lcc" C_STRICT="$lstrict" \
-             "$bb" ash learn/learn c check 2>&1) || lc_rc=1
+             "$bb" ash "$LEARN_TREE/learn" c check 2>&1) || lc_rc=1
     rm -rf "$lc_t"
     printf '%s\n' "$lc_out" | sed 's/^/  /'
     [ "$lc_rc" -eq 0 ] || rc=1
@@ -913,10 +902,10 @@ ci() {
     FNR==1{ blk=0; q=0 }
     /^---$/{ blk++; q=0; next }
     /^q: /{ q++; if(q==2) printf "  %s block %d has a second q:\n", FILENAME, blk }
-  ' learn/levels/* learn/scenarios/* learn/chains arsenal/levels/* 2>/dev/null)
+  ' "$LEARN_TREE"/levels/* "$LEARN_TREE"/scenarios/* "$LEARN_TREE"/chains arsenal/levels/* 2>/dev/null)
   if [ -n "$q2" ]; then
     printf '  \033[1;31mmultiple q: lines in one block\033[0m\n%s\n' "$q2" >&2; rc=1
-  elif ! ls learn/levels/* >/dev/null 2>&1; then
+  elif ! ls "$LEARN_TREE"/levels/* >/dev/null 2>&1; then
     # a renamed/emptied levels/ made the awk glob match nothing and this printed
     # "every card has exactly one q:" over ZERO cards -- a vacuous pass. require
     # that there were cards to check at all.
@@ -925,7 +914,9 @@ ci() {
     printf '  every card has exactly one q:\n'
   fi
   # eg: worked examples are shown verbatim in the flag panel, so a path that does
-  # not exist on the fort prints "No such file or directory" to a learner. the
+  # not exist on the fort prints "No such file or directory" to a learner. held
+  # for the examples xos writes (learn-xos, the arsenal): cmdchamp's are for any
+  # linux, and a page of /var/log is one a stick reader reads, not runs. the
   # build has no root/ to stat against, so deny the system dirs the signed image
   # is KNOWN not to carry (it ships /etc/{hosts,services,protocols,passwd,group,
   # hostname,os-release,profile,shrc,resolv.conf,dropbear}, /bin applets, and the
@@ -933,7 +924,7 @@ ci() {
   say "eg: examples use only fort-present paths"
   cic eg-paths
   local _egbad
-  _egbad=$(grep -hE '^eg:' learn/levels/* learn/scenarios/* learn/chains arsenal/levels/* 2>/dev/null \
+  _egbad=$(grep -hE '^eg:' learn-xos/levels/* learn-xos/scenarios/* arsenal/levels/* 2>/dev/null \
     | grep -oE '/(var/(log|www|spool|cache|lib|mail)|usr/(bin|sbin|local|lib)|etc/(fstab|mtab|ssh|shadow|gshadow|localtime|alternatives|wireguard|udhcpc|sysconfig|systemd|apt|yum|pacman|network))([/ ]|$)' \
     | sort -u) || true   # grep -o exits 1 when there are no offenders (the good case); do not let set -e abort
   if [ -n "$_egbad" ]; then
@@ -1036,10 +1027,8 @@ ci() {
   else
     cis ref-pages "no arsenal/ref or levels"
   fi
-  # the copied engine libs must still match the fort's -- the one gate that
-  # stops a fix landing in one tree and not the other (the drift this session found).
-  if [ -d arsenal/lib ] && [ -d learn/lib ]; then cic libparity; libparity || rc=1
-  else cis libparity "no arsenal/lib or learn/lib"; fi
+  if [ -d learn ]; then cic learn-pin; learnpin || rc=1
+  else cis learn-pin "no learn/"; fi
   if [ -x arsenal/learn ]; then cic schoolship; schoolship || rc=1
   else cis schoolship "no arsenal/learn"; fi
   if [ -f arsenal/provision-lib.sh ]; then cic lock-guard; lockguard || rc=1

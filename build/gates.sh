@@ -117,6 +117,10 @@ gates() {
   # does not trip it.
   trap 'printf "\033[1;31m  the gate run died right after %s -- that gate aborted under set -e\033[0m\n" "${LASTGATE:-none}" >&2' ERR
 
+  # every learn gate reads the merged tree (cmdchamp's with xos's own), the
+  # one that ships: made fresh here, so a gate run never grades a stale one
+  learntree || { echo "FAIL: could not build the learn tree the gates read" >&2; return 1; }
+
   local sz; sz=$(stat -c%s xos.img)
   g "G1 image <= $IMAGE_MAX ($sz)" "$([ "$sz" -le "$IMAGE_MAX" ] && echo ok || echo FAIL)"
 
@@ -535,7 +539,7 @@ G44EOF
   # so the gate simply read FAIL with nothing to say why. type -P already
   # returns an absolute path, so both branches agree.
   bb35=$PWD/busybox; [ -x "$bb35" ] || bb35=$(type -P busybox 2>/dev/null)
-  for f35 in init learn/learn learn/lib/* overlay/usr/share/udhcpc/default.script overlay/etc/shrc; do
+  for f35 in init learn/learn learn/lib/* learn-xos/learn learn-xos/tools/learn overlay/usr/share/udhcpc/default.script overlay/etc/shrc; do
     e35=$("$bb35" ash -n "$f35" 2>&1) \
       || { g35=FAIL; printf '    %s does not parse: %s\n' "$f35" "$e35" >&2; }
   done
@@ -562,7 +566,7 @@ G44EOF
   g "G38 build scripts parse under bash" "$g38"
 
   # G48 -- the scripts G35 and G38 do not name: the commit hook, the arsenal
-  # builders, the on-stick helpers (arsenal, xexec, the learn installers), the
+  # builders, the on-stick helpers (arsenal, xexec), the
   # graded arsenal school (arsenal/learn + its lib/*, which ride p3 off-image so
   # nothing else parse-checks them), and the two CI runners. the hook is the
   # sharp one -- it IS gate G9, and a syntax
@@ -574,7 +578,7 @@ G44EOF
   # shebang names: bash for the hook, the shipped ash for the rest (a stricter
   # POSIX check that also catches a bashism smuggled into a #!/bin/sh file).
   local g48=ok f48 e48 chk48 f48py
-  for f48 in githooks/pre-commit learn/install.sh learn/push learn/wrapper \
+  for f48 in githooks/pre-commit \
              arsenal/*.sh arsenal/push arsenal/wrapper arsenal/arsenal arsenal/xexec arsenal/qr \
              arsenal/learn arsenal/lib/* \
              ci/lib.sh ci/xos-repro ci/xos-ci-full ci/xos-refresh ci/xos-ci-status; do
@@ -946,11 +950,11 @@ G43OLD
   python3 - "$bb35" <<'G36' >/dev/null 2>&1 && g36=ok
 import os, pty, select, sys, time
 bb = sys.argv[1]
-env = dict(os.environ, LEARN_ROOT=os.getcwd() + "/learn", TERM="xterm-256color")
+env = dict(os.environ, LEARN_ROOT=os.environ["LEARN_TREE"], TERM="xterm-256color")
 env.pop("COLUMNS", None); env.pop("LINES", None)
 pid, fd = pty.fork()
 if pid == 0:
-    os.execve(bb, [bb, "ash", "learn/learn", "ref", "cut"], env)
+    os.execve(bb, [bb, "ash", os.environ["LEARN_TREE"] + "/learn", "ref", "cut"], env)
 # an exit alone proved nothing: a learn that died on its first line, or a
 # busybox path that does not exist, exits at once too. it must exit 0 AND
 # have drawn the page it was asked for.
@@ -984,7 +988,7 @@ G36
   python3 - "$bb35" <<'G37' >/dev/null 2>&1 && g37=ok
 import os, pty, select, sys, time
 bb = sys.argv[1]
-env = dict(os.environ, LEARN_ROOT=os.getcwd() + "/learn", TERM="xterm-256color")
+env = dict(os.environ, LEARN_ROOT=os.environ["LEARN_TREE"], TERM="xterm-256color")
 sh = 'ROOT="$LEARN_ROOT"; . "$ROOT/lib/ui"; pause_card; echo "RC=$?"'
 for key, want in ((b"\r", "RC=0"), (b"q", "RC=2"), (b"\x04", "RC=2")):
     pid, fd = pty.fork()
@@ -1019,7 +1023,7 @@ G37
   python3 - "$bb35" <<'G69' >/dev/null 2>&1 && g69=ok
 import os, pty, select, sys, time
 bb = sys.argv[1]
-env = dict(os.environ, LEARN_ROOT=os.getcwd() + "/learn", TERM="xterm-256color")
+env = dict(os.environ, LEARN_ROOT=os.environ["LEARN_TREE"], TERM="xterm-256color")
 env.pop("COLUMNS", None); env.pop("LINES", None)
 pid, fd = pty.fork()
 if pid == 0:
@@ -1161,7 +1165,7 @@ G73
   # each declared one really IS a builtin of the ash THIS build produced, so the
   # list cannot drift into fiction.
   local builtins bi_bad=0 b
-  builtins=$(grep -v '^[[:space:]]*#' learn/builtins | tr ' ' '\n' | grep -v '^$' | sort -u)
+  builtins=$(grep -v '^[[:space:]]*#' learn-xos/builtins | tr ' ' '\n' | grep -v '^$' | sort -u)
   for b in $builtins; do
     printf 'type %s\n' "$b" | ./busybox ash 2>&1 | has builtin \
       || { bi_bad=$((bi_bad + 1)); printf '    %s is not a builtin of the built ash\n' "$b" >&2; }
@@ -1174,21 +1178,24 @@ G73
   # ships, so the list cannot drift into fiction. root/etc/shrc is already on
   # disk here -- G46 below reads it the same way.
   local verbs vb_bad=0 v
-  verbs=$(grep -v '^[[:space:]]*#' learn/verbs | tr ' ' '\n' | grep -v '^$' | sort -u)
+  verbs=$(grep -v '^[[:space:]]*#' learn-xos/verbs | tr ' ' '\n' | grep -v '^$' | sort -u)
   for v in $verbs; do
     grep -qE "^$v\(\)" root/etc/shrc 2>/dev/null \
       || { vb_bad=$((vb_bad + 1)); printf '    %s is not a function of the shipped /etc/shrc\n' "$v" >&2; }
   done
   [ "$vb_bad" -eq 0 ] || c_ok=0
-  # every shipped command has a ref ...
+  # every shipped command has a ref in the merged tree (cmdchamp's page, or
+  # learn-xos's for a command only xos has) ...
   # "." is a real builtin and can never be a filename -- that name always means
   # the directory itself -- so its page is stored as "dot" and learn translates.
   refname() { [ "$1" = "." ] && echo dot || echo "$1"; }
   miss_ref=$( { printf '%s\n' "$have_ap"; printf '%s\n' "$builtins"; printf '%s\n' "$verbs"; printf '%s\n' $EXTRA_BINS; } | sort -u | while read -r c; do
-      [ -n "$c" ] && [ ! -f "learn/ref/$(refname "$c")" ] && echo "$c"; done | grep -c . || true)
+      [ -n "$c" ] && [ ! -f "$LEARN_TREE/ref/$(refname "$c")" ] && echo "$c"; done | grep -c . || true)
   [ "${miss_ref:-0}" -eq 0 ] || { c_ok=0; printf '    %s shipped command(s) undocumented\n' "$miss_ref" >&2; }
-  # ... and every ref is a shipped command
-  miss_cmd=$(ls -1 learn/ref 2>/dev/null | sed 's/^dot$/./' | while read -r r; do
+  # ... and every page xos adds is a shipped command. cmdchamp's own pages
+  # for what xos does not ship stay: the engine hides their cards here and
+  # says the command is not part of xos.
+  miss_cmd=$(ls -1 learn-xos/ref 2>/dev/null | sed 's/^dot$/./' | while read -r r; do
       # -F: command names are literals. '[' is a real applet and an invalid regex.
       printf '%s\n' "$have_ap" | grep -qxF "$r" && continue
       printf '%s\n' "$builtins" | grep -qxF "$r" && continue
@@ -1201,14 +1208,16 @@ G73
   local stubs24
   # || true: no stub is grep's exit 1, which under set -e/pipefail would end
   # the whole gate run here instead of passing this check.
-  stubs24=$(grep -lE '^TODO: .*by hand\.$' learn/ref/* 2>/dev/null | sed 's|^learn/ref/||' | tr '\n' ' ' || true)
+  stubs24=$(grep -lE '^TODO: .*by hand\.$' learn-xos/ref/* 2>/dev/null | sed 's|^learn-xos/ref/||' | tr '\n' ' ' || true)
   [ -z "$stubs24" ] || { c_ok=0; printf '    seeded stub(s) never written by hand: %s\n' "$stubs24" >&2; }
-  # ... and every ref still matches the binary's own --help flag for flag.
-  # seed() never overwrites a page, so without this a busybox bump that added
-  # a flag to an existing applet was invisible to G26 -- the claim that a bump
-  # stops the build held only for brand-new applets.
+  # ... and every flag the built applet's own --help lists is on its page or
+  # retired in skip (cmdchamp's skip, then learn-xos/skip). seed() never
+  # overwrites a page, so without this a busybox bump that added a flag to an
+  # existing applet was invisible to G26 -- the claim that a bump stops the
+  # build held only for brand-new applets.
   local rc_out
-  rc_out=$(PATH="$PWD/root/bin:$PATH" LEARN_ROOT="$PWD/learn" NO_COLOR=1 ./busybox ash learn/learn refcheck 2>&1) \
+  # shellcheck disable=SC2046
+  rc_out=$(PATH="$PWD/root/bin" LEARN_ROOT="$LEARN_TREE" NO_COLOR=1 ./busybox ash "$LEARN_TREE/learn" refcheck $(printf '%s\n' "$have_ap" | grep -vx busybox) 2>&1) \
     || { c_ok=0; printf '%s\n' "$rc_out" | grep STALE | sed 's/^/    /' >&2; }
   g "G24 learn corpus covers the surface exactly ($(printf '%s' "$rc_out" | sed -n 's/^learn: refcheck: //p' | tail -1))" "$([ "$c_ok" -eq 1 ] && echo ok || echo FAIL)"
 
@@ -1243,9 +1252,9 @@ G73
   local st_out st_ok=1 lsh asu=""
   [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && asu="sudo -u $SUDO_USER"
   lsh=$($asu mktemp -d); $asu ln -sf "$PWD/busybox" "$lsh/sh"
-  st_out=$($asu env --default-signal=PIPE PATH="$PWD/root/bin" LEARN_ROOT="$PWD/learn" LEARN_SH="$lsh/sh" \
+  st_out=$($asu env --default-signal=PIPE PATH="$PWD/root/bin" LEARN_ROOT="$LEARN_TREE" LEARN_SH="$lsh/sh" \
            XDG_STATE_HOME="$lsh/state" HOME="$lsh/home" NO_COLOR=1 \
-           ./busybox ash learn/learn selftest 2>&1) || st_ok=0
+           ./busybox ash "$LEARN_TREE/learn" selftest 2>&1) || st_ok=0
   printf '%s\n' "$st_out" | grep -v '^learn: ' >&2 || true
   g "G25 $(printf '%s' "$st_out" | sed -n 's/^learn: //p' | tail -1)" \
     "$([ "$st_ok" -eq 1 ] && echo ok || echo FAIL)"
@@ -1255,9 +1264,9 @@ G73
   # only checkable because the program surface is fixed at build time. a
   # busybox bump that adds a flag lands in neither set and stops the build.
   local cv_out cv_ok=1
-  cv_out=$(PATH="$PWD/root/bin:$PATH" LEARN_ROOT="$PWD/learn" LEARN_SH="$lsh/sh" \
+  cv_out=$(PATH="$PWD/root/bin:$PATH" LEARN_ROOT="$LEARN_TREE" LEARN_SH="$lsh/sh" \
            XDG_STATE_HOME="$lsh/state" HOME="$lsh/home" NO_COLOR=1 \
-           ./busybox ash learn/learn coverage 2>&1) || cv_ok=0
+           ./busybox ash "$LEARN_TREE/learn" coverage 2>&1) || cv_ok=0
   local cv_t cv_s cv_u
   cv_t=$(printf '%s\n' "$cv_out" | awk '$1 == "taught"   {print $2}')
   cv_s=$(printf '%s\n' "$cv_out" | awk '$1 == "skipped"  {print $2}')
@@ -1272,9 +1281,9 @@ G73
   # violations the first time it ran -- awk and cut used three levels before
   # they were taught, and printf used in four.
   local or_out or_ok=1
-  or_out=$(LEARN_ROOT="$PWD/learn" LEARN_SH="$lsh/sh" \
+  or_out=$(LEARN_ROOT="$LEARN_TREE" LEARN_SH="$lsh/sh" \
            XDG_STATE_HOME="$lsh/state" HOME="$lsh/home" NO_COLOR=1 \
-           ./busybox ash learn/learn order 2>&1) || or_ok=0
+           ./busybox ash "$LEARN_TREE/learn" order 2>&1) || or_ok=0
   printf '%s\n' "$or_out" | grep -v '^learn: ' >&2 || true
   g "G27 $(printf '%s' "$or_out" | sed -n 's/^learn: //p' | tail -1)" \
     "$([ "$or_ok" -eq 1 ] && echo ok || echo FAIL)"
@@ -1310,7 +1319,7 @@ G73
       printf '    %s: this shell runs it exactly as bash does -- not a bashism\n' "$bz_l" >&2
       bz_bad=$((bz_bad + 1))
     fi
-  done < learn/bashisms
+  done < "$LEARN_TREE/bashisms"
   [ "$bz_n" -gt 0 ] || { printf '    learn/bashisms has no rows\n' >&2; bz_bad=$((bz_bad + 1)); }
   g "G62 learn/bashisms rows this shell really lacks ($bz_n checked)" \
     "$([ "$bz_bad" -eq 0 ] && echo ok || echo FAIL)"
@@ -1323,9 +1332,9 @@ G73
   # is the ledger: a floor per level, or an exemption with one of three reasons.
   # the floor is a ratchet, so lowering one is a diff someone has to write.
   local cp_out cp_ok=1
-  cp_out=$(LEARN_ROOT="$PWD/learn" LEARN_SH="$lsh/sh" \
+  cp_out=$(LEARN_ROOT="$LEARN_TREE" LEARN_SH="$lsh/sh" \
            XDG_STATE_HOME="$lsh/state" HOME="$lsh/home" NO_COLOR=1 \
-           ./busybox ash learn/learn compose 2>&1) || cp_ok=0
+           ./busybox ash "$LEARN_TREE/learn" compose 2>&1) || cp_ok=0
   printf '%s\n' "$cp_out" | grep -v '^learn: ' >&2 || true
   g "G63 $(printf '%s' "$cp_out" | sed -n 's/^learn: //p' | tail -1)" \
     "$([ "$cp_ok" -eq 1 ] && echo ok || echo FAIL)"
@@ -1352,7 +1361,7 @@ G73
   # arsenal's missions are the same page on the same screen. (the c track's
   # unit pages and lesson: pages are held to the same 19 by its own lint,
   # c_lint, which G25 runs -- they need c_reflow to be measured as drawn.)
-  for br_f in learn/levels/* arsenal/levels/*; do
+  for br_f in "$LEARN_TREE"/levels/* arsenal/levels/*; do
     br_n=$(sed -n 's/^brief: \{0,1\}//p' "$br_f" | tr -d '`' | fold -s -w 76 | wc -l)
     [ "$br_n" -gt "$br_worst" ] && br_worst=$br_n
     if [ "$br_n" -eq 0 ]; then
@@ -1387,7 +1396,7 @@ q = os.path.join(home, ".local/state/learn/fumbles")
 os.makedirs(os.path.dirname(q), exist_ok=True)
 open(q, "w").close()
 env = dict(os.environ, HOME=home, ENV=root + "/root/etc/shrc",
-           LEARN_ROOT=root + "/learn", TERM="xterm", PS1="", PS1_CMD="")
+           LEARN_ROOT=os.environ["LEARN_TREE"], TERM="xterm", PS1="", PS1_CMD="")
 env.pop("XDG_STATE_HOME", None); env.pop("HISTFILE", None)
 pid, fd = pty.fork()
 if pid == 0:
@@ -1429,17 +1438,17 @@ G51
   # taught by then. this is what makes "a challenge track that stops getting
   # harder" a build failure instead of a slow disappointment.
   local ch_out ch_ok=1
-  ch_out=$(LEARN_ROOT="$PWD/learn" LEARN_SH="$lsh/sh" \
+  ch_out=$(LEARN_ROOT="$LEARN_TREE" LEARN_SH="$lsh/sh" \
            XDG_STATE_HOME="$lsh/state" HOME="$lsh/home" NO_COLOR=1 \
            PATH="$PWD/root/bin:$PATH" \
-           ./busybox ash learn/learn challenge check 2>&1) || ch_ok=0
+           ./busybox ash "$LEARN_TREE/learn" challenge check 2>&1) || ch_ok=0
   printf '%s\n' "$ch_out" | grep -v '^learn: ' >&2 || true
   g "G29 $(printf '%s' "$ch_out" | sed -n 's/^learn: //p' | tail -1)" \
     "$([ "$ch_ok" -eq 1 ] && echo ok || echo FAIL)"
 
   # not a gate: hint coverage and wording variety are judgment calls, and a
   # hard gate on them would breed filler. printed here so drift is visible.
-  LEARN_ROOT="$PWD/learn" ./busybox ash learn/learn lint 2>/dev/null \
+  LEARN_ROOT="$LEARN_TREE" LEARN_LINT_WORDS='' ./busybox ash "$LEARN_TREE/learn" lint 2>/dev/null \
     | sed -n 's/^learn: /  /p' || true
 
   rm -rf "$lsh"

@@ -809,7 +809,9 @@ if cmdline_has xos.test; then
 	printf 'abduco-child-alive: '; [ -s /tmp/tick ] && echo yes || echo no
 	# learn must describe the system that is actually running, not the one it was
 	# written against -- A12 reads these two back.
-	printf 'learn-refs: '; _n=0; for _f in /usr/share/learn/ref/*; do [ -e "$_f" ] && _n=$((_n+1)); done; echo "$_n"
+	# a page for a command this system does not ship stays in the corpus (its
+	# cards hide here) and out of the list, so count what is here
+	printf 'learn-refs: '; _n=0; for _f in /usr/share/learn/ref/*; do _c=${_f##*/}; [ "$_c" = dot ] && _c=.; [ -e "$_f" ] && command -v "$_c" >/dev/null 2>&1 && _n=$((_n+1)); done; echo "$_n"
 	printf 'learn-runs: '; _c=$(learn list 2>/dev/null | grep -c .); echo "${_c:-0}"
 	printf 'learn-ref-ls: '; learn ref ls 2>/dev/null | head -1 | grep . || echo MISSING
 	# xos's own verbs are documented like every borrowed tool -- prove the pages

@@ -1,0 +1,87 @@
+# the flags of the pages only xos has (learn-xos/ref) that its cards do not drill, and why.
+# merged after cmdchamp's own skip by build/rootfs.sh learntree.
+ftpget -v       # verbose
+ftpput -v       # verbose
+arp -a          # every entry is shown anyway
+arp -v          # nothing extra to say in this implementation
+arp -H          # ether is the only hardware type here
+arp -A          # inet is the only family here; selecting it is a no-op
+abduco -l       # login-shell flag; xos has one user and no login(1)
+abduco -f       # force-attach, only meaningful after an unclean detach
+ash -c
+ash -e
+ash -i
+ash -l
+ash -s
+ash -u
+ash -x
+arp -p          # dump the raw arp table format
+blockdev --flushbufs
+blockdev --getra
+blockdev --getss
+blockdev --getsz
+blockdev --rereadpt
+blockdev --setbsz
+blockdev --setra
+blockdev --setrw
+udhcpc -A
+udhcpc -a[MSEC]
+udhcpc -b
+udhcpc -B
+udhcpc -C
+udhcpc -F
+udhcpc -o
+udhcpc -O
+udhcpc -p
+udhcpc -r
+udhcpc -S
+udhcpc -v
+udhcpc -V
+udhcpc -x
+ipcalc -h         # emit hostname; the address math is the point
+microcom -d       # inter-character delay, a tuning knob
+microcom -X       # disable special-character handling
+mke2fs -b       # block size
+mke2fs -i       # inode ratio
+mke2fs -I       # inode size
+mke2fs -n       # dry run
+mkdosfs -v      # verbose
+dropbear -s      # disable password logins -- already compiled out on xos
+dropbear -w      # disable root password logins -- ditto, no passwords at all
+dropbear -g      # disable root password logins -- ditto
+dbclient -l      # username as a flag; user@host is the form taught
+dbclient -N      # forward ports without a shell; -L teaches forwarding
+dbclient -R      # remote-to-local forward; -L teaches the idea
+dbclient -J      # proxy through a command, a jump-host nicety
+dbclient -f      # background after auth
+learn -k         # learn's own keyword search; the menu teaches learn itself
+udhcpc -a        # arping duplicate check; udhcpc reconfigures the live nic
+arping -A        # arp reply instead of request
+arping -U        # unsolicited announce; -D is the check worth running
+arping -b        # broadcast-only, never unicast
+arping -f        # quit on the first reply
+arping -q        # quiet
+udhcpc -R        # release the lease on exit
+udhcpc -t        # discover attempts before giving up
+udhcpc -T        # seconds between them
+tftp -b          # block size
+ipcalc -s        # silence errors
+cpio -F         # names a file instead of stdin/stdout; the < > redirect is taught
+cpio -0         # NUL-terminated input, pairs with find -print0
+cpio -L         # dereference symlinks when archiving
+cpio -R         # set owner on created files; root only
+cpio -m         # restore mtime; like tar -m, a knob
+cpio -p         # pass-through copy mode; -o/-i cover the archive idea
+cpio -u         # overwrite existing files on extract
+cpio -v         # verbose
+cpio --ignore-devno      # reproducible-archive knob
+cpio --renumber-inodes   # reproducible-archive knob
+blkdiscard -o           # byte offset into the device; -l bounds the range
+abduco -e        # the detach key is a preference
+ii -f            # the real-name field, cosmetic
+blockdev --getbsz  # fs block size; --getsize64 is what a disk card needs
+arp -D           # proxy-arp from the interface's own address
+ash      *      # alias -- the same shell under its other name; sh is what the corpus teaches
+cttyhack *      # absent -- allocates a controlling tty, and the grader has none
+tutorial *      # the greeter -- three pages that point at learn; nothing to drill, it is the on-ramp to the curriculum, not part of it
+clone    *      # danger -- copies over a whole disk; a drill that runs your answer must never wipe one

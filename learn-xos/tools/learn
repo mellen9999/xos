@@ -1,0 +1,17 @@
+#!/bin/sh
+# the tools track on the stick is the arsenal's own school: it lives on p3,
+# beside the tools it teaches, and the signed root carries only this door.
+t="${XOS_TOOLS:-$HOME/tools}"
+# `continue` is the shell menu's resume: the school's own menu resumes
+[ "${1:-}" = continue ] && shift
+if [ -f "$t/arsenal" ]; then set -- sh "$t/arsenal" learn "$@"
+elif command -v arsenal >/dev/null 2>&1; then set -- arsenal learn "$@"
+else
+	# a count asked for the menu: none yet, and nothing to say
+	[ "${1:-}" = list ] && exit 1
+	echo "  the arsenal is not set up here yet." >&2
+	echo "  on the stick it lives on the encrypted side: arsenal/provision.sh lays it down" >&2
+	echo "  on a pc: arsenal/install.sh, from the xos source" >&2
+	exit 1
+fi
+exec "$@"

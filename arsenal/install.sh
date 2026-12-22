@@ -1,6 +1,6 @@
 #!/bin/sh
 # install.sh -- put the arsenal (tool index + graded school) on this host as a
-# standalone `arsenal` command, no stick needed. the sibling of learn/install.sh.
+# standalone `arsenal` command, no stick needed. the shell school's own is cmdchamp.
 #
 # the corpus shares one dir with the carried tools (nmap, httpx, ...), exactly as
 # ~/tools does on the stick: the dispatcher indexes the tools there and the

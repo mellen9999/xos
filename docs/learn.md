@@ -1,5 +1,10 @@
 # learn
 
+`learn` is [cmdchamp](https://github.com/mellen9999/cmdchamp) -- the same game,
+the same bosses, the same progress file -- with the cards only xos can teach
+merged in: abduco, dropbear, ii and tlstunnel, the disk tools busybox carries,
+the read-only root and the signing chain. `cmdchamp` is the same command.
+
 the first boot greets you with `tutorial` -- three short pages that say where you
 are, how to keep more than one shell alive, and to run `learn` when ready. from
 there `learn` teaches the whole shipped command surface -- applets,
@@ -32,6 +37,7 @@ to hard; after its boss falls they come shuffled.
     learn CMD            same, shorthand
     learn -k WORD        search the corpus for a word
     learn list           every command xos ships
+    learn map            the skill map: every command and flag, filling in
     learn place          climb the curriculum, skip what you already know
     learn review         re-ask the weakest cards first
     learn daily          one hard question a day, boss rules, same for everyone
@@ -40,6 +46,7 @@ to hard; after its boss falls they come shuffled.
     learn project        write a program against a spec, graded by running it
     learn c [N]          the c track: read a lesson, write it in vi, it compiles and runs
     learn arsenal        the carried toolkit's school, once the arsenal is set up
+                         (also `learn tools`)
     learn shell          a shell in that same sandbox, to try things in
     learn autopsy        read your own shell history, name the drills that fit
     learn explain LINE   name every command in a shell line and the syntax in it
@@ -75,22 +82,28 @@ reference page for it, so a password, a hostname or a typo is not a name that ca
 be recorded -- that is the mechanism, not a filter. no argument, path, time or exit
 code is stored, ever, and nothing about it is on by default.
 
-`learn/install.sh` puts it on this host as a standalone command -- the corpus and
-the tree's own busybox, no stick needed. progress lives under `~/.local/state` and
-re-installing never costs you it. from a fresh clone that is two commands, and
-neither builds a kernel, a key or an image:
+the practice network some cards use off the stick needs namespaces, which this
+kernel leaves out on purpose; here those cards are asked all the same and graded
+on the line you type. a card for a command xos does not ship (curl, git, tmux) is
+not asked, and its level says so.
 
-    ./build.sh fetch && ./build.sh busybox   # the one binary learn grades against
-    ./learn/install.sh                       # -> ~/.local/bin/learn
+on a pc, cmdchamp itself is the standalone command: progress lives under
+`~/.local/state/learn` on both, so the file a stick writes reads the same in it.
 
-it is not a repo of its own, and that is the point. every claim learn makes is
-checked against the busybox THIS tree builds -- G24 holds the corpus to the
-applet and builtin list that binary reports, G26 to the flags its own `--help`
-documents, G25 runs the whole curriculum under it, G62 probes it for the bash
-constructs it does not have. split the two apart and each of those gates becomes
-a comparison against whatever busybox happened to be lying around, which is
-exactly how `learn/builtins` went stale the last time something here was
-maintained by hand.
+the source is two directories. `learn/` is cmdchamp's repo, pinned with
+`git subtree`: a fix to the engine or a shared card goes to cmdchamp and comes
+back with `git subtree pull --prefix=learn --squash`, and ci refuses a `learn/`
+edited here (learn-pin). `learn-xos/` is what only xos teaches -- card fragments
+appended to the level they name, its own missions, pages for commands only it
+ships, their skip rows, the builtin and verb lists, the `learn` door. the build
+merges the two (`./build.sh learntree`), and the merged tree is what ships and
+what every gate reads.
+
+every claim learn makes is still checked against the busybox THIS tree builds --
+G24 holds the corpus to the applet and builtin list that binary reports and every
+flag its own `--help` lists to a page or a skip row, G26 to every flag taught or
+retired, G25 runs the whole curriculum under it, G62 probes it for the bash
+constructs it does not have.
 
 everything shipped is documented and nothing documented is unshipped -- both
 directions are build gates, not intentions.

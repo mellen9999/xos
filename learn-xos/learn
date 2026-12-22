@@ -1,0 +1,24 @@
+#!/bin/sh
+# learn (and cmdchamp, the same file) -- the shell curriculum on the stick.
+# the engine and the corpus are cmdchamp's (learn/, a pinned copy of its repo)
+# with xos's own cards, pages and missions merged in at build (learn-xos/,
+# build/rootfs.sh learntree). this sets the few things that differ here and
+# hands over: the engine reads them, and names nothing of xos itself.
+R=/usr/share/learn
+export LEARN_ROOT="$R" LEARN_NAME="${0##*/}"
+# no package manager: a card whose command is not on the stick says so
+export LEARN_NOPKG="is not part of xos"
+# the toolkit school lives on p3 beside its tools, never on the signed root:
+# `learn tools` (and `learn arsenal`) open it through this
+export LEARN_TOOLS="$R/xos-tools"
+# the c track compiles with the arsenal's tcc, run through xexec (p3 is noexec)
+_t="${XOS_TOOLS:-$HOME/tools}"
+if [ -z "${LEARN_CC:-}" ] && [ -f "$_t/xexec" ] && [ -f "$_t/cc/cc" ]; then
+	export LEARN_CC="sh $_t/xexec -t $_t/cc cc" LEARN_RUN="sh $_t/xexec -t"
+fi
+unset _t
+# a vault boot keeps nothing past poweroff
+[ -e /tmp/.xos-vault ] && export LEARN_NOKEEP=1
+# /etc/shrc carries the prompt hook that feeds learn fumbles
+export LEARN_HOOKED=1
+exec /bin/sh "$R/learn" "$@"

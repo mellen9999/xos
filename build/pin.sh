@@ -609,22 +609,24 @@ pin() {
   cat image.sha256
 }
 
-# seed the learn corpus from the built busybox's OWN help text. busybox help is
-# compiled per-config, so this is the exact flag set THIS build ships -- a ref
-# generated any other way could document a flag that is not there. seeded
-# entries are committed and then improved by hand; this only fills gaps, it
-# never overwrites prose someone wrote.
+# seed a page for each command the build ships that the learn corpus has none
+# for -- not cmdchamp's (learn/, pinned upstream), not xos's own (learn-xos/) --
+# from the built busybox's OWN help text. busybox help is compiled per-config,
+# so this is the exact flag set THIS build ships -- a ref generated any other
+# way could document a flag that is not there. seeded pages land in learn-xos/ref,
+# are committed and then improved by hand; this only fills gaps, it never
+# overwrites prose someone wrote.
 seed() {
-  say "seeding learn/ref from the built binaries"
+  say "seeding learn-xos/ref from the built binaries"
   [ -f busybox ] || { echo "FAIL: busybox not built -- run ./build.sh busybox" >&2; return 1; }
-  mkdir -p learn/ref
+  mkdir -p learn-xos/ref
   local a n=0 kept=0 help
   # NOTE: several applets exit non-zero on --help ('[' evaluates it as a test
   # expression), so every help call is guarded -- under `set -e` + pipefail an
   # unguarded one aborts the loop after the first applet and silently seeds
   # nothing. that is the same class of bug the `yes |` note above records.
   for a in $(./busybox --list | sort); do
-    if [ -f "learn/ref/$a" ]; then
+    if [ -f "learn/ref/$a" ] || [ -f "learn-xos/ref/$a" ]; then
       kept=$((kept + 1))
       continue
     fi
@@ -634,19 +636,19 @@ seed() {
     fi
     printf '%s
 %s
-' "$a" "$help" > "learn/ref/$a"
+' "$a" "$help" > "learn-xos/ref/$a"
     n=$((n + 1))
   done
   # non-busybox binaries have no --help convention worth scraping; stub them so
   # G24 names what still needs prose instead of silently passing.
   for a in $EXTRA_BINS; do
-    if [ -f "learn/ref/$a" ]; then
+    if [ -f "learn/ref/$a" ] || [ -f "learn-xos/ref/$a" ]; then
       kept=$((kept + 1))
       continue
     fi
     printf '%s
 TODO: write this entry by hand.
-' "$a" > "learn/ref/$a"
+' "$a" > "learn-xos/ref/$a"
     n=$((n + 1))
   done
   printf '  seeded %d new, kept %d existing
