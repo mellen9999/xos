@@ -955,6 +955,8 @@ env.pop("COLUMNS", None); env.pop("LINES", None)
 pid, fd = pty.fork()
 if pid == 0:
     os.execve(bb, [bb, "ash", os.environ["LEARN_TREE"] + "/learn", "ref", "cut"], env)
+# the page's own summary line, so the check follows its wording
+want = " ".join(open(os.environ["LEARN_TREE"] + "/ref/cut").read().split("\n")[3].split()[1:3]).encode()
 # an exit alone proved nothing: a learn that died on its first line, or a
 # busybox path that does not exist, exits at once too. it must exit 0 AND
 # have drawn the page it was asked for.
@@ -974,7 +976,7 @@ while time.time() < end:                  # answer nothing, ever
                 out += b
         except OSError: pass
         sys.exit(0 if os.WIFEXITED(st) and os.WEXITSTATUS(st) == 0
-                 and b"selected fields" in out else 1)
+                 and want in out else 1)
 os.kill(pid, 9); sys.exit(1)
 G36
   g "G36 learn starts on a terminal that answers nothing" "$g36"
@@ -1138,6 +1140,9 @@ G73
       # (nothing executable lives there), and /var/run is the legacy alias
       # of /run. anything else is an executable under a name nobody declared.
       case "$(readlink "$x")" in busybox|dropbearmulti|/tmp/*|/run) continue ;; esac
+      # ... and a link to a declared program is it under a second name
+      # (cmdchamp is learn)
+      case " $EXTRA_BINS " in *" $(readlink "$x") "*) continue ;; esac
     fi
     undecl=$((undecl+1)); printf '    undeclared executable in image: %s\n' "$x" >&2
   done <<< "$(find root \( -type f -o -type l \) -perm -0100 2>/dev/null)"
@@ -1256,7 +1261,7 @@ G73
            XDG_STATE_HOME="$lsh/state" HOME="$lsh/home" NO_COLOR=1 \
            ./busybox ash "$LEARN_TREE/learn" selftest 2>&1) || st_ok=0
   printf '%s\n' "$st_out" | grep -v '^learn: ' >&2 || true
-  g "G25 $(printf '%s' "$st_out" | sed -n 's/^learn: //p' | tail -1)" \
+  g "G25 $(printf '%s' "$st_out" | sed -n 's/^learn: \(.* questions in .*\)/\1/p' | tail -1)" \
     "$([ "$st_ok" -eq 1 ] && echo ok || echo FAIL)"
 
   # G26 -- every documented flag is taught or explicitly retired in learn/skip.

@@ -243,17 +243,18 @@ loginproof() {
 # page carries) were exactly that for months. the floor is derived from the
 # engine's own text, so a file the engine starts reading fails here until it
 # ships. exceptions, named: compose (a build-time ledger, G63), .. (a tree run
-# inside a checkout finds pkgs one up; this one has its own) and tools
-# (cmdchamp's tools track; the stick opens the arsenal's school, xos-tools).
+# inside a checkout finds pkgs one up; this one has its own), tools
+# (cmdchamp's tools track; the stick opens the arsenal's school, xos-tools)
+# and lab (the practice network needs namespaces this kernel has not got).
 learnship() {
   say "learn ships what the engine reads"
   local lref f lmiss=""
   lref=$(grep -ohE '\$\{?ROOT\}?/[A-Za-z0-9_.-]+' learn/learn learn/lib/* 2>/dev/null | sed -E 's/^\$\{?ROOT\}?\///' | sort -u)
   [ -n "$lref" ] && [ -n "$LEARN_SHIP" ] || { echo "  FAIL: could not read the engine's references or LEARN_SHIP" >&2; return 1; }
   for f in $lref; do
-    # compose: a build-time ledger (G63); tools: the stick's is xos-tools
+    # compose: a build-time ledger (G63); tools: the stick's is xos-tools; lab: no namespaces here
     # ..: the pkgs table one dir up, for a tree run from inside a checkout
-    case "$f" in compose|tools|..) continue ;; esac
+    case "$f" in compose|tools|lab|..) continue ;; esac
     case " $(echo $LEARN_SHIP) " in *" $f "*) ;; *) lmiss="$lmiss $f" ;; esac
   done
   if [ -z "$lmiss" ]; then printf '  %s names read by the engine, all shipped\n' "$(printf '%s\n' "$lref" | grep -c .)"; return 0; fi
