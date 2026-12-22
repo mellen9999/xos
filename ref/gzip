@@ -1,0 +1,13 @@
+gzip
+Usage: gzip [-cfkdt] [FILE]...
+
+Compress files (or stdin) with gzip.
+
+	-d	decompress
+	-c	write to stdout, leave the file alone
+	-f	overwrite an existing .gz
+	-k	keep the original file
+	-t	test the file's integrity, write nothing
+
+full manual: man gzip
+See also: gunzip, bzip2, xz, tar

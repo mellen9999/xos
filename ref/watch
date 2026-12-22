@@ -1,0 +1,13 @@
+watch
+Usage: watch [-n SEC] [-tx] PROG ARGS
+
+Run PROG over and over and show its output, refreshing in place.
+
+	-n SEC	seconds between runs (default 2)
+	-t	leave out the header line
+	-x	run PROG directly instead of through sh -c
+
+Quit with ctrl-c.
+
+full manual: man watch
+See also: sleep, top

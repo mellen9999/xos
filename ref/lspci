@@ -1,0 +1,10 @@
+lspci
+Usage: lspci [-mk]
+
+List PCI devices.
+
+	-m	machine-readable output
+	-k	show the kernel driver in use
+
+full manual: man lspci
+See also: lsusb, lsblk

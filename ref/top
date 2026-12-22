@@ -1,0 +1,19 @@
+top
+Usage: top [-bH] [-n COUNT] [-d SECONDS]
+
+Show the busiest processes, refreshed on a timer.
+
+	-b	plain text, no live screen: for pipes and scripts
+	-n COUNT	quit after COUNT updates
+	-d SECONDS	time between updates
+	-H	show threads, not just processes
+
+Keys while it runs:
+	P, M, N, T	sort by CPU, memory, pid, time
+	R	reverse the sort
+	H	toggle threads
+	1	toggle one line per CPU
+	q	quit
+
+full manual: man top
+See also: ps, pgrep

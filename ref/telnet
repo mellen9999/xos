@@ -1,0 +1,13 @@
+telnet
+Usage: telnet [-a] [-l USER] HOST [PORT]
+
+Open a plain-text, interactive connection to a host and port.
+
+	-a	try to log in automatically, using $USER
+	-l USER	try to log in automatically as USER
+
+Nothing is encrypted; use ssh for logins. telnet is still handy for
+checking that a port answers.
+
+full manual: man telnet
+See also: ssh, nc

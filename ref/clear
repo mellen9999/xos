@@ -1,0 +1,7 @@
+clear
+Usage: clear
+
+Clear the terminal screen.
+
+full manual: man clear
+See also: reset

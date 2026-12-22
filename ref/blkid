@@ -1,0 +1,15 @@
+blkid
+Usage: blkid [DEVICE]...
+
+Print the UUID, label and filesystem type of block devices.
+
+It reads each device's superblock, so it reports what is really on the
+disk rather than what a config file says.
+
+	blkid	every device it can see
+	blkid /dev/sda1	just that one
+
+Some systems only show everything to root.
+
+full manual: man blkid
+See also: lsblk, mount, df

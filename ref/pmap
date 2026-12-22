@@ -1,0 +1,10 @@
+pmap
+Usage: pmap [-xq] PID...
+
+Show how a process's memory is laid out.
+
+	-x	extended: more columns per mapping
+	-q	quiet: leave out the header and footer
+
+full manual: man pmap
+See also: ps, top

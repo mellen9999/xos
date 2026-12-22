@@ -1,0 +1,13 @@
+split
+Usage: split [-b N[k|m] | -l N] [-a N] [INPUT [PREFIX]]
+
+Cut a file into pieces by size or by line count.
+
+Pieces are named PREFIX followed by letters: xaa, xab, ... if no PREFIX.
+
+	-b N[k|m]	pieces of N bytes (k = kilo, m = mega)
+	-l N	pieces of N lines
+	-a N	use N letters in each piece's suffix
+
+full manual: man split
+See also: cat, head

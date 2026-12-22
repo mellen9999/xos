@@ -1,0 +1,15 @@
+cut
+Usage: cut {-b|-c LIST | -f LIST [-d SEP] [-s]} [FILE]...
+
+Print selected columns or fields of each line.
+
+LIST is numbers and ranges, comma separated: 2-5, 4-, -3.
+
+	-b LIST	keep only these bytes
+	-c LIST	keep only these characters
+	-d SEP	field delimiter, one character (default is TAB)
+	-f LIST	keep only these fields
+	-s	drop lines that contain no delimiter (otherwise they pass through)
+
+full manual: man cut
+See also: awk, paste, sort

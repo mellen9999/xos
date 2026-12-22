@@ -1,0 +1,16 @@
+sqlmap
+Usage: sqlmap -u 'URL?param=1' --batch [--dbs]
+
+Automated sql-injection: it probes a parameter for injectable points, then, if
+one exists, extracts the databases, tables and rows behind it. A python
+tool, installed as the `sqlmap` command.
+
+	-u 'URL?p=1'   the target url with a testable parameter
+	--batch        take the default answer to every prompt
+	--dbs          list the databases it can reach
+	-D db -T tbl --dump   dump a specific table
+
+Only against an application you own or are authorised to test. In this school
+the target is always `127.0.0.1`.
+
+See also: nuclei, ffuf, python3

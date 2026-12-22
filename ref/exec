@@ -1,0 +1,13 @@
+exec
+Usage: exec [COMMAND [ARG]...]
+
+Replace the shell process with COMMAND, keeping the same PID.
+
+A shell builtin: there is no fork and no return. With no command, apply
+its redirections to the current shell instead.
+
+	exec 3<&0	open fd 3 as a copy of stdin
+	exec > log.txt	send everything the script prints from here on to a file
+
+full manual: man bash
+See also: eval, exit

@@ -1,0 +1,15 @@
+head
+Usage: head [-n N] [-c N] [-qv] [FILE]...
+
+Print the first lines of each file (ten, unless told otherwise).
+
+With more than one FILE, each is preceded by a header naming it.
+
+	-n N	print the first N lines
+	-n -N	print everything except the last N lines
+	-c N	print the first N bytes
+	-q	never print headers
+	-v	always print headers
+
+full manual: man head
+See also: tail, sed, cat

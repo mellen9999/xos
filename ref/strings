@@ -1,0 +1,12 @@
+strings
+Usage: strings [-fo] [-t o|d|x] [-n LEN] [FILE]...
+
+Print the runs of printable text found inside a binary file.
+
+	-f	put the file name before each string
+	-o	put the offset, in octal, before each string
+	-t o|d|x	put the offset before each string, in octal, decimal or hex
+	-n LEN	only strings at least LEN characters long (default 4)
+
+full manual: man strings
+See also: od, grep

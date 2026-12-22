@@ -1,0 +1,29 @@
+sed
+Usage: sed [-i[SFX]] [-nrE] [-f FILE]... [-e CMD]... [FILE]...
+or: sed [-i[SFX]] [-nrE] CMD [FILE]...
+
+Edit a stream of text, line by line, with short commands.
+
+	-e CMD	add CMD to the script
+	-f FILE	add the commands in FILE to the script
+	-i[SFX]	edit in place; SFX keeps a backup with that suffix
+	-n	print nothing unless a command (like p) says to
+	-r,-E	extended regular expressions
+
+With no -e or -f, the first argument is the script. The rest are input
+files, or standard input if there are none.
+
+Commands:
+	s/RE/REPL/FLAGS	replace matches of RE with REPL
+		FLAGS: g (every match on the line), I (ignore case), p (print)
+	p	print the line
+	d	delete the line
+
+Addresses choose which lines a command applies to:
+	N	line number N
+	$	the last line
+	/RE/	lines matching RE
+	N,M	lines N through M
+
+full manual: man sed
+See also: awk, grep, tr

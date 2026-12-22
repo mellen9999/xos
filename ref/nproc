@@ -1,0 +1,10 @@
+nproc
+Usage: nproc [--all] [--ignore=N]
+
+Print how many CPUs this process may use.
+
+	--all	count every CPU installed, usable or not
+	--ignore=N	leave N of them out
+
+full manual: man nproc
+See also: top

@@ -1,0 +1,20 @@
+xargs
+Usage: xargs [OPTIONS] [PROG ARGS]
+
+Build command lines from standard input and run PROG with them.
+
+	-0	items end in NUL, not whitespace (pairs with find -print0)
+	-a FILE	read items from FILE instead of stdin
+	-o	reopen stdin as /dev/tty for the command
+	-r	do not run the command at all if there is no input
+	-t	print each command to stderr before running it
+	-p	ask before running each command
+	-E STR,-e[STR]	stop reading input at the item STR
+	-I STR	run once per line, putting the line wherever STR appears
+	-n N	pass at most N arguments per command
+	-s N	keep each command line under N bytes
+	-P N	run up to N commands at once
+	-x	quit if a command line would be longer than the -s limit
+
+full manual: man xargs
+See also: find, parallel

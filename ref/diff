@@ -1,0 +1,28 @@
+diff
+Usage: diff [-abBdiNqrTstw] [-L LABEL] [-S FILE] [-U LINES] FILE1 FILE2
+
+Compare files line by line and print the differences.
+
+-U (or -u for three lines of context) prints the unified format that
+patch and every code review tool understand.
+
+	-a	treat all files as text
+	-b	ignore changes in the amount of whitespace
+	-B	ignore changes that only add or remove blank lines
+	-d	try harder to find a smaller set of changes
+	-i	ignore case differences
+	-L LABEL	show LABEL instead of the file name in the header
+	-N	treat a missing file as empty
+	-q	say only whether the files differ
+	-r	compare directories recursively
+	-S FILE	when comparing directories, start at FILE
+	-T	line up tabs by putting a tab in front of the content
+	-s	say when two files are the same
+	-t	expand tabs to spaces in the output
+	-U LINES	unified output with LINES lines of context
+	-w	ignore all whitespace
+
+Exit status: 0 same, 1 different, 2 trouble.
+
+full manual: man diff
+See also: cmp, patch, comm

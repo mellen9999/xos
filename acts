@@ -1,0 +1,18 @@
+# learn/acts -- the visible arc. the levels are a flat 00..N on disk; this file
+# groups them into acts so the climb is felt, not just numbered. it is a DISPLAY
+# layer only: it changes no ordering, unlocks nothing, and every gate ignores it.
+#
+# one act per line, tab-separated:  FROM  TO  NAME  INTRO
+#   FROM TO  the inclusive level-number range the act covers (bare integers)
+#   NAME     the act's title (lowercase, terse)
+#   INTRO    one line, shown once, the first time you cross into the act
+#
+# ranges must be contiguous and cover every level; a level in no act simply
+# gets no intro and no header, which is a hole worth seeing, not a crash.
+0	3	hello	you wake at a blank prompt. nothing down here knows you yet. learn to move, to look, to read -- the first floor of the machine.
+4	10	plumbing	deeper. small programs, each with one job, chained by pipes into one. this is the unix idea, and every boss below is built from it.
+11	16	the language	the shell stops being a list of commands and starts talking back. an editor first, then variables, tests, loops and whole scripts -- now you write it.
+17	22	running things	below the language, things are alive. who may touch what, what is running and how to stop it, doing it to everything, packing it up and proving it arrived whole.
+23	26	the wire	the machine is not alone. interfaces, addresses, open doors, data leaving in the clear and sealed. someone is always listening.
+27	30	the metal	down where the bytes live: raw bytes, the disks under them, the hardware, and the account that can do anything. it rewards care and punishes haste.
+31	34	the deep end	past ROOT there is still a floor. not new tools -- the tricks that make the ones you carry do more than you thought.

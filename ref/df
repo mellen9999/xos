@@ -1,0 +1,16 @@
+df
+Usage: df [-PkhTai] [-B SIZE] [-t TYPE] [FILESYSTEM]...
+
+Show free and used space on mounted filesystems.
+
+	-P	POSIX output format, one line per filesystem
+	-k	1024-byte blocks (the default)
+	-h	human readable (1K 243M 2G)
+	-T	show the filesystem type
+	-t TYPE	only filesystems of this type
+	-a	include pseudo and empty filesystems
+	-i	show inode use, not space
+	-B SIZE	scale sizes by SIZE
+
+full manual: man df
+See also: du, mount, lsblk

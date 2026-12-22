@@ -1,0 +1,11 @@
+readlink
+Usage: readlink [-fnv] FILE
+
+Print where a symbolic link points.
+
+	-f	follow every link in the path and print the final, absolute result
+	-n	do not print the trailing newline
+	-v	complain when FILE is not a link
+
+full manual: man readlink
+See also: realpath, ln, ls

@@ -1,0 +1,13 @@
+hostname
+Usage: hostname [-sidf] [HOSTNAME | -F FILE]
+
+Show or set the machine's name.
+
+	-s	the name without the domain
+	-i	the addresses it resolves to
+	-d	the DNS domain name
+	-f	the fully qualified name
+	-F FILE	set the name from FILE
+
+full manual: man hostname
+See also: uname, ip

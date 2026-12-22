@@ -1,0 +1,24 @@
+nsenter
+Usage: nsenter [OPTIONS] [PROG ARGS]
+
+Run a program inside another process's namespaces.
+
+	-t PID	the process whose namespaces to join
+	-m[FILE]	join the mount namespace
+	-u[FILE]	join the UTS (hostname) namespace
+	-i[FILE]	join the System V IPC namespace
+	-n[FILE]	join the network namespace
+	-p[FILE]	join the PID namespace
+	-U[FILE]	join the user namespace
+	-S UID	run as this uid inside it
+	-G GID	run as this gid inside it
+	--preserve-credentials	keep your own uid and gid
+	-r[DIR]	set the root directory
+	-w[DIR]	set the working directory
+	-F	do not fork before running PROG
+
+With FILE, join the namespace that file stands for; without it, take it
+from the -t process. Needs root for most of these.
+
+full manual: man nsenter
+See also: unshare, ps

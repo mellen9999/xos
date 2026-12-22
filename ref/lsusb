@@ -1,0 +1,7 @@
+lsusb
+Usage: lsusb
+
+List USB devices.
+
+full manual: man lsusb
+See also: lspci, lsblk

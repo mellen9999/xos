@@ -1,0 +1,15 @@
+init
+dhcpcd
+irqbalance
+stunnel
+chronyd
+sshd
+nginx
+httpd
+cron
+rsyslogd
+dbus
+agetty
+wg
+watchdog
+klogd

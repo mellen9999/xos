@@ -1,0 +1,12 @@
+echo
+Usage: echo [-n] [ARG]...
+
+Print the arguments separated by spaces, followed by a newline.
+
+	-n	no trailing newline
+
+For anything with escapes or leading dashes, prefer printf -- echo's
+handling of those differs between shells and is not portable.
+
+full manual: man echo
+See also: printf, cat

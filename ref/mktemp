@@ -1,0 +1,18 @@
+mktemp
+Usage: mktemp [-dqtu] [-p DIR] [TEMPLATE]
+
+Make a temporary file or directory and print its name.
+
+TEMPLATE ends in XXXXXX, which is replaced with random characters, e.g.
+/tmp/nameXXXXXX. With no TEMPLATE a name like tmp.XXXXXXXXXX is made.
+
+	-d	make a directory, not a file
+	-q	no error messages if it fails
+	-t	put the name under the temp directory
+	-p DIR	put the name under DIR
+	-u	only print a name, create nothing (racy: avoid in scripts)
+
+The temp directory is -p DIR, else $TMPDIR, else /tmp.
+
+full manual: man mktemp
+See also: touch, mkdir

@@ -1,0 +1,520 @@
+# flags the curriculum deliberately does not drill, and why.
+#
+# this file exists so that "we only teach the useful stuff" is a decision on
+# the record instead of a gap nobody noticed. every flag the ref corpus
+# documents is either taught by a question or listed here. `learn coverage`
+# fails the build on anything in neither, so a tool update that adds a flag
+# stops the build until someone rules on it.
+#
+# format:  <command> <flag>   # reason
+#
+# the reasons collapse to six kinds:
+#   alias      -- a second spelling of a flag we already teach
+#   verbose    -- output chattiness, no new capability
+#   compat     -- accepted for other implementations, no-op or near enough
+#   absent     -- the feature it drives is missing from common builds
+#   danger     -- works, but has no place in a drill that runs your answer
+#   pending    -- documented, drillable, and owed a card. the only reason
+#                 that is a promise rather than a decision: it keeps the
+#                 gate green while the cards are written, and every line
+#                 carrying it is meant to be deleted by the commit that
+#                 teaches the thing. a pending line that outlives the
+#                 branch it was added on is a gap nobody noticed, which is
+#                 the exact failure this whole file exists to prevent.
+#
+# a whole command is retired with `*` in the flag field: `<command> *`. that
+# retires the command as a unit, which is a different claim from retiring one
+# of its flags, and both can be on the record at once.
+
+# ── chattiness and confirmation: real, but nothing to learn ──
+chmod -c        # verbose
+chmod -f        # verbose
+chmod -v        # verbose
+cp -v           # verbose
+mv -v           # verbose
+ln -v           # verbose
+rm -v           # verbose
+mount -v        # verbose
+head -v         # verbose
+head -q         # verbose
+tail -v         # verbose
+tail -q         # verbose
+readlink -v     # verbose
+md5sum -w       # verbose
+sha1sum -w      # verbose
+sha256sum -w    # verbose
+sha512sum -w    # verbose
+diff -s         # verbose
+
+# ── second spellings of something already drilled ──
+cp -R           # alias of -r
+cp -P           # the default; -L is the one worth knowing
+grep -R         # alias of -r
+grep -H         # the default when more than one file is named
+grep -h         # verbose
+bzip2 -d        # bunzip2 is the command that means this
+gzip -d         # gunzip is the command that means this
+bunzip2 -c      # zcat is the command that means this
+find -H         # symlink-follow nuance; -L is the one to know
+find -amin      # -mmin is the one that matters in triage
+find -atime     # atime is unreliable on a read-only root
+find -cmin      # ctime nuance, rarely the question
+find -ctime     # as above
+find -ipath     # -iname and -path cover the idea
+find -inum      # inode identity is taught through ln and stat
+find -samefile  # as above
+find -links     # as above
+
+# ── compat: accepted, no effect worth teaching ──
+df -P           # POSIX output form, same information
+df -k           # the default unit
+df -B           # the unit df already reports in; -B 1024 changes nothing
+du -k           # the default unit
+route -A        # inet is the only family here; selecting it is a no-op
+du -l           # hard-link accounting nuance
+less -~         # display nicety
+less -E         # display nicety
+less -F         # display nicety
+less -m         # display nicety
+less -M         # display nicety
+mount -f        # dry run, for scripts that will not run here
+mount -T        # alternate fstab path; the drills never mount from fstab
+hostname -F     # sets from a file; the root is read-only
+nproc --ignore  # arithmetic on a number you already have
+
+# ── the feature is missing from common builds ──
+nc -l           # listen mode; the netcats disagree on its flags, so the cards only dial out
+ls --color[     # emitted by --help as a bracketed form, not a usable flag
+
+# ── works, but not inside a drill that executes your answer ──
+find -delete    # taught as a concept in the archives level, never executed
+halt -f         # every question here would end the session
+halt -n
+poweroff -f
+poweroff -n
+reboot -f
+reboot -n
+
+mount -O        # filters an -a mount by option; the drills never mount from fstab
+
+# ── nc ──
+# there are several netcats (openbsd, gnu, nmap's ncat and more) and their
+# flags disagree; the cards use the one form they share, `nc HOST PORT`.
+
+# ── test/[ ──
+# test and [ are the same command with a different closing token. the operators
+# are drilled on [ in the test level; listing them twice would double every
+# question to no purpose. -d and -e are the exception, drilled on test itself:
+# the bracket-free spelling a portable script uses has to be met once.
+test -f
+test -L
+test -n
+test -r
+test -w
+test -x
+test -s
+test -z
+
+# ── the shell's own flags ──
+# sh -e/-u/-x are the same switches as `set -e/-u/-x`, which the exit-status
+# level drills. teaching both spellings teaches nothing twice.
+sh -e
+sh -u
+sh -x
+sh -i           # interactive; you are already in one
+sh -l           # login shell; a drill runs one command, never a login
+sh -s           # read the script from stdin
+
+# ── flags for features a drill never touches ──
+mount -a        # mounts everything in fstab; the drills never mount from fstab
+umount -d       # frees a loop device on unmount; paired with losetup, not taught
+umount -r       # remount read-only if the unmount fails
+umount -t       # filter by filesystem type, only useful with -a
+fdisk -b        # sector size override
+fdisk -C        # cylinder count override -- geometry, obsolete on anything modern
+fdisk -H
+fdisk -S
+fdisk -u        # sectors rather than cylinders; already the default
+setsid -c       # set the controlling terminal; a boot-time job, not a drill
+sync -f         # sync the filesystem holding a file; -d covers the idea
+tee -i          # ignore interrupts
+wget -Y         # proxy on/off
+xargs -o        # reopen stdin as /dev/tty, for interactive children
+xargs -x        # exit if the size limit is exceeded; -s sets it
+vi -c           # run an ex command on open
+free -g         # gigabytes; -h picks the unit for you
+du -H           # follow symlinks named on the command line
+du -L           # follow every symlink
+strings -f      # prefix each line with the filename, only useful over many files
+flock -u        # drop a lock held by an earlier command in the same script
+
+# ── second spellings and aliases ──
+rm -R           # alias of -r
+cp -H           # -L is the one worth knowing
+cp -L
+cp -d           # implied by -a
+cp -l           # hardlink instead of copy
+cp -s           # symlink instead of copy
+cp -t           # destination-first form, for xargs
+cp -T           # treat the destination as a file, never a directory
+cp -u           # copy only when newer
+mv -t
+mv -T
+ln -T
+ln -S           # backup suffix
+ln -b           # make a backup of what is replaced
+ln -n           # treat a symlinked directory as a file
+rmdir --ignore-fail-on-non-empty
+touch -a        # atime only; unreliable on a read-only root
+touch -m        # mtime only; plain touch sets both
+touch -h        # act on the symlink itself
+touch -t        # timestamp in a numeric format; -d reads a real date
+mktemp -p       # choose the parent directory
+mktemp -t       # treat the template as relative to TMPDIR
+sort -b         # ignore leading blanks
+sort -d         # dictionary order
+sort -g         # general numeric, for floats and exponents
+sort -M         # month-name order
+sort -s         # stable sort
+sort -z         # NUL-separated records
+uniq -f         # skip leading fields before comparing
+uniq -s         # skip leading characters
+uniq -z         # NUL-separated
+tail -s         # poll interval for -f
+cat -A          # show all control characters
+cat -t          # show tabs
+cat -v          # show nonprinting
+gzip -t         # test integrity; gunzip -t is the spelling taught
+bzip2 -f
+bzip2 -k
+bzip2 -t
+bunzip2 -f
+bunzip2 -k
+gunzip -f
+gunzip -k
+tar -a          # pick compression by file extension
+tar -h          # follow symlinks when creating
+tar --lzma
+tar -m          # do not restore mtime
+tar -o          # do not restore owner
+tar -k          # never overwrite an existing file
+tar -X          # exclude patterns from a file
+tar --to-command
+unzip -j        # junk paths
+unzip -K        # keep setuid bits
+unzip -n        # never overwrite
+unzip -q        # quiet
+unzip -x        # exclude
+diff -a         # treat everything as text
+diff -b         # ignore changes in the amount of whitespace
+diff -B         # ignore blank lines
+diff -d         # try harder for a minimal diff
+diff -L         # label for the header
+diff -N         # treat absent files as empty
+diff -S         # start at a named file when recursing
+diff -t         # expand tabs
+diff -T         # prefix with a tab
+pkill -e
+pkill -n
+pkill -o
+pkill -P
+pkill -s
+pkill -v
+pgrep -s
+kill -SIG       # a placeholder in --help for any signal name, not a flag
+find -newer     # -mtime and -mmin cover time in the triage level
+
+# ── udhcpc: a boot-time daemon, not something typed by hand ──
+# init runs it. the flags below tune lease behaviour and vendor options; the
+# level teaches the handful you would ever use at a prompt.
+
+# ── ls display niceties ──
+# ls has the widest flag surface of anything here and the level drills the
+# fifteen that change what you can SEE. these change how it is printed.
+ls --full-time                  # full timestamp; -l plus a sort key is enough
+ls --group-directories-first    # ordering preference
+ls -H                           # follow a symlink named on the command line
+ls -L                           # follow every symlink; -l shows the target anyway
+ls -v                           # natural-number ordering within names
+ls -w                           # force an output width
+ls -X                           # sort by extension
+
+# ── recon tools: niche flags on tools drilled for their core use ──
+# ping -4 / traceroute -4 are the default; -6 selects ipv6. the drills run
+# with no network but loopback, where v4 is all a card needs.
+ping -4         # alias
+ping -6         # ipv6 select -- the drills stay on v4 loopback
+traceroute -4   # alias
+traceroute -6   # ipv6 select -- the drills stay on v4 loopback
+fuser -4          # ipv4-only socket filter, for the network mode fuser is rarely used in
+fuser -6
+fuser -s          # already drilled: silent, exit-status only
+fuser -SIGNAL     # a --help placeholder for any signal, not a literal flag
+killall -q        # quiet; already the drilled idea on pkill
+pidof -o          # omit a pid; -s is the discriminator worth knowing
+pmap -q           # quiet, drop header/footer; -x is the informative one
+
+# ── mkfs tuning knobs ──
+# the level teaches making a filesystem and labelling it. these tune internals
+# you set once in a blue moon and look up when you do.
+mkfs.ext4 -b       # block size
+mkfs.ext4 -i       # inode ratio
+mkfs.ext4 -I       # inode size
+mkfs.ext4 -n       # dry run
+mkfs.vfat -v      # verbose
+
+
+# ── usage-line flags ──
+# these surfaced when flags_of learned to read the Usage: line itself -- six
+# refs (od the worst) document flags nowhere else, and they had been invisible
+# to coverage since the start. each is retired on purpose or noted as a
+# future lesson.
+date -s          # sets the system clock; danger: it changes the clock for every program on the machine
+flock -c         # run a shell string; the direct PROG form is taught
+hash -r          # drop the shell's command cache, a debugging one-off
+ifconfig -a      # legacy tool kept for compat; ip addr is the taught spelling
+ln -t            # target-dir flag; ln TARGET DIR is the form taught
+losetup -a       # loop-device admin: root and real block devices only
+losetup -c       # ditto
+losetup -d       # ditto
+ls -C            # column layout knob; the default already columnates
+ls -c            # sort by ctime; -t mtime sort is the taught idea
+ls -u            # sort by atime; ditto
+nslookup -debug  # verbose resolver trace; needs live dns to mean anything
+nslookup -type   # query type selector; needs live dns to grade
+od -a            # legacy selector; od -t is the taught spelling
+od -b            # ditto
+od -c            # ditto
+od -d            # ditto
+od -f            # ditto
+od -h            # ditto
+od -i            # ditto
+od -l            # ditto
+od -o            # ditto
+od -s            # ditto
+od -x            # ditto
+od -S            # minimum string length, strings(1) territory
+od -v            # do not fold repeated lines
+od -w            # bytes per output line, a formatting knob
+route -host      # legacy tool kept for compat; ip route is the taught spelling
+route -net       # ditto
+
+# ── newer flags on commands already taught ──
+# each is a lookup, not by-heart
+watch -x                 # exec instead of sh -c; quoting nuance, look it up
+
+# ── 2026-09-13 cull: real, supported, and not worth a card ──
+# every flag below works. none of them does anything the card teaching its
+# sibling does not already do, or it is a knob you look up on the day you need
+# it. a curriculum that drills all of them is not more complete, it is longer.
+
+# a unit or a single field, where the whole is already taught
+free -b          # bytes; -h is the one you read
+free -k          # ditto
+free -m          # ditto
+du -b            # ditto, against du -h
+du -m            # ditto
+df -a            # pseudo-filesystems in the list; noise on a repair
+uname -i         # one field of uname -a
+uname -o         # ditto
+uname -p         # ditto
+uname -s         # ditto
+uname -v         # ditto
+id -G            # every group id; id and id -g carry the question
+id -r            # real rather than effective; su/sudo territory, absent here
+hostname -d      # domain half of hostname -f
+seq -w           # pad to equal width; a formatting knob
+wc -L            # longest line length; a curiosity, not a count
+
+# a second way to print the same bytes
+hexdump -b       # octal bytes; -C is the dump anyone reads
+hexdump -c       # ditto, characters
+hexdump -d       # ditto, decimal
+hexdump -o       # ditto, octal shorts
+hexdump -x       # ditto, hex shorts
+hexdump -f       # format string from a file; -e is the taught spelling
+cat -b           # number nonblank lines only; -n is the one to know
+strings -o       # offset in octal; -t is the taught, legible form
+date -R          # rfc-2822 output; -I is the format worth having
+stat -t          # terse one-line output; -c FMT is the scriptable form
+uniq -w          # compare only the first N characters; -f/-s territory
+
+# a knob on a network tool, where the tool itself is the lesson
+traceroute -f    # first ttl to probe
+traceroute -F    # set don't-fragment
+traceroute -p    # base udp port
+traceroute -q    # probes per hop
+traceroute -r    # bypass the routing table
+traceroute -t    # type of service byte
+traceroute -z    # pause between probes
+ping -A          # adaptive interval; -i is the interval you choose
+ping -p          # payload pattern
+ping -t          # ttl to set
+telnet -a        # attempt automatic login
+wget -U          # user agent string
+wget --post-file # post a file's contents; --post-data is the taught half
+lspci -m         # machine-readable output; -k names the driver, which is why you look
+dmesg -c         # clear the ring buffer after printing -- destroys evidence
+dmesg -r         # raw, with facility numbers left in
+dmesg -s         # buffer size to read
+xargs -E         # end-of-file string
+xargs -p         # prompt before each run; -t shows what ran
+xargs -s         # max command-line length
+mktemp -q        # quiet
+watch -t         # hide the header line
+
+# ── flags on the recovery/forensics tools ──
+# the tools themselves are taught; these are the knobs that add no capability
+# a sibling card does not already carry, or that a concept card names in prose.
+
+# xz family: unxz and xzcat ARE xz -d and xz -dc, so their flags are the same
+# lesson twice; xz -f overwrites without asking.
+xz -f           # danger -- replaces the input's place without confirming
+unxz -c         # xzcat is this spelling
+unxz -f         # danger, and force is not drilled anywhere
+unxz -k         # keep-input is drilled on xz
+unxz -t         # test-integrity is drilled on xz
+
+
+# chattr/lsattr: the +/-/= modifier carries the attributes (i, a, ...) that are
+# the whole point; lsattr just reads them back, so its flags are display knobs.
+chattr -+        # the [-+=Aac...] modifier cluster, a --help token, not a flag
+chattr -R       # recurse; the attribute is the lesson
+chattr -p       # set a project number; niche
+chattr -v       # set a version/generation number; niche
+lsattr -R       # recurse
+lsattr -a       # include dotfiles
+lsattr -d       # list a directory's own attrs, not its contents
+lsattr -l       # spell the flag names out; cosmetic
+lsattr -p       # show project id
+lsattr -v       # show version/generation number
+
+# shred: -n/-u/-z shape the overwrite; -f/-s are guards and a size knob.
+shred -f        # chmod to force writability; a guard, not the idea
+shred -s        # write exactly SIZE bytes; the file's own length is the default
+
+# script: -a/-c/-q/-t shape the recording; -f flushes.
+script -f       # flush after every write; a durability knob
+
+# nsenter: -t plus the mount/net/pid namespaces carry it; the rest select the
+# same way (uts/ipc/user) or set credentials and directories.
+nsenter --preserve-credentials  # leave uids/gids untouched; a credential knob
+nsenter -F      # don't fork before exec; a process-handling corner
+nsenter -G      # set gid in the namespace; a credential knob
+nsenter -S      # set uid in the namespace; a credential knob
+nsenter -U[FILE] # user namespace; unshare -r is the taught user-ns lesson
+nsenter -i[FILE] # sysv ipc namespace; -m/-n/-p carry the idea
+nsenter -r[DIR]  # set root dir; chroot is the taught idea
+nsenter -u[FILE] # uts namespace; -m/-n/-p carry the idea
+nsenter -w[DIR]  # set working dir; a convenience knob
+
+# unshare: -r and the mount/net/pid namespaces carry it; long spellings repeat
+# the short flags, and the rest are the same select-a-namespace idea.
+unshare --ipc[         # long spelling of -i, itself covered by -m/-n/-p
+unshare --mount[       # long spelling of -m
+unshare --mount-proc[  # mount /proc first; named in the pid-namespace card's prose
+unshare --net[         # long spelling of -n
+unshare --pid[         # long spelling of -p
+unshare --propagation  # set mount propagation; a mount-namespace knob
+unshare --setgroups    # gate the setgroups syscall; a user-namespace knob
+unshare --user[        # long spelling of -U; -r maps to root and implies it
+unshare --uts[         # long spelling of -u
+unshare -U      # user namespace; -r maps you to root inside it and implies -U
+unshare -i      # sysv ipc namespace; -m/-n/-p carry the idea
+unshare -u      # uts namespace; -m/-n/-p carry the idea
+
+# hwclock: -s/-w/-u are the read/write/timezone; the rest pick a device or an
+# alternate spelling.
+hwclock -f              # name a specific rtc device
+hwclock -l              # assume the rtc is local time; -u (UTC) is the taught one
+hwclock --systz         # set the kernel timezone; a one-off boot knob
+
+
+# mountpoint: -q gives the scriptable exit status; the rest print device ids.
+mountpoint -d           # print the filesystem's major:minor
+mountpoint -x           # print a device's major:minor instead of testing a dir
+
+# fallocate/truncate: -l and -s set the size; -o/-c are offset and a create-guard.
+fallocate -o            # offset of the range; -l sets its length
+truncate -c             # refuse to create a missing file; -s is the size itself
+
+# ── 2026-09-27 cull: a card for it taught nothing a sibling card does not ──
+# third pass, same bar as the 09-13 one: every flag below works, and every one
+# is either the default, a second spelling, or a knob you look up the day you
+# need it. the flag that carries the lesson is named in the reason.
+
+# the default, or a second spelling of it
+flock -x         # exclusive is flock's default lock
+sed -r           # alias of -E, which is drilled
+awk -e           # the program as a plain argument is the same thing
+cut -b           # the same bytes as -c for ascii; -c is the one taught
+killall -l       # a second way to print kill -l
+gunzip -c        # zcat is the command for this
+xargs -a         # a < redirect does it, and is drilled everywhere
+tar --overwrite  # already what extracting a file does
+tar --no-same-permissions  # already the default when not root
+netstat -r       # route -n prints the same table
+command -V       # type answers the same question
+id -n            # whoami
+uname -n         # hostname
+
+# one tool carries the lesson for its siblings
+md5sum -c        # sha256sum -c is the check; md5 and sha1 exist for old hashes
+sha1sum -c       # ditto
+sha512sum -c     # ditto
+[ -a             # obsolescent in POSIX; [ ] && [ ] is the portable spelling
+[ -o             # ditto, [ ] || [ ]
+
+# a knob you look up the day you need it
+command -p       # default-PATH lookup, a corner case
+mktemp -u        # names without creating -- the unsafe half of mktemp
+tty -s           # [ -t 0 ] is the idiom
+ls -x            # a column-layout knob, like ls -C
+sort -i          # ignore control characters, a curiosity
+split -a         # suffix width
+mkfifo -m        # mode at create, drilled on mkdir -m
+wget -o          # 2> does it
+cryptsetup --verbose  # verbose
+route -e         # netstat-style columns; route -n is the table
+traceroute -i    # a knob on a tool where the tool is the lesson
+traceroute -s    # ditto
+
+# ── whole commands. the flag field is `*`. ──
+#
+# the eight flagless pages here were invisible to `learn coverage` until
+# it counted commands as well as flags: flags_of returns nothing for
+# `trap HANDLER SIGNAL`, so they contributed nothing to the denominator and
+# could never read as holes.
+
+halt     *      # danger -- halt, poweroff and reboot are one program; all three are banned by the answer fence, so none is drilled
+history  *      # absent -- prints nothing outside an interactive shell
+times    *      # verbose -- all-zero cpu time in a one-shot answer; it asserts nothing
+
+poweroff *      # danger -- same program as halt/reboot; a drill that runs your answer cannot ask for it
+reboot   *      # danger -- same program as halt/poweroff, same fence
+awk -f           # the program from a file instead of the command line; the one-liner form is what gets drilled
+ps -T           # thread view; not every ps has it
+top -H          # per-thread view; thread views differ between systems
+netstat -a       # older tool; ss -a is the taught spelling
+netstat -e       # older tool; ss -e is the taught spelling
+netstat -u       # older tool; ss -u is the taught spelling
+netstat -w       # older tool; ss -w is the taught spelling
+netstat -x       # older tool; ss -x is the taught spelling
+netstat -W       # wide columns; ss never truncates
+su -c            # one command as root is sudo's job, taught there
+su -l            # the same as the lone dash
+su -m            # keep the environment; a login shell is the lesson
+su -p            # the same as -m
+su -s            # pick a shell; cosmetic
+tracepath -m     # a hop cap; the practice network is one hop, so it changes nothing you can see
+traceroute -I    # icmp probes; with no firewall in the way they trace the same path as udp
+traceroute -w    # a per-probe wait; every hop answers at once, so there is nothing to wait for
+kill -15        # same signal as a bare kill; -1 teaches the by-number form
+nsenter -n[FILE] # network namespace; -m carries the idea
+nsenter -p[FILE] # pid namespace; -m carries the idea
+read -p         # compat -- not in every shell (dash has no -p); the card asks with printf, then read
+zip -j        # junk paths
+zip -q        # quiet
+telnet -l       # one older-machines card is enough; ssh is the way in
+xxd -l        # a length knob; the plain dump is the lesson
+xxd -p        # plain hex without the text column

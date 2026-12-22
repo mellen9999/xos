@@ -1,0 +1,13 @@
+logger
+Usage: logger [-s] [-t TAG] [-p PRIO] [MESSAGE]
+
+Write MESSAGE (or stdin) to the system log.
+
+	-s	also print it to stderr
+	-t TAG	tag the entry (defaults to your user name)
+	-p PRIO	priority, as a number or a FACILITY.LEVEL pair
+
+	logger -t backup -p user.warn "disk nearly full"
+
+full manual: man logger
+See also: journalctl, dmesg

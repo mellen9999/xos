@@ -1,0 +1,9 @@
+nohup
+Usage: nohup COMMAND [ARG]...
+
+Run a command that keeps going after you log out.
+
+Output that would go to a terminal is written to nohup.out instead.
+
+full manual: man nohup
+See also: setsid, wait

@@ -1,0 +1,10 @@
+rmdir
+Usage: rmdir [-p] DIRECTORY...
+
+Remove directories, but only empty ones.
+
+	-p	also remove each parent that is left empty
+	--ignore-fail-on-non-empty	do not complain about directories that still hold files
+
+full manual: man rmdir
+See also: rm, mkdir

@@ -1,0 +1,12 @@
+ulimit
+Usage: ulimit [-f SIZE] [-a]
+
+Show or set resource limits for the shell.
+
+Shell builtin. The limit also applies to everything the shell starts.
+
+	-a	show all current limits
+	-f SIZE	cap the size of files it may write at SIZE blocks
+
+full manual: man bash
+See also: ps, top

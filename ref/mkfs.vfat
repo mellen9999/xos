@@ -1,0 +1,12 @@
+mkfs.vfat
+Usage: mkfs.vfat [-v] [-n LABEL] BLOCKDEV [BLOCKS]
+
+Make a FAT filesystem on a device or a file.
+
+	-n LABEL	volume label
+	-v	say what is being done
+
+This wipes whatever the device held. Check the name twice.
+
+full manual: man mkfs.fat
+See also: mkfs.ext4, mount

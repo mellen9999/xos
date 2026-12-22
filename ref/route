@@ -1,0 +1,14 @@
+route
+Usage: route [-ne] [-A inet[6]] [{add|del} [-net|-host] TARGET [netmask MASK]
+	[gw GATEWAY] [metric N] [mss BYTES] [window BYTES] [reject] [IFACE]]
+
+Show or change the kernel routing table.
+
+	-n	numbers, not names: skip DNS lookups
+	-e	more columns, in netstat's layout
+	-A inet[6]	address family to use
+
+The older tool; `ip route` is its replacement.
+
+full manual: man route
+See also: ip, netstat

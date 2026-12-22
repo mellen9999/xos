@@ -1,0 +1,12 @@
+zstd
+Usage: zstd [-d] [-c] FILE   |   zstd -19 FILE
+
+Compresses and decompresses zstandard streams -- the format many images,
+firmware and payloads arrive in. Fast, and its
+high levels squeeze hard.
+
+	-d          decompress
+	-c          write to stdout (pipe it on, e.g. `| tar xf -`)
+	-19         a high compression level when packing
+
+See also: file, tar
