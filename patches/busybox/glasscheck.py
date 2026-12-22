@@ -367,7 +367,9 @@ def school_run(term, rows=24, cols=80):
         t, raw = (Glass(term, rows, cols) if row else Dumb(rows, cols)), Dumb(rows, cols)
         pid, m, d = spawn(argv, term, rows, cols, [], env)
         both = Tee(t, raw)
-        drain(m, both, 2.0)
+        # quiet past the terminal probes (two reads of 0.3s at most): a key
+        # typed while one waits is taken for the terminal's answer
+        drain(m, both, 3.0, quiet=0.8)
         for k in keys:
             typed(m, both, k)
             drain(m, both, 0.6)
@@ -404,7 +406,7 @@ def spawn(argv, term, rows, cols, files, env=None, prog=None):
     return pid, m, d
 
 
-def drain(m, term, t, sent=None):
+def drain(m, term, t, sent=None, quiet=0.08):
     end = time.time() + t
     while True:
         w = end - time.time()
@@ -419,7 +421,7 @@ def drain(m, term, t, sent=None):
         if sent is not None:
             sent[0] += len(data)
         term.feed(data)
-        end = time.time() + 0.08
+        end = time.time() + quiet
 
 
 def finish(pid, d):

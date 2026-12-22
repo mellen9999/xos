@@ -1,7 +1,7 @@
 ---
 q: see which macs this machine already knows about -- %show% the `arp` cache
 a: arp
-out: \) at .*\[
+why: live-net
 ref: arp
 teach: arp
 hint: arp with no arguments lists the whole cache
