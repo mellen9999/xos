@@ -234,15 +234,28 @@ verity() {
 # (learn-xos/), written whole to .learn and swapped in at the end. the merge
 # is additive and loud: a card fragment goes after the cards of the level it
 # names, which must exist; a mission is added or replaces cmdchamp's of that
-# name (xos plays the version written for it); a page may only add a command
-# cmdchamp has no page for; skip rows join cmdchamp's. card keys are
-# level/index#template and the engine re-homes a moved index by template, so
-# a progress file from the old learn finds its cards again.
+# name (xos plays the version written for it); a page in ref/ may only add a
+# command cmdchamp has no page for, one in ref-over/ must replace one (the
+# applet here is a smaller tool of the same name); skip rows join cmdchamp's.
+# learn-xos/drop names cmdchamp cards the stick cannot run (LEVEL then the
+# card's first answer, exactly); each must match one card, or the row is stale.
+# card keys are level/index#template and the engine re-homes a moved index by
+# template, so a progress file from the old learn finds its cards again.
 learntree() {
   local t="$LEARN_TREE" f n
   [ -f learn/learn ] && [ -d learn-xos/levels ] \
     || { echo "FAIL: learntree needs learn/ (cmdchamp) and learn-xos/" >&2; return 1; }
   rm -rf "$t.new" && mkdir -p "$t.new" && cp -R learn/. "$t.new/" || return 1
+  grep -v '^[[:space:]]*\(#\|$\)' learn-xos/drop | while read -r n f; do
+    [ -f "$t.new/levels/$n" ] || { echo "FAIL: learn-xos/drop: $n names no cmdchamp level" >&2; exit 1; }
+    awk -v a="a: $f" 'BEGIN { RS = "\n---\n"; ORS = "" }
+      { sub(/\n+$/, ""); k = 0; m = split($0, l, "\n"); for (i = 1; i <= m; i++) if (l[i] ~ /^a: /) { k = (l[i] == a); break } }
+      NR > 1 && k { hit++; next }
+      { printf "%s%s", (out++ ? "\n---\n" : ""), $0 }
+      END { print "\n"; exit hit != 1 }' "$t.new/levels/$n" > "$t.new/.drop" \
+      || { echo "FAIL: learn-xos/drop: no one card in $n answers $f" >&2; exit 1; }
+    mv "$t.new/.drop" "$t.new/levels/$n"
+  done || return 1
   for f in learn-xos/levels/*; do
     n=${f##*/}
     [ -f "$t.new/levels/$n" ] || { echo "FAIL: learn-xos/levels/$n names no cmdchamp level" >&2; return 1; }
@@ -253,6 +266,10 @@ learntree() {
   cp learn-xos/scenarios/* "$t.new/scenarios/" || return 1
   for f in learn-xos/ref/*; do
     [ ! -e "$t.new/ref/${f##*/}" ] || { echo "FAIL: learn-xos/ref/${f##*/} would replace cmdchamp's page" >&2; return 1; }
+    cp "$f" "$t.new/ref/" || return 1
+  done
+  for f in learn-xos/ref-over/*; do
+    [ -e "$t.new/ref/${f##*/}" ] || { echo "FAIL: learn-xos/ref-over/${f##*/} replaces no cmdchamp page -- it belongs in learn-xos/ref" >&2; return 1; }
     cp "$f" "$t.new/ref/" || return 1
   done
   # skip rows join cmdchamp's, less any of its rows for a flag an xos card

@@ -9,7 +9,6 @@ hint: tlstunnel takes - for stdin/stdout, then the host and port to wrap
 setup: the request is HEAD / HTTP/1.0, Host: @host@, Connection: close -- each line ends \r\n, then an empty line
 q: {send that request to @host@ on ``443`` through `tlstunnel`|pipe that request into `tlstunnel`, to @host@ on ``443``|hand that request to @host@ on ``443`` via `tlstunnel`}
 a: printf 'HEAD / HTTP/1.0\r\nHost: @host@\r\nConnection: close\r\n\r\n' | tlstunnel - @host@ 443
-a: echo -e 'HEAD / HTTP/1.0\r\nHost: @host@\r\nConnection: close\r\n\r\n' | tlstunnel - @host@ 443
 why: live-net
 ref: tlstunnel
 teach: tlstunnel

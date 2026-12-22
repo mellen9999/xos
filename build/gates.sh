@@ -1195,7 +1195,7 @@ G73
   # ... and every page xos adds is a shipped command. cmdchamp's own pages
   # for what xos does not ship stay: the engine hides their cards here and
   # says the command is not part of xos.
-  miss_cmd=$(ls -1 learn-xos/ref 2>/dev/null | sed 's/^dot$/./' | while read -r r; do
+  miss_cmd=$(ls -1 learn-xos/ref learn-xos/ref-over 2>/dev/null | grep -v ':$' | grep . | sed 's/^dot$/./' | while read -r r; do
       # -F: command names are literals. '[' is a real applet and an invalid regex.
       printf '%s\n' "$have_ap" | grep -qxF "$r" && continue
       printf '%s\n' "$builtins" | grep -qxF "$r" && continue
@@ -1208,7 +1208,7 @@ G73
   local stubs24
   # || true: no stub is grep's exit 1, which under set -e/pipefail would end
   # the whole gate run here instead of passing this check.
-  stubs24=$(grep -lE '^TODO: .*by hand\.$' learn-xos/ref/* 2>/dev/null | sed 's|^learn-xos/ref/||' | tr '\n' ' ' || true)
+  stubs24=$(grep -lE '^TODO: .*by hand\.$' learn-xos/ref/* learn-xos/ref-over/* 2>/dev/null | sed 's|^learn-xos/ref[^/]*/||' | tr '\n' ' ' || true)
   [ -z "$stubs24" ] || { c_ok=0; printf '    seeded stub(s) never written by hand: %s\n' "$stubs24" >&2; }
   # ... and every flag the built applet's own --help lists is on its page or
   # retired in skip (cmdchamp's skip, then learn-xos/skip). seed() never

@@ -1,0 +1,9 @@
+# cmdchamp cards the stick cannot run: LEVEL, then the card's first answer,
+# exactly as its a: line has it. build/rootfs.sh learntree drops them from the
+# merged tree; a row that matches no card fails the build.
+
+# lsblk here is busybox's: it lists devices and takes no options
+28-disks lsblk -o NAME,SIZE /dev/sdb
+28-disks lsblk -f
+28-disks lsblk -o NAME,SIZE,MOUNTPOINT
+29-the-machine lsblk -o NAME,TYPE

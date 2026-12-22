@@ -95,7 +95,9 @@ the source is two directories. `learn/` is cmdchamp's repo, pinned with
 back with `git subtree pull --prefix=learn --squash`, and ci refuses a `learn/`
 edited here (learn-pin). `learn-xos/` is what only xos teaches -- card fragments
 appended to the level they name, its own missions, pages for commands only it
-ships, their skip rows, the builtin and verb lists, the `learn` door. the build
+ships (`ref/`) or ships smaller (`ref-over/`, busybox's lsblk), the cmdchamp
+cards the stick cannot run (`drop`), skip rows, the builtin and verb lists,
+the `learn` door. the build
 merges the two (`./build.sh learntree`), and the merged tree is what ships and
 what every gate reads.
 

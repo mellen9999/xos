@@ -1,0 +1,11 @@
+lsblk
+Usage: lsblk [BLOCKDEV]...
+
+List block devices as a tree.
+
+Disks, their partitions, and what is mounted where, at a glance. This
+lsblk takes no options: blkid names each filesystem and its uuid, df -h
+shows how full a mount is.
+
+full manual: man lsblk
+See also: blkid, fdisk, df, mount
