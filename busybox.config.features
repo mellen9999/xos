@@ -36,5 +36,9 @@ FEATURE_PATH_TRAVERSAL_PROTECTION  # cpio, ar and rpm strip a leading / and
                       # extract, as tar and unzip always have (CVE-2023-39810):
                       # an archive cannot write outside the directory it is
                       # unpacked in. upstream leaves it off; debian turns it on.
+FLOAT_DURATION       # sleep 0.5, timeout 0.5: a fraction of a second, as every
+                     # other linux sleep takes. learn's cards wait 0.2s for a
+                     # background job to start; without it that sleep fails at
+                     # once and the job races the answer.
 USE_BB_CRYPT         # vlock: busybox's own crypt, sha512 only, not musl's every-algorithm one
 USE_BB_CRYPT_SHA     # (the lock-time passphrase is hashed with sha512)
