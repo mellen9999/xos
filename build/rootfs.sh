@@ -255,7 +255,20 @@ learntree() {
     [ ! -e "$t.new/ref/${f##*/}" ] || { echo "FAIL: learn-xos/ref/${f##*/} would replace cmdchamp's page" >&2; return 1; }
     cp "$f" "$t.new/ref/" || return 1
   done
-  { echo; cat learn-xos/skip; } >> "$t.new/skip" || return 1
+  # skip rows join cmdchamp's, less any of its rows for a flag an xos card
+  # teaches (cmdchamp retires netstat -a for ss -a; xos has no ss)
+  sed -n 's/^teach: \{0,1\}//p' learn-xos/levels/* learn-xos/scenarios/* \
+    | awk '{ for (i = 2; i <= NF; i++) print $1, $i }' | sort -u > "$t.new/.xos-taught"
+  awk 'NR == FNR { t[$0] = 1; next } /^[^#]/ && (($1 " " $2) in t) { next } { print }' \
+    "$t.new/.xos-taught" "$t.new/skip" > "$t.new/.skip" || return 1
+  { cat "$t.new/.skip"; echo; cat learn-xos/skip; } > "$t.new/skip" || return 1
+  rm -f "$t.new/.skip" "$t.new/.xos-taught"
   cp learn-xos/verbs learn-xos/builtins "$t.new/" && cp -R learn-xos/tools "$t.new/xos-tools" || return 1
+  # `learn version`: cmdchamp's release and the commit learn/ is pinned at, read
+  # from committed text only, so the image's bytes still follow from the source
+  local v up
+  v=$(sed -n 's/^pkgver=//p' learn/PKGBUILD)
+  up=$(git log --format='%b' -1 --grep='^git-subtree-dir: learn$' 2>/dev/null | sed -n 's/^git-subtree-split: \(.\{7\}\).*/\1/p')
+  echo "${v:-unknown}${up:+-g$up}-xos" > "$t.new/VERSION"
   rm -rf "$t" && mv "$t.new" "$t"
 }

@@ -242,7 +242,8 @@ loginproof() {
 # acts (the level groupings the climb is narrated by) and syn (the labels every
 # page carries) were exactly that for months. the floor is derived from the
 # engine's own text, so a file the engine starts reading fails here until it
-# ships. two exceptions, named: compose (a build-time ledger, G63) and tools
+# ships. exceptions, named: compose (a build-time ledger, G63), .. (a tree run
+# inside a checkout finds pkgs one up; this one has its own) and tools
 # (cmdchamp's tools track; the stick opens the arsenal's school, xos-tools).
 learnship() {
   say "learn ships what the engine reads"
@@ -251,7 +252,8 @@ learnship() {
   [ -n "$lref" ] && [ -n "$LEARN_SHIP" ] || { echo "  FAIL: could not read the engine's references or LEARN_SHIP" >&2; return 1; }
   for f in $lref; do
     # compose: a build-time ledger (G63); tools: the stick's is xos-tools
-    case "$f" in compose|tools) continue ;; esac
+    # ..: the pkgs table one dir up, for a tree run from inside a checkout
+    case "$f" in compose|tools|..) continue ;; esac
     case " $(echo $LEARN_SHIP) " in *" $f "*) ;; *) lmiss="$lmiss $f" ;; esac
   done
   if [ -z "$lmiss" ]; then printf '  %s names read by the engine, all shipped\n' "$(printf '%s\n' "$lref" | grep -c .)"; return 0; fi

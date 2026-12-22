@@ -54,7 +54,8 @@ speaks different words, a tampered one doesn't boot at all.
 ## on the stick
 
 - `tutorial` -- three pages: where you are and what to run next
-- `learn` -- the shell, taught by running what you type in a sandbox
+- `learn` -- the shell, taught by running what you type in a sandbox; it is
+  [cmdchamp](https://github.com/mellen9999/cmdchamp) with xos's own cards in (`cmdchamp` works too)
 - `learn c` -- c, from `main` to a shell of your own
 - `help` -- the commands; `help <alarm>` says what an alarm means and what to do
 - `arsenal learn` -- the carried field toolkit, once it is laid down on p3

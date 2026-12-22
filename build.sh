@@ -137,7 +137,7 @@ IMAGE_MAX=8388608
 # reads (learnship holds this to the engine's own text), never cmdchamp's
 # installers, tests, packaging or its tools track
 LEARN_SHIP="learn lib ref pools levels scenarios projects c lab acts bashisms chains \
-  migrations phrases pkgs rekeys skip skip-syntax syn syntax vs builtins verbs hook.sh xos-tools"
+  migrations phrases pkgs rekeys skip skip-syntax syn syntax vs builtins verbs hook.sh xos-tools VERSION"
 # the merged tree (build/rootfs.sh learntree): exported, the python gates read it
 export LEARN_TREE="$PWD/.learn"
 SALT=56524c000000000000000000000000000000000000000000000000000000000a

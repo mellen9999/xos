@@ -85,3 +85,38 @@ ash      *      # alias -- the same shell under its other name; sh is what the c
 cttyhack *      # absent -- allocates a controlling tty, and the grader has none
 tutorial *      # the greeter -- three pages that point at learn; nothing to drill, it is the on-ramp to the curriculum, not part of it
 clone    *      # danger -- copies over a whole disk; a drill that runs your answer must never wipe one
+
+# flags the built applets list that cmdchamp's pages leave out (G24 refcheck)
+awk -f/-E       # emitted as a joined pair by --help, not a usable flag
+cut --output-delimiter   # output separator knob; -d is the taught half
+cut -D           # busybox-only, do not sort -f fields; a corner of a corner
+cut -F          # awk-style field splitting; awk is the tool for that
+cut -O           # busybox-only output delimiter spelling
+cut -n          # no-op in this implementation
+date -D          # input format for -d; busybox-only, and rarely needed
+df -m            # ditto, against df -h
+fdisk -s                 # print sizes and exit; blockdev/lsblk territory
+fdisk -t                 # force dos over a hybrid gpt; one-off recovery knob
+find -follow    # alias of -L
+find -ok        # interactive, would block the grader
+find -regex     # -name covers the shipped use
+hwclock --param-get     # read a raw rtc parameter
+hwclock --param-set     # write a raw rtc parameter
+less -R         # display nicety
+less -h          # backscroll cap, a tuning knob
+ls -lc          # -l plus a sort key we teach separately
+ls -lu          # as above
+ls -tc          # as above
+ls -tu          # as above
+md5sum -s        # quiet; sha256sum --status is the form taught
+mountpoint -n           # print the backing device name
+ping -W          # per-reply timeout; -w bounds the whole run
+pkill -l         # lists the signal names; kill -l is the one taught
+sha1sum -s       # quiet; sha256sum --status is the form taught
+sha256sum -s     # quiet; --status is the form taught, and every sha256sum has it
+sha512sum -s     # quiet; sha256sum --status is the form taught
+stat -l          # long listing; -c FMT is the taught, scriptable form
+top -m          # memory-order display; the sort keys cover it
+traceroute -l    # display the ttl of each packet
+traceroute -v    # verbose
+vi -H           # list vi's own build options
