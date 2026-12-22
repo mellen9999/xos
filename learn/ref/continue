@@ -1,6 +1,0 @@
-continue
-Usage: continue [N]
-
-Skip to the innermost loop's next iteration, or N levels out.
-
-See also: break

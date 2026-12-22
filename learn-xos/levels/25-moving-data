@@ -1,0 +1,126 @@
+---
+setup: tftp has no login and no encryption -- exactly what firmware on
+setup: embedded gear still expects; the remote file is file.txt throughout
+q: {fetch a file over `tftp` from @host@|download a file using `tftp` from @host@|use `tftp` to fetch a file from @host@}
+a: tftp -g -r file.txt @host@
+eg: tftp -g -r boot.bin legacy-switch.example.net
+why: live-net
+ref: tftp
+teach: tftp -g
+teach: tftp -r
+hint: -g gets a file, -r names which one
+---
+q: {upload @txt@ over `tftp` to @host@|send @txt@ up over `tftp` to @host@|use `tftp` to upload @txt@ to @host@}
+a: tftp -p -l @txt@ @host@
+eg: tftp -p -l firmware.bin legacy-switch.example.net
+why: live-net
+ref: tftp
+teach: tftp -p
+teach: tftp -l
+hint: -p puts a file, -l names the local file to send
+---
+setup: ftpget and ftpput both name the local file local.txt and the remote
+setup: one remote.txt, with secret as the password -- only the flag changes
+q: {fetch a file from the ftp server @host@|@host@ has the file -- get it with `ftpget`|use `ftpget` to pull a file from @host@}
+a: ftpget @host@ local.txt remote.txt
+why: live-net
+ref: ftpget
+teach: ftpget
+hint: ftpget takes the local name then the remote name, in that order
+---
+setup: local.txt and remote.txt are the names throughout, and secret is the password
+q: {fetch from @host@ via `ftpget` as @user@, with a password|download from @host@ via `ftpget`, authenticating as @user@|use `ftpget` with the username @user@ to fetch from @host@}
+a: ftpget -u @user@ -p secret @host@ local.txt remote.txt
+eg: ftpget -u svc-monitor -p hunter2 archive.example.net build.tar build.tar
+why: live-net
+ref: ftpget
+teach: ftpget -u
+teach: ftpget -p
+hint: -u sets the username, -p the password
+---
+setup: local.txt and remote.txt are the names throughout
+q: {fetch from @host@ on the non-standard `ftpget` port @port@|download via `ftpget` from @host@ listening on port @port@|use `ftpget` against @host@ on the non-default port @port@}
+a: ftpget -P @port@ @host@ local.txt remote.txt
+eg: ftpget -P 2121 archive.example.net build.tar build.tar
+why: live-net
+ref: ftpget
+teach: ftpget -P
+hint: -P picks the port instead of ftp's default 21
+---
+setup: local.txt and remote.txt are the names throughout
+q: {continue an interrupted `ftpget` download from @host@|resume an `ftpget` download from @host@ that got interrupted|pick an interrupted `ftpget` download from @host@ back up}
+a: ftpget -c @host@ local.txt remote.txt
+eg: ftpget -c archive.example.net build.tar build.tar
+why: live-net
+ref: ftpget
+teach: ftpget -c
+hint: -c continues a download from where it stopped
+---
+setup: remote.txt is the name @txt@ takes on the server
+q: {put @txt@ up on the ftp server @host@|send @txt@ up to the ftp server @host@|use `ftpput` to upload @txt@ to @host@}
+a: ftpput @host@ remote.txt @txt@
+why: live-net
+ref: ftpput
+teach: ftpput
+hint: ftpput takes the remote name then the local name, in that order
+---
+setup: remote.txt is the name @txt@ takes on the server, and secret is the password
+q: {upload @txt@ to @host@'s `ftpput`, authenticating as @user@|send @txt@ to @host@ via `ftpput`, logged in as @user@|use `ftpput` as @user@ to upload @txt@ to @host@}
+a: ftpput -u @user@ -p secret @host@ remote.txt @txt@
+eg: ftpput -u svc-monitor -p hunter2 archive.example.net build.tar release.tar
+why: live-net
+ref: ftpput
+teach: ftpput -u
+teach: ftpput -p
+hint: -u sets the username, -p the password, same as ftpget
+---
+setup: remote.txt is the name @txt@ takes on the server
+q: {upload @txt@ to @host@ on `ftpput` port @port@|send @txt@ to @host@'s `ftpput` on port @port@|use `ftpput` against @host@:@port@ to send @txt@}
+a: ftpput -P @port@ @host@ remote.txt @txt@
+eg: ftpput -P 2121 archive.example.net build.tar release.tar
+why: live-net
+ref: ftpput
+teach: ftpput -P
+hint: -P picks the port instead of ftp's default 21
+---
+setup: nothing routes anywhere until an interface has an address -- ask
+setup: the network for one
+q: {ask for a dhcp lease on @iface@ with `udhcpc`|request a dhcp lease on @iface@ with `udhcpc`|use `udhcpc` to get a lease on @iface@}
+a: udhcpc -i @iface@
+why: live-net
+ref: udhcpc
+teach: udhcpc -i
+hint: -i names which interface to request a lease on
+---
+q: {get a `udhcpc` lease on @iface@ and exit rather than staying resident|grab a `udhcpc` lease on @iface@ then quit, instead of staying resident|request a `udhcpc` lease on @iface@ and exit immediately, no daemon}
+a: udhcpc -i @iface@ -q
+eg: udhcpc -i vlan10 -q
+why: live-net
+ref: udhcpc
+teach: udhcpc -q
+hint: -q exits once a lease is obtained instead of staying resident
+---
+q: {watch `udhcpc` negotiate a lease on @iface@ instead of it backgrounding|keep `udhcpc` on @iface@ in front of you instead of letting it daemonize|run `udhcpc` on @iface@ so you can watch it work, not backgrounded}
+a: udhcpc -i @iface@ -f
+eg: udhcpc -i vlan10 -f
+why: live-net
+ref: udhcpc
+teach: udhcpc -f
+hint: -f keeps udhcpc in the foreground instead of daemonizing
+---
+q: {exit rather than keep retrying `udhcpc` on @iface@ if no lease arrives|give up and exit if `udhcpc` gets no lease ever on @iface@|stop instead of retrying `udhcpc` on @iface@ forever, no lease showing}
+a: udhcpc -i @iface@ -n
+eg: udhcpc -i vlan10 -n
+why: live-net
+ref: udhcpc
+teach: udhcpc -n
+hint: -n exits immediately if no lease shows up, rather than retrying forever
+---
+setup: udhcpc only negotiates the lease -- something else has to apply the address and routes it hands back
+q: {run ``/usr/share/udhcpc/default.script`` on @iface@ once the lease arrives|name ``/usr/share/udhcpc/default.script`` to run when @iface@ gets a lease|have @iface@'s lease run ``/usr/share/udhcpc/default.script``}
+a: udhcpc -i @iface@ -s /usr/share/udhcpc/default.script
+eg: udhcpc -i vlan10 -s /tmp/udhcpc.script
+why: live-net
+ref: udhcpc
+teach: udhcpc -s
+hint: -s names a script to run once the lease is obtained

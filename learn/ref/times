@@ -1,8 +1,0 @@
-times
-Usage: times
-
-Print accumulated CPU time for the shell and its children.
-
-Shell builtin, covering processes it has waited on.
-
-See also: ps, top

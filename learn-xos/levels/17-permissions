@@ -1,0 +1,8 @@
+---
+setup: you want to check what an unprivileged account would see, not root
+q: {run `id` as the user ``nobody`` instead of as root|check what `id` looks like as ``nobody``, not root|see your identity as ``nobody`` would see it, not as root}
+a: setuidgid nobody id
+why: root
+ref: setuidgid
+teach: setuidgid
+hint: setuidgid USER PROG switches to USER's uid and gid, then runs PROG -- learn runs your answers this way

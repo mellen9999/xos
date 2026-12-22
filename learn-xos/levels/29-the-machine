@@ -1,0 +1,73 @@
+---
+q: {lock every screen console with `vlock` before you walk away|walking away: `vlock` all the screen consoles until a passphrase is typed|step away with every screen console locked by `vlock`}
+a: vlock -a
+eg: clear; vlock -a
+why: live-hw
+ref: vlock
+teach: vlock -a
+hint: vlock asks for a passphrase twice, then locks; -a covers every console, not just this one. clear first, so what was on screen is not left showing
+---
+q: {no ethernet -- open ``/dev/ttyS0`` as a console at ``115200`` baud|connect to the serial console ``/dev/ttyS0`` at ``115200`` baud|dial into the serial device ``/dev/ttyS0`` at ``115200`` baud}, with `microcom`
+a: microcom -s 115200 /dev/ttyS0
+eg: microcom -s 9600 /dev/ttyUSB0
+why: live-hw
+ref: microcom
+teach: microcom -s
+hint: -s sets the serial speed in baud; when ethernet is dead, this is how you reach a router or another machine
+---
+setup: the remote end might never answer, and a script waiting on it can't hang forever
+q: {talk to ``/dev/ttyS0``, giving up after 10000ms of silence|open ``/dev/ttyS0`` but bail out after 10000ms of silence|connect to ``/dev/ttyS0``, timing out after 10000ms idle}, with `microcom`
+a: microcom -t 10000 /dev/ttyS0
+eg: microcom -t 5000 /dev/ttyUSB0
+why: live-hw
+ref: microcom
+teach: microcom -t
+hint: -t sets an idle timeout in milliseconds before it gives up
+---
+setup: some register only shows up in a datasheet -- no driver here will read it for you
+q: {read the 32-bit word at physical address ``0x1000``|what is the 32-bit word at physical ``0x1000``?|peek the 32-bit word living at physical ``0x1000``}, with `devmem`
+a: devmem 0x1000
+why: root
+ref: devmem
+teach: devmem
+hint: devmem peeks (or pokes) a physical address directly, for hardware you can't reach otherwise
+---
+setup: the console's keymap doesn't match your keyboard, and typing blind through it invites mistakes
+q: {load the keymap in @word@.bmap|put the keymap from @word@.bmap into the console|@word@.bmap holds the keymap -- load it}, with `loadkmap`
+a: loadkmap < @word@.bmap
+why: live-hw
+ref: loadkmap
+teach: loadkmap
+hint: loadkmap reads a binary keymap on stdin; dumpkmap writes the current one out
+---
+setup: you're about to load a different keymap, and want this one back if it goes wrong
+q: {save the console's current keyboard map to ``keymap.bin``|write the keymap in use out to ``keymap.bin``|keep a copy of this keymap in ``keymap.bin``}, with `dumpkmap`
+a: dumpkmap > keymap.bin
+why: live-hw
+ref: dumpkmap
+teach: dumpkmap
+hint: dumpkmap prints the binary table loadkmap would read back in
+---
+q: %list% the scsi and usb-storage devices the kernel sees, with `lsscsi`
+a: lsscsi
+why: live-hw
+ref: lsscsi
+teach: lsscsi
+hint: lsscsi names each scsi/usb disk and its host, the layer under lsblk
+---
+setup: you need proof of exactly what happened here, in case it's ever questioned; the session was recorded with its timing in a file called timing
+q: {replay the recorded ``session.log`` at its original speed|play ``session.log`` back at the pace it was recorded|watch ``session.log`` again, timed as it happened}, with `scriptreplay`
+a: scriptreplay timing session.log
+why: fixture-cost
+ref: scriptreplay
+teach: scriptreplay
+hint: scriptreplay takes the timing file first, then the typescript; it reads the timing file script -t wrote and plays the typescript back
+---
+setup: recon reports any machine whose hardware inventory changed since its
+setup: baseline, on every boot, until a human says the change is expected
+q: {accept this machine as the recon baseline with `recon_accept`|make the current inventory the baseline using `recon_accept`|stop the change report by accepting this machine, via `recon_accept`}
+a: recon_accept
+why: root
+ref: recon_accept
+teach: recon_accept
+hint: recon_accept promotes the reported inventory to the new baseline, so the machine stops being flagged

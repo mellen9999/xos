@@ -1,4 +1,0 @@
-dirname
-Usage: dirname FILENAME
-
-Print the directory part of a path, dropping the file name.

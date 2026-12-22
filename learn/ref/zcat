@@ -1,4 +1,0 @@
-zcat
-Usage: zcat [FILE]...
-
-Decompress gzip FILEs to stdout.

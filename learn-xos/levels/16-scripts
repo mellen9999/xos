@@ -1,0 +1,8 @@
+---
+setup: you want the arithmetic done without wrapping it in $(( ))
+q: {use `let` to work out 1 + 2 into x, then `echo` x|`let` x take 1 + 2, then `echo` x|work 1 + 2 into x with `let`, then `echo` x}
+a: let x=1+2; echo $x
+cmp: ref
+ref: let
+teach: let
+hint: `let x=1+2` does arithmetic without $(( )) around it -- no spaces

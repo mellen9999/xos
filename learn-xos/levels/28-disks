@@ -1,0 +1,96 @@
+---
+q: %find% which device holds the filesystem XOS-ROOT, with `findfs`
+a: findfs LABEL=XOS-ROOT
+why: root
+ref: findfs
+teach: findfs
+hint: findfs takes a LABEL= or UUID= and prints the matching device node
+---
+q: {you need ``/dev/sda``'s exact size before imaging -- `blockdev`, in bytes|with `blockdev`, what is the size of ``/dev/sda``, in bytes|find the exact byte size of ``/dev/sda``, with `blockdev`}
+a: blockdev --getsize64 /dev/sda
+eg: blockdev --getsize64 /dev/sdb
+why: root
+ref: blockdev
+teach: blockdev --getsize64
+hint: --getsize64 reports the size in bytes, not sectors
+---
+q: {mark ``/dev/sda`` read-only at the block layer, with `blockdev`|with `blockdev`, flip ``/dev/sda`` read-only below the filesystem|set the block-level read-only flag on ``/dev/sda``, `blockdev`}
+a: blockdev --setro /dev/sda
+eg: blockdev --setro /dev/sdb
+why: root
+ref: blockdev
+teach: blockdev --setro
+hint: --setro flips the read-only flag at the block layer, below any filesystem
+---
+q: {confirm the read-only flag on ``/dev/sda`` stuck, with `blockdev`|with `blockdev`, check whether ``/dev/sda``'s read-only flag is set|is ``/dev/sda`` read-only at the block layer, with `blockdev`}
+a: blockdev --getro /dev/sda
+eg: blockdev --getro /dev/sdb
+why: root
+ref: blockdev
+teach: blockdev --getro
+hint: --getro reads that same read-only flag back
+---
+q: keys need a home -- %make% an ext filesystem on ``/dev/mapper/state``
+a: mke2fs /dev/mapper/state
+why: root
+ref: mke2fs
+teach: mke2fs
+hint: mke2fs with no flags builds an ext2 filesystem by default
+---
+setup: you are formatting an image file, and mke2fs only writes onto real disks unless forced
+q: %make% an ext filesystem on ``/dev/mapper/state``, with `mke2fs`
+a: mke2fs -F /dev/mapper/state
+eg: mke2fs -F /dev/mapper/backup
+why: root
+ref: mke2fs
+teach: mke2fs -F
+hint: -F forces it onto something that is not a block device, like an image file; it never asks
+---
+q: %make% an ext filesystem on ``/dev/mapper/state`` labelled ``data``, with `mke2fs`
+a: mke2fs -L data /dev/mapper/state
+eg: mke2fs -L backup /dev/mapper/backup
+why: root
+ref: mke2fs
+teach: mke2fs -L
+hint: -L sets the filesystem's volume label
+---
+setup: ext reserves a slice of every filesystem for root to log in when it's full -- nothing here ever needs that margin
+q: {make ``/dev/mapper/state``'s filesystem with `mke2fs`, no admin space|with `mke2fs`, reserve zero blocks for admin on ``/dev/mapper/state``|build ``/dev/mapper/state``'s filesystem with `mke2fs`, none for root}
+a: mke2fs -m 0 /dev/mapper/state
+eg: mke2fs -m 1 /dev/mapper/backup
+why: root
+ref: mke2fs
+teach: mke2fs -m
+hint: -m sets the percent reserved for root; 0 reserves nothing
+---
+q: {format the usb partition ``/dev/sda1`` as fat32|make a fat32 filesystem on ``/dev/sda1``|turn the usb partition ``/dev/sda1`` into fat32}
+a: mkdosfs /dev/sda1
+why: root
+ref: mkdosfs
+teach: mkdosfs
+hint: mkdosfs with no flags builds fat32
+---
+q: {format ``/dev/sda1`` as fat with `mkdosfs`, volume label ``BACKUP``|with `mkdosfs`, make a fat filesystem on ``/dev/sda1``, labelled ``BACKUP``|format ``/dev/sda1`` as fat with `mkdosfs`, labelling it ``BACKUP``}
+a: mkdosfs -n BACKUP /dev/sda1
+eg: mkdosfs -n TRANSFER /dev/sdb1
+why: root
+ref: mkdosfs
+teach: mkdosfs -n
+hint: -n sets the volume label
+---
+q: {securely discard every sector of the ssd ``/dev/sdb``|secure-discard the whole of the ssd ``/dev/sdb``|throw every sector on the ssd ``/dev/sdb`` away, securely}, with `blkdiscard`
+a: blkdiscard -s /dev/sdb
+eg: blkdiscard -s /dev/sdc
+why: root
+ref: blkdiscard
+teach: blkdiscard -s
+hint: -s asks the drive for a secure discard, not just a plain trim
+---
+setup: wiping the whole disk would take too long, and only the front needs to go
+q: {discard the first ``1G`` of ``/dev/sdb``|discard ``1G`` from the start of ``/dev/sdb``|only ``/dev/sdb``'s first ``1G`` needs discarding}, with `blkdiscard`
+a: blkdiscard -l 1G /dev/sdb
+eg: blkdiscard -l 512M /dev/sdc
+why: root
+ref: blkdiscard
+teach: blkdiscard -l
+hint: -l bounds how many bytes to discard, from the start unless -o moves it

@@ -1,4 +1,0 @@
-reset
-Usage: reset
-
-Reset terminal escape codes and termios settings.

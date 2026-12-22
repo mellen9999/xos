@@ -1,4 +1,0 @@
-tac
-Usage: tac [FILE]...
-
-Print FILEs with their lines in reverse order.

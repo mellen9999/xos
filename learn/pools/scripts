@@ -1,8 +1,0 @@
-backup.sh
-deploy.sh
-cleanup.sh
-build.sh
-install.sh
-sync.sh
-migrate.sh
-run.sh

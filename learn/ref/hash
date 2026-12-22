@@ -1,8 +1,0 @@
-hash
-Usage: hash [-r] [NAME...]
-
-Show or reset the shell's cache of where commands live.
-
-A shell builtin. -r clears it, which matters after PATH changes.
-
-See also: type, which

@@ -1,0 +1,7 @@
+---
+q: {open @bin@ in a hex editor to change bytes, not read them|open @bin@ in something that edits bytes, not just views them|unlike hexdump, open @bin@ in a tool that writes bytes back}
+a: hexedit @bin@
+why: interactive
+ref: hexedit
+teach: hexedit
+hint: hexdump shows you bytes; this is how you change them -- ctrl-x saves and leaves

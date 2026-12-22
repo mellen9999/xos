@@ -1,8 +1,0 @@
-readlink
-Usage: readlink [-fnv] FILE
-
-Display the value of a symlink.
-
-	-n	Don't add newline
-	-f	Follow every link to the end
-	-v	Verbose

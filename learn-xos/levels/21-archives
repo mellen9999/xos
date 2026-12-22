@@ -1,0 +1,27 @@
+---
+setup: you're building an initramfs, which must be packed in this specific format
+q: {pack @txt@ into a ``newc``-format archive ``out.cpio``|put @txt@ in ``out.cpio`` using the ``newc`` format|make ``out.cpio`` hold @txt@, ``newc`` format}, with `cpio`
+a: echo @txt@ | cpio -o -H newc > out.cpio
+eg: find etc -print | cpio -o -H newc > etc.cpio
+state: match:out.cpio:070701
+ref: cpio
+teach: cpio -o
+teach: cpio -H
+hint: -o creates from a list of names on stdin (here echo supplies it); -H newc picks the portable format
+---
+q: %list% what is inside ``archive.cpio`` with `cpio`, without extracting
+a: cpio -t < archive.cpio
+eg: cpio -t < initramfs.cpio
+out: manifest.txt
+ref: cpio
+teach: cpio -t
+hint: -t lists the members; feed the archive in on stdin
+---
+q: {extract ``archive.cpio``, creating the directories its members need|unpack ``archive.cpio``, making leading directories as it goes|extract ``archive.cpio`` and build the directories it needs}, with `cpio`
+a: cpio -id < archive.cpio
+eg: cpio -id < initramfs.cpio
+state: exists:rescue/manifest.txt
+ref: cpio
+teach: cpio -i
+teach: cpio -d
+hint: -i extracts from stdin; -d makes the leading directories as it goes
