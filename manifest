@@ -17,6 +17,7 @@ bin/dropbear
 bin/dbclient
 bin/dropbearkey
 bin/learn
+bin/cmdchamp
 bin/tutorial
 usr/share/learn/ref/ls
 usr/share/learn/ref/sh

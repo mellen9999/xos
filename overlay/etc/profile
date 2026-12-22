@@ -20,7 +20,7 @@ export XDG_STATE_HOME=/tmp/home/.local/state
 # becomes the DEFAULT -- you never type `set -o vi`; the shell is already in it.
 export ENV=/etc/shrc
 # ash keeps history only when HISTFILE is set. point it at $HOME so a session
-# builds one for `learn autopsy` to read. without p3 that is tmpfs -- wiped at
+# builds one for `cmdchamp autopsy` to read. without p3 that is tmpfs -- wiped at
 # the next boot; with p3 unlocked it lands on the encrypted state instead,
 # which is the same at-rest story as everything else that survives there.
 export HISTFILE=/tmp/home/.ash_history

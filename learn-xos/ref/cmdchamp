@@ -1,0 +1,38 @@
+cmdchamp
+Usage: cmdchamp [N | brief N | ref CMD | what WORD | -k WORD | list | c | tools | ...]
+
+Teach every command on this system, from nothing to fluent.
+
+In order, and never asks a question it has not already given you the
+material to answer. Every answer runs in a sandbox and is graded on what
+it does.
+
+	cmdchamp		the menu, or pick up where you stopped
+	cmdchamp N		practice level N
+	cmdchamp brief N	reprint level N's teaching page
+	cmdchamp ref ls		the reference entry for a command
+	cmdchamp ls		same thing, shorthand
+	cmdchamp what pipe	a word the lessons use, in one plain line
+	cmdchamp -k pipe	search every entry for a word
+	cmdchamp list		every documented command
+	cmdchamp review		re-ask your weakest cards first
+	cmdchamp c		the c course: a page, then a program to write
+	cmdchamp tools		the carried toolkit's school, once it is set up
+	cmdchamp stats		how far along you are
+	cmdchamp reset		start the curriculum over
+	cmdchamp help		every other mode
+
+At a question, type the command and press Enter. Nothing is ever a dead
+end: ? opens a hint, and every miss makes it show more -- first the
+answer's shape, then the answer itself, which you then type. Tab opens
+the command's reference, `brief` shows the level's teaching page again,
+`what` and a word explains the word, quit leaves.
+
+There are no man pages here, so these entries are the manual, and every
+flag one lists is a flag the command on this stick takes.
+
+learn is the same program under its old name. Progress is kept in
+$XDG_STATE_HOME/learn. On a stick with no unlocked state partition that
+lives in RAM and resets at reboot.
+
+See also: tutorial, learn

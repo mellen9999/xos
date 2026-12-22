@@ -5,4 +5,4 @@ a: setuidgid nobody id
 why: root
 ref: setuidgid
 teach: setuidgid
-hint: setuidgid USER PROG switches to USER's uid and gid, then runs PROG -- learn runs your answers this way
+hint: setuidgid USER PROG switches to USER's uid and gid, then runs PROG -- cmdchamp runs your answers this way

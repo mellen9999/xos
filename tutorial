@@ -1,12 +1,12 @@
 #!/bin/sh
 # tutorial -- xos's first thing. a booted stranger has a prompt and no way to
-# know learn, the reference, or the arsenal exist. this is the front door: three
+# know cmdchamp, the reference, or the arsenal exist. this is the front door: three
 # short pages -- where you are, how to run more than one thing at once, and where
-# to start -- then it points at `learn` and gets out of the way.
+# to start -- then it points at `cmdchamp` and gets out of the way.
 #
 # it lives in the SIGNED FORT so it is there on the very first boot, before any
 # encrypted side of the stick is set up. it sources the base UI so it looks like
-# learn and degrades down the same VT ladder (ANSI 0-7 -> 256 -> vt320 -> vt52 ->
+# cmdchamp and degrades down the same VT ladder (ANSI 0-7 -> 256 -> vt320 -> vt52 ->
 # plain). if that corpus is ever missing it still runs in plain text: a greeter
 # that could break the login shell is worse than a plain one.
 #
@@ -60,13 +60,13 @@ later, with the toolkit.
 EOF
 
 page '3 of 3 -- where to start' <<'EOF' || exit 0
-Type `learn`.
+Type `cmdchamp`.
 
 It teaches every command on this system, in order, from nothing at all, and
 checks you by running what you type. It starts at level 0 and takes you the
 whole way to fluent.
 
-Once you have set up the encrypted side of the stick, `learn arsenal` teaches
+Once you have set up the encrypted side of the stick, `cmdchamp tools` teaches
 the field toolkit the same way.
 
 Forgot what you can type, or saw an alarm at boot you did not understand?

@@ -141,7 +141,7 @@ fails on it.
 
 **`./build.sh ci` refuses: `image.sha256 was pinned at <commit>; image-affecting
 source moved since`.** a path that ends up in the image (the README and docs/ ship in it,
-`init`, the learn corpus, `build.sh` itself, the configs) changed after the pin was
+`init`, the cmdchamp corpus, `build.sh` itself, the configs) changed after the pin was
 taken, so the committed pin describes bytes this source no longer builds. it lists
 the files. `./build.sh cpin`, then commit `image.sha256` on its own. the push hook
 runs this, so a stale pin never leaves the machine.

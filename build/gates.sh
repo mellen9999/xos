@@ -1140,9 +1140,6 @@ G73
       # (nothing executable lives there), and /var/run is the legacy alias
       # of /run. anything else is an executable under a name nobody declared.
       case "$(readlink "$x")" in busybox|dropbearmulti|/tmp/*|/run) continue ;; esac
-      # ... and a link to a declared program is it under a second name
-      # (cmdchamp is learn)
-      case " $EXTRA_BINS " in *" $(readlink "$x") "*) continue ;; esac
     fi
     undecl=$((undecl+1)); printf '    undeclared executable in image: %s\n' "$x" >&2
   done <<< "$(find root \( -type f -o -type l \) -perm -0100 2>/dev/null)"

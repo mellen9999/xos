@@ -87,7 +87,7 @@ the repo holds recipes, never artifacts: the pre-commit hook refuses any staged
 file whose magic says ELF, PE or squashfs, and `build.sh` points `core.hooksPath`
 at `githooks/` every run, so a fresh clone is walled from its first build.
 `./build.sh ci` is the buildless gate tier -- shellcheck, every first-party script
-parsed, the learn authoring ledger, and a check that `repro/Dockerfile` still pins
+parsed, the cmdchamp authoring ledger, and a check that `repro/Dockerfile` still pins
 its base by digest and packages to a frozen archive day -- no key, no image build,
 so a runner or a pre-push hook can run it on every push (`XOS_NOVERIFY=1` overrides
 for a WIP branch). the building gates and the qemu self-test stay a deliberate
@@ -121,7 +121,7 @@ before a byte is written.
   refuses to publish one; G52 refuses to call a build green with one
 - **the shell** -- a second shell parser, a `/bin/sh` that is not busybox ash, or a
   first-party script the shipped ash cannot parse
-- **the corpus** -- a shipped command with no `learn` entry or the reverse, a
+- **the corpus** -- a shipped command with no cmdchamp page or the reverse, a
   question whose answer is not in the reference it cites, a lesson using a command
   no earlier lesson introduced, a documented flag neither taught nor retired in
   `learn/skip`, a reference page out of sync with the binary's own `--help`

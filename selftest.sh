@@ -600,7 +600,7 @@ grep -q 'dev-noexec: yes' <<< "$out" && grep -q 'dev-nosuid: yes' <<< "$out" \
 grep -q 'home-mode: 700' <<< "$out" && grep -q 'home-final: 700 tmpfs' <<< "$out" \
 	&& ok "the tmpfs home is root-only (0700) before and after state_open" \
 	|| bad "the home is not 0700 -- another uid could read the operator's files"
-grep -q 'grader-privdrop: ok'  <<< "$out" && ok "learn's answer uid can neither read nor write the home" || bad "nobody can reach the operator's home"
+grep -q 'grader-privdrop: ok'  <<< "$out" && ok "cmdchamp's answer uid can neither read nor write the home" || bad "nobody can reach the operator's home"
 grep -q 'kptr-restrict: 2'    <<< "$out" && ok "kernel pointers restricted"    || bad "kptr_restrict not 2"
 grep -q 'dmesg-restrict: 1'   <<< "$out" && ok "dmesg restricted to privileged readers" || bad "dmesg_restrict not 1"
 grep -q 'sysctls-hardened: yes' <<< "$out" && ok "every hardening sysctl took" || bad "a hardening sysctl is not at its value"
@@ -610,7 +610,7 @@ grep -q 'sysctls-hardened: '  <<< "$out" && ! grep -qE 'sysctl (FAILED|MISSING)'
 # whose output nobody reads is a test that cannot fail, so read it.
 grep -q 'writable-home: yes (tmpfs)' <<< "$out" \
 	&& ok "the operator's home is writable tmpfs" \
-	|| bad "home is not writable (learn, ssh keys and abduco all need it)"
+	|| bad "home is not writable (cmdchamp, ssh keys and abduco all need it)"
 # losetup backs the p3 provisioning path; if it cannot attach, A16 fails later
 # for a reason that looks like encryption rather than a missing loop device.
 grep -q 'losetup: ok' <<< "$out" \
@@ -681,10 +681,10 @@ if signed_ready A11; then
 fi
 
 echo
-section "A12  learn describes the system that is actually running"
+section "A12  cmdchamp describes the system that is actually running"
 # G24 checks the corpus against the BUILD TREE. this checks it against reality:
 # a ref that names a command the booted system does not have is a lie the build
-# cannot see, and the whole point of learn is that its questions are answerable
+# cannot see, and the whole point of cmdchamp is that its questions are answerable
 # on the stick, offline.
 grep -q 'no-bash: absent' <<< "$out" && ok "bash is gone -- one shell" || bad "a second shell shipped"
 grep -q 'shell-vi-default: yes' <<< "$out" && ok "vi-mode line editing is the default shell behavior" || bad "vi keybindings are not the default"
@@ -694,16 +694,18 @@ grep -q 'shell-vi-prompt: yes' <<< "$out" \
 refs=$(grep -oP 'learn-refs: \K[0-9]+' <<< "$out" | head -1)
 runs=$(grep -oP 'learn-runs: \K[0-9]+' <<< "$out" | head -1)
 if [ "${refs:-0}" -gt 0 ] && [ "${refs:-0}" = "${runs:-x}" ]; then
-	ok "learn lists all $refs corpus entries from inside the booted system"
+	ok "cmdchamp lists all $refs corpus entries from inside the booted system"
 else
-	bad "learn corpus unreadable at runtime (refs=${refs:-?} listed=${runs:-?})"
+	bad "cmdchamp corpus unreadable at runtime (refs=${refs:-?} listed=${runs:-?})"
 fi
+grep -q 'learn-alias: yes' <<< "$out" && ok "learn, cmdchamp's old name, runs the same program" \
+	|| bad "learn no longer runs cmdchamp -- the old name is broken"
 grep -qE 'learn-ref-ls: .' <<< "$out" && ! grep -q 'learn-ref-ls: MISSING' <<< "$out" \
-	&& ok "learn ref resolves an entry at runtime" \
-	|| bad "learn ref ls returned nothing -- the manpage substitute is empty (or the probe never ran)"
+	&& ok "cmdchamp ref resolves an entry at runtime" \
+	|| bad "cmdchamp ref ls returned nothing -- the manpage substitute is empty (or the probe never ran)"
 grep -q 'learn-ref-verbs: ok' <<< "$out" \
-	&& ok "learn ref resolves xos's own verbs (irc, scrub, recon_accept) at runtime" \
-	|| bad "a learn ref page for an xos verb is empty on the booted system"
+	&& ok "cmdchamp ref resolves xos's own verbs (irc, scrub, recon_accept) at runtime" \
+	|| bad "a cmdchamp ref page for an xos verb is empty on the booted system"
 les=$(grep -oP 'learn-levels: \K[0-9]+' <<< "$out" | head -1)
 pls=$(grep -oP 'learn-pools: \K[0-9]+' <<< "$out" | head -1)
 [ "${les:-0}" -gt 0 ] && ok "curriculum present in the image ($les levels)" \
@@ -719,7 +721,7 @@ grep -q 'learn-varies: yes' <<< "$out" \
 	|| bad "a prompt rendered with a literal %macro% in it"
 grep -q 'learn-chains: yes' <<< "$out" \
 	&& ok "challenge track holds its shape on the booted system" \
-	|| bad "learn challenge check failed at runtime"
+	|| bad "cmdchamp challenge check failed at runtime"
 grep -q 'learn-vs: yes' <<< "$out" \
 	&& ok "the reference names the command it is confused with" \
 	|| bad "learn/vs did not ship -- cards lose their vs line"
@@ -1402,7 +1404,7 @@ else
 	# vt320 half of lib/ui is drawn for it. the device node and the baud were
 	# asserted while the one setting that decides how the screen looks was not.
 	grep -q 'serial-term: vt320' <<< "$serout" \
-		&& ok "the serial line got TERM=vt320 (learn draws it on the mono tier)" \
+		&& ok "the serial line got TERM=vt320 (cmdchamp draws it on the mono tier)" \
 		|| bad "the serial TERM is not vt320 -- a serial session draws for the wrong hardware"
 	# the DEFAULT above cannot fail on its own; this asserts the term console_loop
 	# ACTUALLY assigned the enumerated line, read from its own beacon. a broken
@@ -1590,8 +1592,8 @@ if signed_ready A21; then
 		&& ok "recon_accept refuses in vault mode and says why" \
 		|| bad "recon_accept did not refuse in vault mode"
 	grep -aq 'VAULT-LEARN-KEPT' "$a21log" \
-		&& ok "learn's progress on p3 is staged into RAM -- a write-protected stick shows how far you got" \
-		|| bad "vault mode left learn's progress behind: learn opened as a fresh install"
+		&& ok "cmdchamp's progress on p3 is staged into RAM -- a write-protected stick shows how far you got" \
+		|| bad "vault mode left cmdchamp's progress behind: it opened as a fresh install"
 	rm -f $XT/xos-a21*.efi $XT/xos-a21*.img "$a21disk" "$a21log"
 fi
 

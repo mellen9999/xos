@@ -113,7 +113,7 @@ XCF="-fPIE -Os -isystem $PWD/sysroot/include -ffile-prefix-map=$PWD=xos"
 # the binaries that are not busybox applets. this used to be written out at
 # every site that needed it, so adding one meant editing each and forgetting
 # any of them failed confusingly. one list, read everywhere.
-EXTRA_BINS="ii tlstunnel learn tutorial abduco cryptsetup wg dropbear dbclient dropbearkey"
+EXTRA_BINS="ii tlstunnel learn cmdchamp tutorial abduco cryptsetup wg dropbear dbclient dropbearkey"
 # plaintext private keys live ONLY here, only while unlocked. /dev/shm is
 # tmpfs, so nothing lands on disk. the path is scoped to THIS tree: /dev/shm is
 # shared across every checkout and worktree a user has open, so a bare per-uid

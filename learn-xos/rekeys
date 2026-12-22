@@ -1,0 +1,3 @@
+# a reworded q: of an xos card and the template that replaced it, the same
+# rows as cmdchamp's rekeys: level-id, old template, new template, tab-separated
+30-root	%count% the commands this system documents, using `learn` `list`	%count% the commands this system documents, using `cmdchamp` `list`

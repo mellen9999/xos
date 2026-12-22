@@ -141,8 +141,8 @@ ctrl-alt-del to restart, write your work out to the stick first.
 
 three pages that show the shell, the stick and the course. after that:
 
-    learn            # the course, from zero
-    learn ref ls     # the reference card for any command, here `ls`
+    cmdchamp         # the course, from zero
+    cmdchamp ref ls  # the reference card for any command, here `ls`
     scrub            # read every byte of the stick back and prove it is still intact
 
 ## 8. reach it from elsewhere (optional)

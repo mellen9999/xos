@@ -778,7 +778,7 @@ base_note() {
 	b=$(level_field "$1" base)
 	[ -n "$b" ] || return 0
 	grep -q "^0*$b-" "${XDG_STATE_HOME:-$HOME/.local/state}/learn/passed" 2>/dev/null && return 0
-	note "best after base level $b -- learn $b teaches what this one uses"
+	note "best after base level $b -- cmdchamp $b teaches what this one uses"
 }
 
 # run_level ID -- ported from learn/learn:707, cut down: no act overlay, no

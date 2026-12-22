@@ -19,7 +19,7 @@ can prove clean, instead of trusting whatever is on its disk.
 no stick, nothing of yours at stake. it builds this source in a throwaway
 clone, signs it with a key nobody holds, and boots the real chain in qemu --
 secure boot on, the signed image, the verity root. at the prompt run
-`tutorial`, then `learn`. `./build.sh deps` names any build tool missing.
+`tutorial`, then `cmdchamp`. `./build.sh deps` names any build tool missing.
 
 then try to break it: `./selftest.sh` attacks its own image -- a flipped root
 byte, an unsigned or tampered kernel, a revoked image -- and every attack has
@@ -54,11 +54,11 @@ speaks different words, a tampered one doesn't boot at all.
 ## on the stick
 
 - `tutorial` -- three pages: where you are and what to run next
-- `learn` -- the shell, taught by running what you type in a sandbox; it is
-  [cmdchamp](https://github.com/mellen9999/cmdchamp) with xos's own cards in (`cmdchamp` works too)
-- `learn c` -- c, from `main` to a shell of your own
+- `cmdchamp` -- the shell, taught by running what you type in a sandbox:
+  [cmdchamp](https://github.com/mellen9999/cmdchamp) with xos's own cards in (`learn` works too)
+- `cmdchamp c` -- c, from `main` to a shell of your own
 - `help` -- the commands; `help <alarm>` says what an alarm means and what to do
-- `arsenal learn` -- the carried field toolkit, once it is laid down on p3
+- `cmdchamp tools` -- the carried field toolkit, once it is laid down on p3
 
 ## where to look next
 
@@ -73,7 +73,7 @@ speaks different words, a tampered one doesn't boot at all.
 | update the pins and rebuild | `docs/updating.md` |
 | reach it over wireguard and ssh | `docs/remote-access.md` |
 | drive a real vt320 or wyse | `docs/serial-terminal.md` |
-| learn, its commands and the c track | `docs/learn.md` |
+| cmdchamp, its commands and the c track | `docs/cmdchamp.md` |
 | the field toolkit and what to carry | `docs/arsenal.md`, `docs/carrier.md` |
 | where every part comes from | `SOURCES.md` |
 

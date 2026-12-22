@@ -117,12 +117,13 @@ teach: cut -d -f
 hint: the ledger is "count stamp"; -d' ' splits on the space, -f1 keeps the count
 ---
 setup: And the machine documents itself. Everything it can do is enumerable.
-q: %count% the commands this system documents, using `learn` `list`
+q: %count% the commands this system documents, using `cmdchamp` `list`
+a: cmdchamp list | wc -l
 a: learn list | wc -l
 cmp: ref
-ref: learn
-teach: learn
-hint: learn list enumerates every documented command; wc -l counts the lines
+ref: cmdchamp
+teach: cmdchamp
+hint: cmdchamp list enumerates every documented command; wc -l counts the lines
 ---
 setup: One line now. The whole argument, in the order you made it: the device,
 setup: type and flags of /, then the word panic_on_corruption, space-separated.

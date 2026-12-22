@@ -68,7 +68,7 @@ _prompt() {
 	_plainenv
 }
 _prompt
-# the command you got wrong at the real prompt is the best thing learn could
+# the command you got wrong at the real prompt is the best thing cmdchamp could
 # ask you about, and it is readable for exactly one instant -- the moment the
 # next prompt is drawn, when $? still holds the status and the line you ran is
 # already the last line of the history file. ash has no precmd hook, so the
@@ -83,8 +83,8 @@ _prompt
 # someone has to keep ahead of.
 #
 # OFF unless the queue file exists, and then the hook is not even in $PS1: no
-# file, no command substitution, no fork per prompt. `learn fumbles on`
-# creates it, `learn fumbles off` removes it, and the test inside the function
+# file, no command substitution, no fork per prompt. `cmdchamp fumbles on`
+# creates it, `cmdchamp fumbles off` removes it, and the test inside the function
 # means off takes effect at the next prompt in shells already running.
 #
 # the history read is a builtin loop and not `tail`, so a failed command costs
@@ -216,9 +216,9 @@ _help() {
 		'')
 			echo "xos -- what you can type here:"
 			echo "  tutorial       the three-page intro again"
-			echo "  learn          learn the shell from nothing (also learn c, learn arsenal)"
-			echo "  learn list     every command on this stick, one line each"
-			echo "  learn CMD      what one command does, with examples"
+			echo "  cmdchamp       the shell from nothing (also cmdchamp c, cmdchamp tools)"
+			echo "  cmdchamp list  every command on this stick, one line each"
+			echo "  cmdchamp CMD   what one command does, with examples"
 			[ -f "$HOME/tools/arsenal" ] \
 				&& echo "  sh ~/tools/arsenal   every carried tool, and how to run it"
 			echo "  abduco -c NAME a session that keeps running when you step away"
@@ -348,7 +348,7 @@ term() {
 			case " $_TERMS " in
 				*" $1 "*) ;;
 				*) echo "term: $1 is not one xos knows -- the tools may not start, and"
-				   echo "  learn draws plain unless the terminal answers a cursor query" ;;
+				   echo "  cmdchamp draws plain unless the terminal answers a cursor query" ;;
 			esac
 			export TERM="$1"
 			_prompt
@@ -585,22 +585,22 @@ irc() {
 _welcome() {
 	{
 		echo "xos -- start here:"
-		echo "  help         everything you can type, and what a boot alarm means"
-		echo "  learn        the course, from nothing"
-		echo "  learn list   every command on this stick; learn CMD: what one does"
-		echo "  vlock -a     lock the screens before you walk away"
-		echo "  poweroff     save out and switch off"
+		echo "  help           everything you can type, and what a boot alarm means"
+		echo "  cmdchamp       the course, from nothing"
+		echo "  cmdchamp list  every command on this stick; cmdchamp CMD: what one does"
+		echo "  vlock -a       lock the screens before you walk away"
+		echo "  poweroff       save out and switch off"
 	} | _fit
 }
 
 # start here. a booted stranger has a prompt and no way to know the tutorial,
 # the curriculum or the reference exist -- so the first shell of the boot runs
-# the tutorial: three short pages, then it points at learn. printed once per
+# the tutorial: three short pages, then it points at cmdchamp. printed once per
 # boot, not per shell: /tmp is the tmpfs init creates, so the flag is gone at
 # the next boot and back for exactly one session. only on a real terminal (a
 # pipe or a non-interactive shell gets nothing), and never twice, because the
 # console respawns and every subshell re-sources this file. if tutorial is
-# somehow absent, fall back to the one line that at least names learn.
+# somehow absent, fall back to the one line that at least names cmdchamp.
 case "$-" in
 	*i*) if [ -t 1 ] && [ ! -e /tmp/.xos-greeted ]; then
 		: > /tmp/.xos-greeted 2>/dev/null

@@ -4,7 +4,7 @@
 # is really here), annotates from arsenal-catalog, and cross-checks arsenal.lock so
 # a tool that is attested-but-missing or present-but-unattested shows LOUD instead
 # of hiding. p3 is noexec, so invoke as `sh ~/tools/arsenal`; its school is one
-# word from the base one: `learn arsenal`.
+# word from the base one: `cmdchamp tools`.
 #
 # WHY THIS EXISTS: a capability nobody can find is the same as not having it. links,
 # mutool, kiwix, frotz -- all were invisible until you already knew the name. this

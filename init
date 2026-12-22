@@ -807,28 +807,30 @@ if cmdline_has xos.test; then
 	sleep 3
 	printf 'abduco-session-listed: '; abduco 2>&1 | grep -q probe && echo yes || echo no
 	printf 'abduco-child-alive: '; [ -s /tmp/tick ] && echo yes || echo no
-	# learn must describe the system that is actually running, not the one it was
+	# cmdchamp must describe the system that is actually running, not the one it was
 	# written against -- A12 reads these two back.
 	# a page for a command this system does not ship stays in the corpus (its
 	# cards hide here) and out of the list, so count what is here
 	printf 'learn-refs: '; _n=0; for _f in /usr/share/learn/ref/*; do _c=${_f##*/}; [ "$_c" = dot ] && _c=.; [ -e "$_f" ] && command -v "$_c" >/dev/null 2>&1 && _n=$((_n+1)); done; echo "$_n"
-	printf 'learn-runs: '; _c=$(learn list 2>/dev/null | grep -c .); echo "${_c:-0}"
-	printf 'learn-ref-ls: '; learn ref ls 2>/dev/null | head -1 | grep . || echo MISSING
+	printf 'learn-runs: '; _c=$(cmdchamp list 2>/dev/null | grep -c .); echo "${_c:-0}"
+	# learn is its old name, and must stay the same program
+	printf 'learn-alias: '; [ "$(learn list 2>/dev/null | grep -c .)" = "${_c:-x}" ] && echo yes || echo "no (BAD)"
+	printf 'learn-ref-ls: '; cmdchamp ref ls 2>/dev/null | head -1 | grep . || echo MISSING
 	# xos's own verbs are documented like every borrowed tool -- prove the pages
 	# shipped by reading one line back out of each, not by stat'ing the file.
-	printf 'learn-ref-verbs: '; _v=ok; for _r in irc scrub recon_accept; do learn ref "$_r" 2>/dev/null | grep -q . || _v="no ($_r BAD)"; done; echo "$_v"
+	printf 'learn-ref-verbs: '; _v=ok; for _r in irc scrub recon_accept; do cmdchamp ref "$_r" 2>/dev/null | grep -q . || _v="no ($_r BAD)"; done; echo "$_v"
 	printf 'learn-levels: '; _n=0; for _f in /usr/share/learn/levels/*; do [ -e "$_f" ] && _n=$((_n+1)); done; echo "$_n"
 	printf 'learn-pools: '; _n=0; for _f in /usr/share/learn/pools/*; do [ -e "$_f" ] && _n=$((_n+1)); done; echo "$_n"
 	# phrases drives the question-wording variety; without it prompts render with
 	# a literal %show% in them. prove one actually expands in the booted image.
 	printf 'learn-phrases: '; [ -f /usr/share/learn/phrases ] && echo yes || echo "no (BAD)"
 	# grep -c prints its count AND exits nonzero on no match, so no `|| echo`.
-	printf 'learn-varies: '; a=$(learn 1 </dev/null 2>/dev/null | grep -c '%[a-z][a-z]*%'); [ "${a:-1}" = 0 ] && echo yes || echo "no (BAD -- unexpanded macro)"
+	printf 'learn-varies: '; a=$(cmdchamp 1 </dev/null 2>/dev/null | grep -c '%[a-z][a-z]*%'); [ "${a:-1}" = 0 ] && echo yes || echo "no (BAD -- unexpanded macro)"
 	# the challenge track must hold its shape on the machine, not only at build
-	printf 'learn-chains: '; learn challenge check >/dev/null 2>&1 && echo yes || echo "no (BAD)"
+	printf 'learn-chains: '; cmdchamp challenge check >/dev/null 2>&1 && echo yes || echo "no (BAD)"
 	# the reference card names the command you reached for by mistake. prove the
 	# file shipped by reading one back out of a rendered page, not by stat'ing it
-	printf 'learn-vs: '; learn ref uniq 2>/dev/null | grep -q '^  vs ' && echo yes || echo "no (BAD)"
+	printf 'learn-vs: '; cmdchamp ref uniq 2>/dev/null | grep -q '^  vs ' && echo yes || echo "no (BAD)"
 	# print presence, never addresses -- this output gets read aloud
 	printf 'net-iface-up: '; ip -o -4 addr show scope global 2>/dev/null | awk '{print $2}' | head -1 | grep . || echo none
 	printf 'net-has-address: '; [ "$(ip -o -4 addr show scope global 2>/dev/null | wc -l)" -gt 0 ] && echo yes || echo no
@@ -877,7 +879,7 @@ if cmdline_has xos.test; then
 	printf 'trust-anchors-in-binary: '; _c=$(grep -ac 'Internet Security Research Group' /bin/tlstunnel 2>/dev/null); echo "${_c:-0}"
 
 	printf 'writable-home: '; touch "$HOME/probe" 2>/dev/null && echo "yes (tmpfs)" || echo no
-	# learn runs every answer as nobody; nobody must not be able to write --
+	# cmdchamp runs every answer as nobody; nobody must not be able to write --
 	# or read -- the operator's home. this is the containment, proven.
 	printf 'grader-privdrop: '
 	if setuidgid nobody sh -c 'echo x > /tmp/home/probe-nobody' 2>/dev/null; then echo "nobody wrote HOME (BAD)"; rm -f /tmp/home/probe-nobody
@@ -1200,7 +1202,7 @@ state_open() {
 				|| printf '  vault: could not link %s into the home -- it is unavailable this boot\n' "$_d" > /dev/console
 		done
 		# the schools' progress, so a write-protected stick still shows how far
-		# you got: left out, learn opened as a fresh install with every level
+		# you got: left out, cmdchamp opened as a fresh install with every level
 		# locked again. what you do this boot is RAM, like everything else.
 		for _d in learn arsenal-learn; do
 			[ -d "/tmp/p3ro/.local/state/$_d" ] || continue
@@ -1234,7 +1236,7 @@ state_open() {
 
 if state_open; then
 	# $HOME is already /tmp/home, now backed by the encrypted partition. recreate
-	# the xdg dirs on it; everything written here -- learn progress included --
+	# the xdg dirs on it; everything written here -- cmdchamp progress included --
 	# survives a reboot.
 	mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
 	if [ "${XOS_VAULT:-}" = 1 ]; then
@@ -1553,7 +1555,7 @@ if cmdline_has xos.test; then
 	echo "serial-usb: ${_ser:-none}"
 	[ -n "$_ser" ] && printf 'serial-baud: %s\n' "$(stty -F "${_ser%% *}" speed 2>/dev/null)"
 	# and the TERM those lines get, which A20 had no way to see. it is the one
-	# setting that decides which of learn's three tiers a serial session draws
+	# setting that decides which of cmdchamp's three tiers a serial session draws
 	# in -- vt320 means attributes and no colour -- and a typo in SERIAL_TERM
 	# would have shipped as a terminal quietly drawn for the wrong hardware.
 	# the geometry too: a serial line reports no window size, so init pins it,

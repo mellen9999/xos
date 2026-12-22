@@ -236,7 +236,8 @@ verity() {
 # names, which must exist; a mission is added or replaces cmdchamp's of that
 # name (xos plays the version written for it); a page in ref/ may only add a
 # command cmdchamp has no page for, one in ref-over/ must replace one (the
-# applet here is a smaller tool of the same name); skip rows join cmdchamp's.
+# applet here is a smaller tool of the same name); skip and rekeys rows join
+# cmdchamp's.
 # learn-xos/drop names cmdchamp cards the stick cannot run (LEVEL then the
 # card's first answer, exactly); each must match one card, or the row is stale.
 # card keys are level/index#template and the engine re-homes a moved index by
@@ -279,6 +280,8 @@ learntree() {
   awk 'NR == FNR { t[$0] = 1; next } /^[^#]/ && (($1 " " $2) in t) { next } { print }' \
     "$t.new/.xos-taught" "$t.new/skip" > "$t.new/.skip" || return 1
   { cat "$t.new/.skip"; echo; cat learn-xos/skip; } > "$t.new/skip" || return 1
+  # a reworded xos card carries its review history over like cmdchamp's do
+  cat learn-xos/rekeys >> "$t.new/rekeys" || return 1
   rm -f "$t.new/.skip" "$t.new/.xos-taught"
   cp learn-xos/verbs learn-xos/builtins "$t.new/" && cp -R learn-xos/tools "$t.new/xos-tools" || return 1
   # `learn version`: cmdchamp's release and the commit learn/ is pinned at, read

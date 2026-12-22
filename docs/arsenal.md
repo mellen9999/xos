@@ -48,7 +48,7 @@ is the post-build attestation, source + sha256:
 | atlas | offline vector atlas -- natural-earth maps as characters: braille, dec line-art on a vt320, or plain ascii |
 | view | image/pdf viewer -- renders any picture or pdf page as characters (braille to ascii), via mutool |
 | qr | show data as a scannable qr -- move a key/config to a phone with no network |
-| chart | ascii/braille bars + sparklines -- see learn stats, smart health, any numbers on a text box |
+| chart | ascii/braille bars + sparklines -- see cmdchamp stats, smart health, any numbers on a text box |
 | python | full cpython -- scripting, a repl, `http.server` |
 | sqlmap | automated sql-injection detection and exploitation |
 | impacket | windows/ad attack suite -- secretsdump, ntlmrelayx, psexec, kerberos (pure-python) |
@@ -60,7 +60,7 @@ and cross-checks `arsenal.lock` so an attested-but-missing or present-but-unatte
 binary shows up loud instead of hiding. `arsenal <tool>` prints that tool's
 canonical recipes and `arsenal chains` the mission workflows (recon, web, crack,
 pivot, ad, forensics, crypto, reverse) wired end-to-end -- the offline how-to, in
-`arsenal-playbook`; the base cli it sits on is taught by `learn`.
+`arsenal-playbook`; the base cli it sits on is taught by `cmdchamp`.
 
 a lean static cli kit reaches most of a full kali install without the ~600 packages
 and a desktop -- and unlike kali, every byte of it is reproducible and attested:
@@ -89,13 +89,13 @@ and metasploit want drivers, hardware or a runtime xos won't carry, so they are
 never coming. **not built** is buildable static-musl but not yet done (gdb, tshark)
 -- the current toolset, not a promise of the next one.
 
-**learning it.** `learn arsenal` is the graded school for the toolkit -- the same
-engine as base `learn`, on the p3 side, opening on the same one-key menu. missions run from safety and the
+**learning it.** `cmdchamp tools` is the graded school for the toolkit -- the same
+engine as base `cmdchamp`, on the p3 side, opening on the same one-key menu. missions run from safety and the
 multiplexer through files, disks, the web, passwords, taking a thing apart, moving
 loot, the professional tools and the rest of the kit -- every carried tool drilled
 and graded by *running* what you type, with the same spaced-repetition cards -- and
-the same vi line editor, so tab opens a tool's reference page mid-drill (`arsenal
-learn ref <tool>` prints it too), exactly as base `learn` does. The
+the same vi line editor, so tab opens a tool's reference page mid-drill (`cmdchamp
+tools ref <tool>` prints it too), exactly as base `cmdchamp` does. The
 answers run jailed: each tool is staged onto a throwaway exec tmpfs and the answer
 runs as `nobody` against practice targets the school stands up on `127.0.0.1`, so a
 live tool can touch nothing real.
@@ -139,7 +139,7 @@ fetches the freeware stories from the IF Archive, verifies each against a sha256
 and writes `arsenal/games.lock` -- infocom's zork is still copyright, so you drop
 your own copy into `games/if/` by hand.
 
-and the reference shelf, because the stick teaches the shell (`learn`) and carries a
+and the reference shelf, because the stick teaches the shell (`cmdchamp`) and carries a
 compiler (tcc) and neither of those teaches you C. `arsenal/build-books.sh` stages
 titles into `books/` -- Modern C, Think Python, SICP, The Linux Command Line,
 Beej's network programming, Pro Git, and the python stdlib reference as text -- each
@@ -185,7 +185,7 @@ unalterable, runs in ram, zero trace, nothing persists), off is work (p3 unlocks
 read-write, loot persists). it has to be a confirmed hardware switch, not a firmware
 toggle, or vault mode is fiction -- that is why a stick with a real one is named.
 
-playbook: attest (clean boot, prove it -- learn 29 / scenario 10), unlock p3, reach
+playbook: attest (clean boot, prove it -- cmdchamp 29 / scenario 10), unlock p3, reach
 disks over usb only (the host's internal nvme/sata never enumerates, by design), run
 tools through xexec, phone home over the wireguard tunnel and ssh back down it. no
 network at all: `qr` shows a key or config as a scannable code, read off by a phone.

@@ -26,7 +26,7 @@ set the terminal up once, in its own setup menu:
 
 7-bit controls matter: in 8-bit mode the arrow keys send a byte the shell does
 not read. a wyse or televideo in its own mode works too: the line editor, `vi`,
-`less`, `top`, `hexedit` and `learn` draw with that terminal's own codes, and
+`less`, `top`, `hexedit` and `cmdchamp` draw with that terminal's own codes, and
 `irc` shows its chat as lines that scroll by. the vt mode is still the better
 one -- its arrow keys are read, where a native mode's arrows are not (use the
 letter keys: `hjkl` in `vi` and `less`), and only it has a scroll region.
@@ -50,19 +50,19 @@ press `^Q`. (`stty lock` lifts the lock until the next login.)
 the signed cmdline can pin a name or speed for every boot: `xos.term=vt220`,
 `xos.baud=9600`.
 
-nothing on screen assumes more than the terminal has. what learn draws on each
+nothing on screen assumes more than the terminal has. what cmdchamp draws on each
 terminal comes from that terminal's terminfo entry: colour where it has the
 eight, bold, underline and reverse on a monochrome vt, and on a terminal that
 reads no ansi escape -- a vt52, a wyse 60 in its own mode, an adm-3a -- plain
 text, the marks in a question becoming the quotes and backticks you would have
 typed. a name xos has no entry for is treated the same way, unless the
 terminal answers a cursor-position query, which only one that reads escapes
-can. the banner and `learn` degrade to ascii on a terminal that reports no
+can. the banner and `cmdchamp` degrade to ascii on a terminal that reports no
 utf-8.
 
 which names read ansi is decided once, from every terminfo entry: one whose
 cursor moves by no ansi escape -- an hp 2621, a data general, a teletype,
-`unknown` -- is sent none, by the shell, `vi`, `less`, `abduco`, `learn` and
+`unknown` -- is sent none, by the shell, `vi`, `less`, `abduco`, `cmdchamp` and
 the arsenal alike. on such a terminal the shell sets `NO_COLOR=1` (and
 `WG_COLOR_MODE=never` for `wg`), so the carried tools print plain; a few also
 need a flag there, named on their reference pages: `ffuf -s`, `gobuster --nc
