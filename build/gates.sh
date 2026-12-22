@@ -1195,7 +1195,7 @@ G73
   # ... and every page xos adds is a shipped command. cmdchamp's own pages
   # for what xos does not ship stay: the engine hides their cards here and
   # says the command is not part of xos.
-  miss_cmd=$(ls -1 learn-xos/ref learn-xos/ref-over 2>/dev/null | grep -v ':$' | grep . | sed 's/^dot$/./' | while read -r r; do
+  miss_cmd=$(for r in learn-xos/ref/* learn-xos/ref-over/*; do [ -f "$r" ] && echo "${r##*/}"; done | sed 's/^dot$/./' | while read -r r; do
       # -F: command names are literals. '[' is a real applet and an invalid regex.
       printf '%s\n' "$have_ap" | grep -qxF "$r" && continue
       printf '%s\n' "$builtins" | grep -qxF "$r" && continue
