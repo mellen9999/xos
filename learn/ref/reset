@@ -1,0 +1,7 @@
+reset
+Usage: reset
+
+Make a scrambled terminal usable again.
+
+full manual: man reset
+See also: stty, clear

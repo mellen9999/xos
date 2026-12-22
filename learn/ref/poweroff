@@ -1,0 +1,12 @@
+poweroff
+Usage: poweroff [-nf]
+
+Shut the machine down and switch it off.
+
+	-n	do not sync disks first
+	-f	force it: do not ask the init system to do it gracefully
+
+Needs root.
+
+full manual: man poweroff
+See also: reboot, sync

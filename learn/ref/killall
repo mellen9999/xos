@@ -1,0 +1,12 @@
+killall
+Usage: killall [-lq] [-SIG] PROCESS_NAME...
+
+Send a signal to every process with the given name.
+
+	-l	list all signal names and numbers
+	-q	do not complain if nothing matched
+
+Check the name first: on some unix systems killall means kill everything.
+
+full manual: man killall
+See also: kill, pkill, pgrep

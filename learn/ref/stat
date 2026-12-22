@@ -1,0 +1,54 @@
+stat
+Usage: stat [-tfL] [-c FORMAT] FILE...
+
+Show a file's size, owner, permissions and times.
+
+	-c FORMAT	print only FORMAT, with the % codes below filled in
+	-f	describe the filesystem the file is on
+	-L	follow symbolic links
+	-t	terse: everything on one line
+
+FORMAT codes for files:
+ %a	permissions in octal
+ %A	permissions as rwx text
+ %b	number of blocks used
+ %B	size of each of those blocks, in bytes
+ %d	device number, decimal
+ %D	device number, hex
+ %f	raw mode, hex
+ %F	file type
+ %g	group ID
+ %G	group name
+ %h	number of hard links
+ %i	inode number
+ %n	file name
+ %N	file name, plus -> TARGET for a symlink
+ %o	preferred I/O block size
+ %s	size in bytes
+ %t	major device type, hex
+ %T	minor device type, hex
+ %u	owner ID
+ %U	owner name
+ %x	last access, as a date
+ %X	last access, seconds since 1970
+ %y	last modification, as a date
+ %Y	last modification, seconds since 1970
+ %z	last status change, as a date
+ %Z	last status change, seconds since 1970
+
+FORMAT codes for filesystems (-f):
+ %a	free blocks available to ordinary users
+ %b	total blocks
+ %c	total file slots (inodes)
+ %d	free file slots
+ %f	free blocks
+ %i	filesystem ID, hex
+ %l	longest allowed file name
+ %n	file name
+ %s	block size
+ %S	fundamental block size (what block counts are in)
+ %t	type, hex
+ %T	type, as a name
+
+full manual: man stat
+See also: ls, df

@@ -1,0 +1,14 @@
+stty
+Usage: stty [-a|-g] [-F DEVICE] [SETTING]...
+
+Show or change a terminal's line settings.
+
+With no arguments it prints the speed and whatever differs from sane.
+
+	-F DEVICE	use this device instead of standard input
+	-a	show every setting in readable form
+	-g	print settings in a form stty can restore
+	SETTING	see the manual
+
+full manual: man stty
+See also: reset, tty

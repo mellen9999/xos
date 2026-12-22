@@ -1,0 +1,18 @@
+ln
+Usage: ln [-sfnbtv] [-S SUF] TARGET... LINK|DIR
+
+Create a link that points at another file.
+
+By default a hard link (a second name for the same file); -s makes a
+symbolic link (a small file holding a path).
+
+	-s	make symlinks instead of hard links
+	-f	replace existing destinations
+	-n	treat a symlink to a directory as a plain file
+	-b	back up what is replaced
+	-S SUF	backup suffix to use instead of ~
+	-T	treat LINK as a file, never as a directory to link into
+	-v	say what is linked
+
+full manual: man ln
+See also: ls, readlink, cp

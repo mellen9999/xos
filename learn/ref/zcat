@@ -1,0 +1,7 @@
+zcat
+Usage: zcat [FILE]...
+
+Decompress gzip files to stdout.
+
+full manual: man zcat
+See also: xzcat, gzip

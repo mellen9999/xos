@@ -1,0 +1,18 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: tools the cards use
+        run: sudo apt-get update && sudo apt-get install -y bubblewrap busybox dash gcc clang vim shellcheck
+      - name: let bwrap make its namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: every gate
+        run: ./test

@@ -1,0 +1,11 @@
+env
+Usage: env [-i0] [-u NAME]... [NAME=VALUE]... [COMMAND [ARG]...]
+
+Print the environment, or run a command with a modified one.
+
+	-i	start from an empty environment
+	-0	end each printed line with NUL instead of newline
+	-u NAME	remove NAME from the environment
+
+full manual: man env
+See also: export, printenv

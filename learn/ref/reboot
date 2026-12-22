@@ -1,0 +1,12 @@
+reboot
+Usage: reboot [-nf]
+
+Restart the machine.
+
+	-n	do not sync disks first
+	-f	force it: do not ask the init system to do it gracefully
+
+Needs root.
+
+full manual: man reboot
+See also: poweroff, sync

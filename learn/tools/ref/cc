@@ -1,0 +1,12 @@
+cc
+Usage: cc FILE.c -o OUT
+
+Compiles C: `cc` is the system's C compiler (gcc or clang under the hood),
+turning a source file into a program you can run. For a quick proof-of-concept
+or a small tool of your own.
+
+	cc file.c -o out        compile to a named output
+	cc file.c -o out && ./out   build and run it
+	-static                 link everything in, so the program needs nothing else
+
+See also: python3, radare2

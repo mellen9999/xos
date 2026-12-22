@@ -1,0 +1,12 @@
+unalias
+Usage: unalias [-a] NAME...
+
+Remove an alias.
+
+	-a	remove every alias at once
+
+	unalias ll
+	unalias -a
+
+full manual: man bash
+See also: alias

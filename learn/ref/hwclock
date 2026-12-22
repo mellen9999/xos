@@ -1,0 +1,16 @@
+hwclock
+Usage: hwclock [-ul] [-f DEV] [-s|-w|--systz]
+
+Show or set the hardware clock (RTC).
+
+	-f DEV	use this device (e.g. /dev/rtc0)
+	-u	the RTC keeps UTC
+	-l	the RTC keeps local time
+	-s	set the system time from the RTC
+	-w	set the RTC from the system time
+	--systz	set the kernel's timezone and fix the system time if the RTC keeps local time
+
+With neither -u nor -l, the setting comes from /etc/adjtime. Needs root.
+
+full manual: man hwclock
+See also: date

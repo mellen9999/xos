@@ -1,0 +1,20 @@
+ping
+Usage: ping [OPTIONS] HOST
+
+Check whether HOST is reachable and measure the round trip.
+
+	-4	use IPv4
+	-c COUNT	send only COUNT pings, then stop
+	-s SIZE	data bytes per packet (default 56)
+	-i SECS	seconds between pings
+	-A	adaptive: send the next ping as soon as a reply arrives
+	-t TTL	set the time-to-live
+	-I IFACE/IP	send from this interface or address
+	-w SECS	give up after this many seconds in total
+	-q	quiet: print only the summary
+	-p HEXBYTE	fill the packet with this pattern
+
+Without -c or -w, ping runs until you press ctrl-c.
+
+full manual: man ping
+See also: traceroute, nslookup

@@ -1,0 +1,33 @@
+tar
+Usage: tar c|x|t [-zJjvO] [-f ARCHIVE] [-C DIR] [FILE]...
+
+Make, unpack or list archives of files.
+
+	c	create an archive
+	x	extract
+	t	list the contents
+	-f ARCHIVE	archive; - for stdio
+	-C DIR	change into DIR first
+	-v	list files as handled
+	-O	extract to stdout
+	-m	do not restore modification times
+	-o	do not restore the owner and group
+	-k	do not overwrite existing files
+	-z	gzip (.tar.gz)
+	-J	xz (.tar.xz)
+	-j	bzip2 (.tar.bz2)
+	--lzma	lzma compression
+	-a	pick the compression from the archive's file name
+	-h	archive what symlinks point to, not the links
+	-T FILE	read names from FILE
+	-X FILE	skip names matching the patterns in FILE
+	--exclude GLOB	skip names like GLOB
+	--overwrite	replace existing files when extracting
+	--strip-components NUM	drop NUM leading directories from each name
+	--no-recursion	do not enter dirs
+	--numeric-owner	owners as numbers
+	--no-same-permissions	apply the umask on extract instead of the stored modes
+	--to-command COMMAND	pipe each extracted file into COMMAND
+
+full manual: man tar
+See also: gzip, xz, zip

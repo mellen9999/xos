@@ -1,0 +1,10 @@
+sync
+Usage: sync [-df] [FILE]...
+
+Flush buffered writes out to disk.
+
+	-d	data only: skip file metadata
+	-f	flush the whole filesystem each FILE lives on
+
+full manual: man sync
+See also: mount, umount

@@ -1,0 +1,30 @@
+chattr
+Usage: chattr [-R] [-v VERSION] [-p PROJID] [-+=AacDdijsStTu] FILE...
+
+Set special flags on a file, like immutable or append-only.
+
+Works on ext2/3/4 and a few other filesystems, and usually needs root.
+Start the modifier with + to add flags, - to remove them, = to set
+exactly those.
+
+	-R	recurse into directories
+	-v VERSION	set the file's version/generation number
+	-p PROJID	set the file's project number
+
+Attributes:
+	A	do not update the access time
+	a	append only
+	C	no copy-on-write
+	c	compressed
+	D	synchronous directory updates
+	d	skip this file when dump backs up
+	i	immutable: no change, delete, rename or link
+	j	write data to the journal first
+	S	synchronous file updates
+	s	zero the blocks when deleted
+	T	top of a directory tree
+	t	no tail-merging
+	u	keep contents for undelete
+
+full manual: man chattr
+See also: lsattr, chmod

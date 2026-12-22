@@ -1,0 +1,222 @@
+name: the sweep
+after: 30-root
+intro: You have been handed a box you do not trust -- or you are the defender
+intro: making sure it can never be turned against you. An attacker's whole
+intro: endgame is two things: PERSISTENCE, surviving a reboot, and EGRESS,
+intro: getting a shell or your data back out. This is the sweep. For each
+intro: technique you learn the artifact it leaves, the one command that surfaces
+intro: it, and why. No payloads here. A defender never needs to fire the weapon
+intro: to recognise it.
+---
+setup: Start with the loudest artifact. A bind shell, or any service an intruder
+setup: leaves running, opens a LISTENING socket. You know which services you put
+setup: there; anything listening on 0.0.0.0 or a public port that you cannot
+setup: account for is not yours.
+pre: python3 -c 'import socket,time;t=socket.socket();t.bind(("0.0.0.0",8080));t.listen(5);u=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);u.bind(("0.0.0.0",5353));open("ready","w").close();time.sleep(30)' >/dev/null 2>&1 & until [ -e ready ]; do sleep 0.1; done
+q: list every listening tcp socket and its program, with `ss`
+a: ss -tlnp
+a: netstat -tlnp
+out: :8080[[:space:]].*python
+state: omits:5353
+eg: ss -ulnp
+ref: ss
+teach: ss -t
+teach: ss -l
+teach: ss -n
+teach: ss -p
+hint: t tcp, l listening, n numeric ports, p the owning program
+---
+setup: Older machines have no ss; netstat takes the same letters and prints the same sockets.
+pre: python3 -c 'import socket,time;t=socket.socket();t.bind(("0.0.0.0",8080));t.listen(5);u=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);u.bind(("0.0.0.0",5353));open("ready","w").close();time.sleep(30)' >/dev/null 2>&1 & until [ -e ready ]; do sleep 0.1; done
+q: list every listening tcp socket and its program, with the older `netstat`
+a: netstat -tlnp
+out: :8080[[:space:]].*python
+state: omits:5353
+eg: netstat -ln
+eg: netstat -tp
+ref: netstat
+teach: netstat -t
+teach: netstat -l
+teach: netstat -n
+teach: netstat -p
+hint: the same letters as ss: t tcp, l listening, n numeric ports, p the owning program
+---
+setup: Now the mirror image. A reverse shell does not listen -- it dials OUT to
+setup: the attacker and hands them a prompt. A quiet machine talks to a short,
+setup: known list of peers; every OTHER established connection is a question you
+setup: have to answer.
+lab: net web
+pre: python3 -c 'import socket,time;c=socket.create_connection(("10.0.0.1",80));open("ready","w").close();time.sleep(30)' >/dev/null 2>&1 & until [ -e ready ]; do sleep 0.1; done
+q: show every established tcp connection with `ss`, and its process
+a: ss -tnp
+a: netstat -tnp
+a: netstat -tnp | grep ESTABLISHED
+out: (ESTAB.*10\.0\.0\.1:80.*python|10\.0\.0\.1:80.*ESTAB.*python)
+eg: ss -tn
+ref: ss
+teach: ss -t
+teach: ss -n
+teach: ss -p
+hint: drop -l: not what is waiting, but what is already talking
+---
+setup: The shortest reverse shells skip the tools entirely and let bash open the
+setup: socket itself, through its /dev/tcp trick. Every shell that is not bash
+setup: has no such door -- so the first thing to know is whether bash is even
+setup: on the machine.
+q: `command` ``-v`` ``bash``, printing ``present`` or ``absent``
+a: command -v bash >/dev/null && echo present || echo absent
+a: command -v bash > /dev/null && echo present || echo absent
+a: command -v bash >/dev/null 2>&1 && echo present || echo absent
+cmp: ref
+eg: command -v git
+ref: command
+teach: command -v
+hint: command -v prints where a command is and fails when it is not found; send the path to /dev/null and echo a word instead
+---
+setup: Denied the shell's socket and denied a listener, a quieter route is a NAMED
+setup: PIPE: mkfifo makes a fifo, and a shell reads from it while a client writes
+setup: to it. The fifo is the fingerprint -- a pipe sitting in the filesystem,
+setup: wired to a running process. So enumerate them and account for every one.
+pre: rm -rf ./*; mkfifo ctl.fifo; mkdir sub; touch sub/plain
+q: `find` every named pipe (fifo) under the current directory
+a: find . -type p
+a: find . -type p 2>/dev/null
+out: ^\./ctl\.fifo$
+state: omits:plain
+ref: find
+teach: find -type
+hint: find -type takes a letter for the kind of file: p is a pipe (fifo), f a plain file, s a unix socket
+---
+setup: A tcp scan misses the quieter channels. A local backdoor can wait on a
+setup: unix-domain SOCKET instead of a port -- same idea as the fifo, a file in
+setup: the tree a process is listening on, invisible to ss -t. Sweep those
+setup: too.
+pre: rm -rf ./*; touch plain; python3 -c 'import socket,time;s=socket.socket(socket.AF_UNIX);s.bind("ctl.sock");time.sleep(30)' >/dev/null 2>&1 & until [ -S ctl.sock ]; do sleep 0.1; done
+q: `find` every unix-domain socket file under the current directory
+a: find . -type s
+a: find . -type s 2>/dev/null
+out: ^\./ctl\.sock$
+state: omits:plain
+ref: find
+teach: find -type
+hint: -type s is a unix socket, the sibling of -type p (a fifo); account for each one
+---
+setup: Persistence next. The quiet backdoor is an extra ssh key: add one line to
+setup: ~/.ssh/authorized_keys and the key's owner returns whenever they like. Every
+setup: line is someone who can log in as you without a password, so read the file
+setup: line by line and know each one. A missing file is fine, not an error.
+pre: mkdir -p .ssh; printf 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBU84ujMjm4xs4JTbqJ5azIiebOg0TPkYl+x34PYmBOH laptop\n' > .ssh/authorized_keys
+q: list the keys allowed to log in as you, nothing if no file, with `cat`
+a: cat ~/.ssh/authorized_keys 2>/dev/null
+a: cat $HOME/.ssh/authorized_keys 2>/dev/null
+ref: cat
+cmp: ref
+teach: cat
+hint: the file lives in .ssh under your home -- redirect the error text away so a missing file stays quiet
+---
+setup: The oldest persistence of all: a second account with uid 0. root should be
+setup: the only name the system answers to as superuser; a hidden second uid-0 is
+setup: a whole extra root hiding in plain sight in the passwd database.
+q: print every account in ``/etc/passwd`` whose uid is 0, with `awk`
+a: awk -F: '$3==0 {print $1}' /etc/passwd
+eg: awk -F: '{print $1, $7}' /etc/passwd
+cmp: ref
+ref: awk
+teach: awk -F
+hint: field 3 is the uid; field 1 is the name
+---
+setup: Attackers love a startup hook -- a cron job, a timer, an init script, a
+setup: profile file that runs on every login. Each one ends as a running process
+setup: with a parent, so the way to confirm what is planted is to look at what is
+setup: actually running, and who started it.
+q: list every process with `ps` -- pid, parent's pid, and command
+a: ps -o pid,ppid,comm
+out: ^ *PID +PPID +COMMAND
+ref: ps
+teach: ps -o
+hint: the parent pid is the tell -- a shell whose parent is a network tool
+---
+setup: A reverse shell, once caught, is a /bin/sh whose PARENT is a network tool
+setup: or whose input comes from a socket -- a shell that no login started. $PPID
+setup: is your own shell's parent pid, and /proc/PID/comm holds a process's name.
+q: print the name of the program that started this shell, from ``/proc``, with `cat`
+a: cat /proc/$PPID/comm
+a: cat /proc/${PPID}/comm
+cmp: ref
+ref: cat
+teach: cat
+hint: $PPID is a variable the shell sets; /proc/<pid>/comm is that process's name -- a shell under a network tool is the tell
+---
+setup: Malware often unlinks its own binary after starting, so nothing on disk
+setup: points back at it. The kernel still knows: /proc/PID/exe is a link to the
+setup: real file, and for a deleted one it reads "(deleted)".
+q: show the path of the binary behind this shell, with `ls`
+a: ls -l /proc/$$/exe
+out: -> /
+ref: ls
+teach: ls -l
+hint: $$ is this shell's pid -- /proc/self would be ls itself; a "(deleted)" target is the alarm
+---
+setup: Egress is not only tcp. Data can leave as dns lookups, icmp, anything the
+setup: routes allow. You cannot judge a connection without knowing where traffic
+setup: is even permitted to go, so read the map first.
+q: print the routing table, default gateway included, with `ip`
+a: ip route
+a: ip route show
+a: ip route list
+lab: net
+out: ^default via 10\.0\.0\.1
+ref: ip
+teach: ip
+hint: usually one default route, to the network you plugged into -- know it cold
+---
+setup: Time to turn from hunting to proving. The strongest defence against a
+setup: backdoor is a root filesystem mounted read-only: nothing can be planted on
+setup: it at all. Most machines mount / read-write, and this tells you which
+setup: kind you have. Check the flags in /proc/mounts.
+q: show the root mount's options with `awk`, then pick out read-only with `grep`
+a: awk '$2=="/" {print $4}' /proc/mounts | grep -o ro
+ref: grep
+cmp: ref
+teach: grep -o
+hint: field 4 is the mount options; ro is the one that matters
+---
+setup: A kernel-level implant is the way past any filesystem defence -- load a
+setup: module, or write kernel memory through /dev/mem. Whether the module
+setup: loader's interface, /proc/modules, is there tells you if loading is even
+setup: possible.
+q: `test` ``/proc/modules``, printing ``present`` or ``absent``
+a: test -e /proc/modules && echo present || echo absent
+eg: test -e /etc/hostname && echo up || echo down
+ref: test
+cmp: ref
+teach: test -e
+hint: absent means the kernel was built with no module loader -- there is nothing to load a rootkit into
+---
+setup: The lockdown state is the kernel's own promise that even root cannot reach
+setup: into it -- no /dev/mem, no kexec, no loading unsigned code. Read it straight
+setup: from the kernel, out of /sys/kernel/security/lockdown.
+q: print the kernel lockdown state with `cat`
+a: cat /sys/kernel/security/lockdown
+ref: cat
+cmp: ref
+teach: cat
+hint: the bracketed word is the active level; none means root can reach into the kernel
+---
+setup: Last. You have swept for listeners, egress, fifos, keys, hidden roots,
+setup: startup hooks and implants, and checked how the root is mounted and how
+setup: far the kernel is closed. One line to state the verdict: the root is
+setup: mounted the way you expect, and nothing is listening for anyone else.
+pre: python3 -c 'import socket,time;t=socket.socket();t.bind(("0.0.0.0",8080));t.listen(5);u=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);u.bind(("0.0.0.0",5353));open("ready","w").close();time.sleep(30)' >/dev/null 2>&1 & until [ -e ready ]; do sleep 0.1; done
+q: ``/proc/mounts``' root device and options with `awk`, then listening ports
+a: awk '$2=="/" {print $1, $4}' /proc/mounts && ss -tln
+a: awk '$2=="/" {print $1, $4}' /proc/mounts; ss -tln
+a: awk '$2=="/" {print $1, $4}' /proc/mounts && netstat -tln
+a: awk '$2=="/" {print $1, $4}' /proc/mounts; netstat -tln
+a: awk '$2=="/" {print $1, $4}' /proc/mounts && netstat -tlnp
+a: awk '$2=="/" {print $1, $4}' /proc/mounts; netstat -tlnp
+out: :8080[[:space:]]
+state: omits:5353
+ref: awk
+teach: awk
+hint: two facts in one breath -- the root is yours, the ports are quiet

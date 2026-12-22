@@ -1,0 +1,17 @@
+mkfs.ext4
+Usage: mkfs.ext4 [-Fn] [-b BLK_SIZE] [-i INODE_RATIO] [-I INODE_SIZE] [-m PERCENT] [-L LABEL] BLOCKDEV [BLOCKS]
+
+Make an ext2/3/4 filesystem on a device or a file.
+
+	-b BLK_SIZE	block size in bytes
+	-F	go ahead without asking, even on a file or a mounted device
+	-i INODE_RATIO	one inode per this many bytes; sets the most files you can make
+	-I INODE_SIZE	size of each inode in bytes (at least 128)
+	-L LABEL	volume label
+	-m PERCENT	share of blocks held back for root
+	-n	dry run: show what would be done, write nothing
+
+This wipes whatever the device held. Check the name twice.
+
+full manual: man mkfs.ext4
+See also: mkfs.vfat, mount

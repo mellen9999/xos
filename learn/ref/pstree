@@ -1,0 +1,9 @@
+pstree
+Usage: pstree [-p] [PID|USER]
+
+Draw processes as a tree of parents and children.
+
+	-p	show each process's PID
+
+full manual: man pstree
+See also: ps, pgrep

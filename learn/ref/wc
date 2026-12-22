@@ -1,0 +1,14 @@
+wc
+Usage: wc [-clwL] [FILE]...
+
+Count lines, words and bytes in files (or stdin).
+
+	-c	bytes
+	-l	lines (newlines)
+	-w	words
+	-L	length of the longest line
+
+With no flags, prints lines, words and bytes, in that order.
+
+full manual: man wc
+See also: sort, uniq

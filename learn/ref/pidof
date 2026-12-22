@@ -1,0 +1,10 @@
+pidof
+Usage: pidof [-s] [-o PID] NAME...
+
+Print the process IDs of programs with exactly this name.
+
+	-s	print only one PID
+	-o PID	leave this PID out (%PPID means pidof's own parent)
+
+full manual: man pidof
+See also: pgrep, ps

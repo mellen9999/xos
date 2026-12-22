@@ -1,0 +1,16 @@
+free
+Usage: free [-bkmgh]
+
+Show how much memory is used and how much is free.
+
+	-b	bytes
+	-k	kilobytes (the default)
+	-m	megabytes
+	-g	gigabytes
+	-h	human readable -- pick the unit per value
+
+"available" is the column that answers can I start something big; cached
+memory counts as available because the kernel gives it back on demand.
+
+full manual: man free
+See also: df, du, top, ps

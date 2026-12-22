@@ -1,0 +1,13 @@
+sha256sum
+Usage: sha256sum [-cw] [FILE]...
+
+Print the SHA-256 checksum of each file, or check a list.
+
+	-c	read checksums from the FILEs and verify the files they name
+	-w	warn about lines in the list that are not in checksum format
+
+	sha256sum file > file.sum
+	sha256sum -c file.sum
+
+full manual: man sha256sum
+See also: sha512sum, md5sum

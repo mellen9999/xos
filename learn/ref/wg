@@ -1,0 +1,31 @@
+wg
+Usage: wg [show|showconf|set|setconf|genkey|pubkey|genpsk] ...
+
+Configure a WireGuard tunnel interface.
+
+	show [IFACE]	current state: peers, endpoints, handshakes
+	showconf IFACE	the running config, in a form you can save
+	set IFACE ...	change keys, peers and endpoints on a live interface
+	setconf IFACE FILE	apply a whole config file
+	genkey	make a new private key (to stdout)
+	pubkey	read a private key on stdin, print its public key
+	genpsk	make a pre-shared key
+
+	wg genkey | tee private.key | wg pubkey > public.key
+	wg set wg0 private-key private.key
+	wg set wg0 peer PUBKEY endpoint HOST:PORT allowed-ips 10.9.0.0/24
+	wg show
+
+The interface itself is made and addressed with ip:
+
+	ip link add wg0 type wireguard
+	ip addr add 10.9.0.2/24 dev wg0
+	ip link set wg0 up
+
+WireGuard roams: it survives the underlying address changing and resumes
+a dropped link rather than resetting it.
+
+Keep private keys readable by you alone (chmod 600).
+
+full manual: man wg
+See also: ip, ssh

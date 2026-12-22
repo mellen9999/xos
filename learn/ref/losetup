@@ -1,0 +1,23 @@
+losetup
+Usage: losetup [-rP] [-o OFS] {-f|LOOPDEV} FILE
+       losetup -c LOOPDEV
+       losetup -d LOOPDEV
+       losetup -a
+       losetup -f
+
+Attach a file to a loop device, so it mounts like a disk.
+
+Also lists and detaches the loop devices that exist.
+
+	-o OFS	start OFS bytes into FILE
+	-P	scan for partitions
+	-r	read-only
+	-f	use (or print) the next free loop device
+	-a	show every loop device and its file
+	-d	detach a loop device
+	-c	re-read the file's size
+
+Needs root.
+
+full manual: man losetup
+See also: mount, dd, lsblk

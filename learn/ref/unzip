@@ -1,0 +1,18 @@
+unzip
+Usage: unzip [-lnojpqtK] FILE[.zip] [FILE]... [-x FILE]... [-d DIR]
+
+Unpack, list or test a .zip archive.
+
+	-l	list the contents
+	-n	never overwrite existing files
+	-o	overwrite without asking
+	-j	junk the paths: put everything in one directory
+	-p	write the files to stdout
+	-t	test the archive for damage
+	-q	quiet
+	-K	keep set-user-id bits
+	-x FILE	leave these files out
+	-d DIR	extract into DIR
+
+full manual: man unzip
+See also: tar, zip

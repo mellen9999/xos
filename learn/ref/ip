@@ -1,0 +1,27 @@
+ip
+Usage: ip [OPTIONS] address|route|link|neigh|rule [ARGS]
+
+Show or change addresses, routes and links.
+
+Add -o for one line per object. Every object takes show (or list) and
+the words below; with no ARGS it shows.
+
+	ip addr	addresses on every interface
+	ip addr add 192.0.2.5/24 dev eth0	add an address
+	ip addr del 192.0.2.5/24 dev eth0	remove it
+	ip route	the routing table
+	ip route add default via 192.0.2.1	set the default gateway
+	ip route add 10.0.0.0/8 via 192.0.2.1	a route to one network
+	ip route del 10.0.0.0/8	remove a route
+	ip link	interfaces and their state
+	ip link set eth0 up	switch an interface on (down switches it off)
+	ip link set eth0 mtu 1400	change its MTU
+	ip neigh	the ARP/neighbour table
+	ip neigh add 192.0.2.7 lladdr 00:11:22:33:44:55 dev eth0 nud permanent	pin a MAC to an address
+	ip neigh del 192.0.2.7 dev eth0	drop one entry
+	ip rule	policy-routing rules
+
+Changing anything needs root, and a change made by hand is gone at reboot.
+
+full manual: man ip
+See also: ifconfig, ping, ss

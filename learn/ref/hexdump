@@ -1,0 +1,19 @@
+hexdump
+Usage: hexdump [-bcdoxCv] [-e FORMAT] [-f FORMAT_FILE] [-n LENGTH] [-s OFFSET] [FILE]...
+
+Show a file's bytes in a chosen format.
+
+	-b	bytes in octal
+	-c	bytes as characters
+	-d	2-byte words in decimal
+	-o	2-byte words in octal
+	-x	2-byte words in hex
+	-C	hex bytes with the text beside them
+	-v	show repeated lines instead of folding them into *
+	-e FORMAT	use your own display format
+	-f FORMAT_FILE	read the format from a file
+	-n LENGTH	show only the first LENGTH bytes
+	-s OFFSET	start OFFSET bytes in
+
+full manual: man hexdump
+See also: od, xxd, cmp

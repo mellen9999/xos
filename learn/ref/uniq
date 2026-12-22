@@ -1,0 +1,18 @@
+uniq
+Usage: uniq [-cduiz] [-f N] [-s N] [-w N] [INPUT [OUTPUT]]
+
+Collapse runs of identical neighbouring lines into one.
+
+Only adjacent duplicates count, so sort first for a full dedupe.
+
+	-c	prefix each line with how many times it occurred
+	-d	print only the lines that were repeated
+	-u	print only the lines that were not repeated
+	-i	ignore case when comparing
+	-z	lines end in NUL instead of newline
+	-f N	skip the first N fields when comparing
+	-s N	skip the first N characters (after any skipped fields)
+	-w N	compare no more than N characters
+
+full manual: man uniq
+See also: sort, comm

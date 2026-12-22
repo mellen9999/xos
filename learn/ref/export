@@ -1,0 +1,14 @@
+export
+Usage: export NAME=VALUE  |  export NAME
+
+Mark a variable so child processes inherit it.
+
+A shell builtin. Without export a variable exists only inside the shell
+itself.
+
+	export TERM=linux
+	export PATH="$PATH:/opt/bin"
+	export	list everything currently exported
+
+full manual: man bash
+See also: set, unset, read

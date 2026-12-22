@@ -1,0 +1,19 @@
+pkill
+Usage: pkill [-SIGNAL] [-xfvnoe] [-s SID|-P PPID|PATTERN]
+
+Signal processes matching a regular expression.
+
+	-x	the whole name must match, not a part of it
+	-f	match against the whole command line, not just the name
+	-s SID	match a session ID (0 means this session)
+	-P PPID	match processes whose parent is PPID
+	-v	invert: signal the processes that do not match
+	-n	signal only the newest match
+	-o	signal only the oldest match
+	-e	say which process was signalled
+
+A leading -SIGNAL picks the signal by name or number: -9, -HUP.
+Test the pattern with pgrep first: same matching, nothing gets killed.
+
+full manual: man pkill
+See also: pgrep, kill

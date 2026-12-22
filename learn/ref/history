@@ -1,0 +1,11 @@
+history
+Usage: history
+
+Print the commands this shell has run, numbered.
+
+A bash builtin; the up arrow walks the same list. Plain POSIX sh has no
+history builtin: there, fc -l does the job. Where the shell keeps no
+history file, the list starts empty every session.
+
+full manual: man bash
+See also: fc, sh

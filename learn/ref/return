@@ -1,0 +1,9 @@
+return
+Usage: return [N]
+
+Leave the current function with exit status N.
+
+Shell builtin. Unlike exit, the shell itself keeps running.
+
+full manual: man bash
+See also: exit, local

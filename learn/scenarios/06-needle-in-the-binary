@@ -1,0 +1,28 @@
+name: needle in the binary
+after: 27-bytes
+intro: Binaries are not text, but they are full of text. Reading it is how you
+intro: interrogate a program you cannot read the source of -- including the ones
+intro: your own machine trusts.
+---
+q: count the printable `strings` in ``/bin/sh``
+a: strings /bin/sh | wc -l
+ref: strings
+cmp: ref
+hint: strings pulls out the runs; wc -l just counts how many
+---
+setup: A shell looks programs up through the variable PATH. The shell was built
+setup: knowing that word, so the word itself sits inside the binary, no source
+setup: needed to find it.
+q: which `strings` in ``/bin/sh`` mention ``PATH``
+a: strings /bin/sh | grep PATH
+ref: strings
+cmp: ref
+hint: pipe strings' output into grep for the phrase
+---
+setup: A digest is how you say "this exact binary, no other" in one line.
+q: print ``/bin/sh``'s digest with `sha256sum`, and nothing else
+a: sha256sum /bin/sh | awk '{print $1}'
+a: sha256sum /bin/sh | cut -d' ' -f1
+out: ^[0-9a-f]{64}$
+ref: sha256sum
+hint: sha256sum prints the digest then the filename; you only want field 1

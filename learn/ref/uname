@@ -1,0 +1,17 @@
+uname
+Usage: uname [-amnrspvio]
+
+Print facts about the system.
+
+	-a	all of them
+	-m	machine (hardware) type
+	-n	hostname
+	-r	kernel release
+	-s	kernel name (the default)
+	-p	processor type
+	-v	kernel version
+	-i	hardware platform
+	-o	operating system name
+
+full manual: man uname
+See also: hostname, arch

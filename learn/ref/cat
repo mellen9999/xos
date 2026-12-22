@@ -1,0 +1,14 @@
+cat
+Usage: cat [-nbvteA] [FILE]...
+
+Print files (or stdin) to stdout, one after another.
+
+	-n	number every output line
+	-b	number only the nonblank lines
+	-v	show nonprinting characters as ^x or M-x
+	-t	like -v, and show tabs as ^I
+	-e	like -v, and show a $ at each line end
+	-A	show everything: -v plus tabs and line ends
+
+full manual: man cat
+See also: less, head, tail, tac

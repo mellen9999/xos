@@ -1,0 +1,9 @@
+nslookup
+Usage: nslookup [-type=QUERY_TYPE] [-debug] HOST [DNS_SERVER]
+
+Ask DNS what HOST is.
+
+QUERY_TYPE is one of soa, ns, a, aaaa, cname, mx, txt, ptr, srv, any.
+
+full manual: man nslookup
+See also: ping, wget

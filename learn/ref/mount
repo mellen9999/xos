@@ -1,0 +1,30 @@
+mount
+Usage: mount [-afrv] [-t FSTYPE] [-o OPTIONS] DEVICE DIRECTORY
+
+Attach a filesystem so its files appear in the directory tree.
+
+	-a	mount everything listed in /etc/fstab
+	-f	dry run: do everything except the actual mount
+	-v	say what is being done
+	-r	mount read-only
+	-t FSTYPE[,...]	filesystem type, e.g. ext4, vfat, tmpfs
+	-T FILE	read FILE instead of /etc/fstab
+	-O OPT	with -a, only mount entries that have option OPT
+	-o OPTIONS	comma-separated options, e.g. ro,noexec
+
+Common -o options:
+
+	ro, rw	read-only or read-write
+	noexec	forbid running programs from it
+	nosuid	ignore set-user-id bits on it
+	nodev	ignore device files on it
+	noatime	do not record when files are read
+	loop	mount a file as if it were a disk
+	bind	make a directory visible at a second place
+	remount	change the options of an existing mount
+
+With no arguments, mount lists what is mounted. Filesystems add options of
+their own.
+
+full manual: man mount
+See also: umount, mountpoint

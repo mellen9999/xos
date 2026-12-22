@@ -1,0 +1,13 @@
+rm
+Usage: rm [-irf] FILE...
+
+Delete files. There is no trash: they are gone.
+
+	-i	ask before every removal
+	-f	never ask, and ignore files that do not exist
+	-R,-r	delete directories and everything inside them
+
+Read the command back before you press Enter, especially with -rf.
+
+full manual: man rm
+See also: rmdir, mv

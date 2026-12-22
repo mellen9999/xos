@@ -1,0 +1,18 @@
+less
+Usage: less [-EFIMmNS~] [FILE]...
+
+View a file (or stdin) one screenful at a time.
+
+Space is the next page, b the previous, /word searches, n finds the next
+hit, g and G jump to the start and end, q quits.
+
+	-E	quit once the end of the file is reached
+	-F	quit if the whole file fits on the first screen
+	-I	ignore case in searches
+	-M,-m	show a status line with the position and percentage
+	-N	put a line number in front of each line
+	-S	chop long lines instead of wrapping them
+	-~	do not show ~ on lines past the end
+
+full manual: man less
+See also: more, cat, head, tail

@@ -1,0 +1,30 @@
+vi
+Usage: vi [-c CMD] [-R] [FILE]...
+
+Edit text from the keyboard, in command and typing modes.
+
+	-c CMD	run this ex command once the file is open
+	-R	read-only
+
+Normal mode is where keys are commands; i enters insert mode, where keys
+are text, and Esc returns. No Esc key? ctrl-[ is the same thing.
+
+	h j k l	left, down, up, right
+	w b	forward or back one word
+	0 $	start or end of the line
+	gg G	first or last line; 20G goes to line 20
+	i a o	insert before the cursor, after it, on a new line below
+	x	delete the character under the cursor
+	dd yy p	delete a line, copy a line, paste it
+	u	undo
+	/text n	search forward, then repeat the search
+	:w :q	save, quit
+	:wq :q!	save and quit, quit and throw changes away
+	:%s/old/new/g	replace every old with new in the file
+
+A count goes before a command: 3dd deletes three lines. vim, the usual
+vi these days, adds much more (text objects, visual mode, macros) and
+works the same on all of the above.
+
+full manual: man vi
+See also: less, sed

@@ -1,0 +1,12 @@
+halt
+Usage: halt [-nf]
+
+Stop the machine.
+
+	-n	do not sync the disks first
+	-f	force it now, without asking the init system
+
+Needs root. poweroff and reboot are the same family.
+
+full manual: man halt
+See also: reboot, poweroff, shutdown

@@ -1,0 +1,22 @@
+netstat
+Usage: netstat [-ral] [-tuwx] [-enWp]
+
+List connections, listening sockets and the routing table.
+
+	-r	routing table
+	-a	all sockets, listening or not
+	-l	listening sockets only
+	-t	TCP sockets
+	-u	UDP sockets
+	-w	raw sockets
+	-x	unix sockets
+	-e	extra columns (user, inode)
+	-n	numeric: no name lookups
+	-W	wide: do not cut long addresses short
+	-p	each socket's process
+
+With none of -t -u -w -x, every kind is shown. -p names the
+process behind another user's socket only for root.
+
+full manual: man netstat
+See also: ss, route, ping

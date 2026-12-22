@@ -1,0 +1,211 @@
+# wall -- what stands between a typed answer and the rest of the machine.
+#
+# every answer, project program, c program and `learn shell` runs as
+# `timeout N $DROP sh -c ...`. DROP is the wall, picked once here, best first:
+#
+#   bwrap   the root filesystem read-only, your home hidden (an empty one in
+#           its place, with learn's own corpus back on top, read-only), $TMP
+#           (which holds the sandbox) the one writable place, no network but
+#           loopback, and its own processes: a stray child dies with it and
+#           no signal reaches your session. ps sees the wall's processes.
+#   nobody  running as root with setuidgid and a nobody user (a machine whose
+#           only user is root and whose kernel has no namespaces): the tree is
+#           made by nobody and permissions do the refusing.
+#   none    the answer runs as you. the text fence in grade still turns away
+#           the obvious writes outside the tree, but it is a fence, not a wall.
+#
+# WALL_KIND names which one is up; callers that need nobody's semantics
+# (ulimit -u counts nobody's threads, kill -1 as nobody) test for it, never
+# for a non-empty DROP.
+
+DROP="" WALL_KIND=none WALL_I=""
+
+# _wall_write FILE EXTRA -- one small script per mode, so every caller keeps its
+# plain `$DROP cmd` shape and no path is ever word-split: the binds are fixed
+# here, quoted, once.
+# /tmp is a fresh empty one, writable like on any machine; home is empty too.
+_wall_write() {
+	{ echo '#!/bin/sh'
+	  # tools that find home from the passwd line, not $HOME (ssh), must land in
+	  # the same place: a home inside this run's tree is bound onto the passwd one.
+	  printf 'h=; case "$HOME" in %s/*) [ -d "$HOME" ] && h=$HOME ;; esac\n' "'$TMP'"
+	  # /run is where a machine keeps its live sockets -- your ssh-agent, the
+	  # display, the resolver, dbus. a socket on disk reaches straight through
+	  # an empty network, so the wall gets its own empty /run as well.
+	  printf 'exec bwrap --ro-bind / / --tmpfs /tmp --tmpfs /run --tmpfs %s --ro-bind %s %s --bind %s %s --dev /dev --proc /proc' \
+		"'$HOME'" "'$ROOT'" "'$ROOT'" "'$TMP'" "'$TMP'"
+	  # a tool dir that lives under /tmp (a test's busybox, an unpacked shell)
+	  # would vanish under the fresh /tmp: carry those across, read-only.
+	  local _d _ifs=$IFS; IFS=:
+	  for _d in $PATH ${LEARN_SH:+${LEARN_SH%/*}}; do
+		case "$_d" in /tmp/*[!/]*) case "$_d" in *"'"*) ;; *) printf " --ro-bind-try '%s' '%s'" "$_d" "$_d" ;; esac ;; esac
+	  done; IFS=$_ifs
+	  # a made-up identity: inside, you are `sandbox` on host `sandbox`, and the
+	  # kernel line is a stock one. nothing an answer prints can show your real
+	  # name, your machine's name or your disks -- a screen that is being shared
+	  # or streamed stays yours.
+	  printf ' --ro-bind %s /etc/passwd --ro-bind %s /etc/group --ro-bind %s /etc/hostname --ro-bind %s /proc/cmdline --hostname sandbox' \
+		"'$TMP/.etc/passwd'" "'$TMP/.etc/group'" "'$TMP/.etc/hostname'" "'$TMP/.etc/cmdline'"
+	  printf ' ${h:+--bind "$h" %s}' "'$TMP/.home'"
+	  # a host's own ssh drop-ins belong to a root that does not exist in here
+	  [ -d /etc/ssh/ssh_config.d ] && printf ' --tmpfs /etc/ssh/ssh_config.d'
+	  printf ' --unshare-all --die-with-parent %s -- "$@"\n' "$2"
+	} > "$1" && chmod 0700 "$1"
+}
+_wall_etc() {
+	local u g; u=$(id -u) g=$(id -g)
+	mkdir -p "$TMP/.etc" "$TMP/.home" || return 1
+	printf 'root:x:0:0:root:/root:/bin/sh\nsandbox:x:%s:%s:sandbox:%s:/bin/sh\nnobody:x:65534:65534:nobody:/:/bin/false\n' "$u" "$g" "$TMP/.home" > "$TMP/.etc/passwd"
+	printf 'root:x:0:\nsandbox:x:%s:\nnobody:x:65534:\n' "$g" > "$TMP/.etc/group"
+	echo sandbox > "$TMP/.etc/hostname"
+	echo 'BOOT_IMAGE=/boot/vmlinuz root=/dev/sda2 rw quiet' > "$TMP/.etc/cmdline"
+}
+
+# LEARN_WALL=bwrap|nobody|none pins one (a test, or a machine that needs it)
+case "${LEARN_WALL:-auto}" in
+	auto|bwrap)
+		case "$TMP$ROOT$HOME" in *"'"*) ;; *)
+		if command -v bwrap >/dev/null 2>&1 \
+		   && bwrap --ro-bind / / --unshare-all --die-with-parent true 2>/dev/null; then
+			# --new-session for answers: no ioctl back into your terminal. the
+			# playground keeps the terminal, or it would have no job control.
+			_wall_etc && _wall_write "$TMP/.wall" "--new-session" \
+			  && _wall_write "$TMP/.wall-i" "" \
+			  && DROP="$TMP/.wall" WALL_I="$TMP/.wall-i" WALL_KIND=bwrap
+		fi ;; esac ;;
+esac
+if [ "$WALL_KIND" != bwrap ] && [ "${LEARN_WALL:-auto}" != none ] \
+   && [ "$(id -u 2>/dev/null)" = 0 ] && id nobody >/dev/null 2>&1; then
+	if command -v setuidgid >/dev/null 2>&1; then DROP="setuidgid nobody"
+	elif command -v setpriv >/dev/null 2>&1; then
+		DROP="setpriv --reuid=nobody --regid=nogroup --clear-groups"
+		getent group nogroup >/dev/null 2>&1 || DROP="setpriv --reuid=nobody --regid=nobody --clear-groups"
+	fi
+	[ -n "$DROP" ] && WALL_I=$DROP WALL_KIND=nobody
+fi
+[ -n "$DROP" ] || WALL_KIND=none
+
+# walled DROP SECS SCRIPT [ARG0 ARGS...] -- `$SHELLBIN -c SCRIPT ARG0 ARGS`
+# behind DROP, cut off after SECS; the caller sets cwd, env and redirections.
+# bwrap ends all a run left in the background with its pid namespace. a wall
+# with none of its own (nobody, none) would let it live on, holding a $() open
+# until it ends -- a loop that never does. there the run is a process group
+# of its own: its status is kept, then the rest of the group is sent away.
+# GNU timeout moves its child out of the group unless told --foreground;
+# busybox's never does.
+WALL_PG= TO_FG=
+if [ "$WALL_KIND" != bwrap ] && command -v setsid >/dev/null 2>&1; then
+	WALL_PG=1
+	timeout --foreground 1 true 2>/dev/null && TO_FG=--foreground
+fi
+walled() {
+	local _d=$1 _t=$2 _s=$3
+	shift 3
+	# shellcheck disable=SC2016,SC2086
+	# the tree is a plain one: 022, whatever this login's own umask is (a
+	# system that keeps 077 for its own files made chmod +x read 711)
+	_s="umask 022
+$_s"
+	# with no wall, a tmux the run starts is a server of its own, in the tree:
+	# never the one learn itself may be running in (bwrap and nobody have
+	# their own /tmp)
+	[ "$WALL_KIND" != none ] || { unset TMUX; TMUX_TMPDIR=${TMPDIR:-/tmp}; export TMUX_TMPDIR; }
+	if [ -n "$WALL_PG" ]; then
+		$_d setsid "$SHELLBIN" -c \
+			'f=$1 t=$2; shift 2; timeout $f "$t" "$0" "$@"; r=$?; trap "" TERM; kill -TERM 0 2>/dev/null; exit $r' \
+			"$SHELLBIN" "$TO_FG" "$_t" -c "$_s" "$@"
+	else
+		timeout "$_t" $_d "$SHELLBIN" -c "$_s" "$@"
+	fi
+}
+
+# ---- the practice network ------------------------------------------------
+# a card with lab: runs behind a second wall: root inside a namespace of its
+# own, so `ip addr add` and `ping` work, cabled to a made-up machine (lab/net)
+# that owns every pool address and name. nothing in there can reach a real
+# network: there is no cable out. asked for the first time a lab card needs
+# it, since most of the climb never does.
+DROP_NET=""
+netlab_ok() {
+	[ -f "$TMP/.netlab.ok" ] && { DROP_NET="$TMP/.wall-net"; return 0; }
+	[ -f "$TMP/.netlab.no" ] && return 1
+	_netlab_make && "$TMP/.wall-net" sh -c 'ip link add name x0 type veth peer name x1 \
+	  && unshare --user --map-user=1 --net true && command -v nsenter' >/dev/null 2>&1 \
+	  && { : > "$TMP/.netlab.ok"; DROP_NET="$TMP/.wall-net"; return 0; }
+	: > "$TMP/.netlab.no"; return 1
+}
+_netlab_make() {
+	[ "$WALL_KIND" = bwrap ] || return 1
+	local u g e=$TMP/.etc; u=$(id -u) g=$(id -g)
+	# every pool user is the far machine's one account, home in ../remote
+	{ printf 'root:x:0:0:root:%s:/bin/sh\nsandbox:x:%s:%s:sandbox:%s:/bin/sh\n' "$TMP/.home" "$u" "$g" "$TMP/remote"
+	  grep -vx 'root\|nobody\|sandbox' "$ROOT/pools/users" | while IFS= read -r n; do
+		printf '%s:x:%s:%s::%s:/bin/sh\n' "$n" "$u" "$g" "$TMP/remote"; done
+	  printf 'nobody:x:65534:65534:nobody:/:/bin/false\n'; } > "$e/passwd-net" || return 1
+	printf 'root:x:0:\nsandbox:x:%s:\nnobody:x:65534:\n' "$g" > "$e/group-net"
+	{ printf '127.0.0.1\tlocalhost\n10.0.0.42\tsandbox\n'
+	  paste "$ROOT/pools/ips" "$ROOT/pools/hosts"; } > "$e/hosts-net"
+	printf 'nameserver 10.0.0.1\nsearch lab\n' > "$e/resolv-net"
+	mkdir -p "$TMP/remote"
+	# resolv.conf is often a link into /run, which the wall empties: the
+	# made-up one goes where the link leads, in a dir made for it
+	local rc rb; rc=$(readlink -f /etc/resolv.conf 2>/dev/null) || rc=/etc/resolv.conf
+	case $rc in *"'"*|'') rc=/etc/resolv.conf ;; esac
+	rb="--ro-bind '$e/resolv-net' '$rc'"
+	case $rc in /run/*) rb="--dir '${rc%/*}' $rb" ;; esac
+	_wall_write "$TMP/.wall-net" "--new-session --uid 0 --gid 0 --cap-add ALL \
+--ro-bind '$e/passwd-net' /etc/passwd --ro-bind '$e/group-net' /etc/group \
+--ro-bind '$e/hosts-net' /etc/hosts $rb"
+}
+# runs_here -- true unless the loaded card is one this machine cannot run for
+# what the machine is, not for what was typed: a lab: card with no practice
+# network (or no program one of its servers runs on), or an unshare/nsenter
+# card on a kernel built without namespaces. such a card is still asked, and
+# graded on the line typed (lib/grade correct).
+runs_here() {
+	case "${Q_REF:-}" in unshare|nsenter) [ -e /proc/self/ns/user ] || return 1 ;; esac
+	# needs: wall -- a card whose answer reads what only bwrap makes the same
+	# everywhere: a process table of the run's own (pid 1, every process) or
+	# the wall's /etc. a card that lists processes (mask: pids) also runs
+	# behind nobody, whose table is the run's and root's, the pids masked;
+	# with no wall at all it would list every process the player has running
+	case "${Q_NEEDS:-}" in *wall*) [ "$WALL_KIND" = bwrap ] || return 1 ;; esac
+	case "${Q_NEEDS:-}" in *exec*) tree_exec || return 1 ;; esac
+	case "${Q_MASK:-}" in *pids*) [ "$WALL_KIND" != none ] || return 1 ;; esac
+	[ -n "${Q_LAB:-}" ] || return 0
+	netlab_ok || return 1
+	case " $Q_LAB " in *" web "*|*" dns "*|*" tls "*|*" syslog "*) has_cmd python3 || return 1 ;; esac
+	case " $Q_LAB " in *" tls "*) has_cmd openssl || return 1 ;; esac
+	case " $Q_LAB " in *" ssh "*) { has_cmd sshd && has_cmd ssh-keygen; } || return 1 ;; esac
+}
+# netlab_hint -- what to do on a machine where it cannot run
+# tree_exec -- can a program written into the tree run? not where the tree's
+# filesystem is mounted noexec (xos keeps /tmp so): a card or a fight marked
+# `needs: exec` is graded on text there. asked once a session.
+tree_exec() {
+	[ -f "$TMP/.exec.ok" ] && return 0
+	[ -f "$TMP/.exec.no" ] && return 1
+	local p="${SANDBOX_DIR%/*}/.learn-exec.$$" r=1
+	printf '#!/bin/sh\nexit 0\n' > "$p" 2>/dev/null && chmod 700 "$p" && "$p" 2>/dev/null && r=0
+	rm -f "$p"
+	if [ "$r" -eq 0 ]; then : > "$TMP/.exec.ok"; else : > "$TMP/.exec.no"; fi
+	return "$r"
+}
+
+# wall_hint -- why there is no bwrap wall here
+wall_hint() {
+	[ -e /proc/self/ns/pid ] || { echo "this kernel has no namespaces"; return; }
+	pkg_hint bwrap
+}
+netlab_hint() {
+	# a kernel built without namespaces can never have one: no package helps
+	[ -e /proc/self/ns/net ] || { echo "this kernel has no namespaces"; return; }
+	[ "$WALL_KIND" = bwrap ] || { pkg_hint bwrap; return; }
+	echo "it needs user namespaces, iproute2 and util-linux"
+}
+
+# wall_note -- the one line a person sees when there is no wall, with the fix.
+wall_note() {
+	[ "$WALL_KIND" = none ] || return 0
+	printf '%s\n' "no wall: answers run as you. for a real one: $(pkg_hint bwrap)"
+}
