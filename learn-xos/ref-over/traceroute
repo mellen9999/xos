@@ -1,0 +1,25 @@
+traceroute
+Usage: traceroute [-IFnr] [-f FIRST_TTL] [-m MAX_TTL] [-q PROBES] [-p PORT]
+	[-t TOS] [-w WAIT_SEC] [-s SRC_IP] [-i IFACE] [-z PAUSE_MSEC] HOST
+
+Show the hops packets take to reach HOST.
+
+	-I	probe with ICMP echo instead of UDP
+	-F	set the don't-fragment bit
+	-n	numbers, not names: skip DNS lookups
+	-r	skip the routing table and send straight to HOST
+	-f FIRST_TTL	first hop to probe (default 1)
+	-m MAX_TTL	give up after this many hops
+	-q PROBES	probes per hop (default 3)
+	-p PORT	base UDP port for the probes
+	-s SRC_IP	send from this source address
+	-i IFACE	send out of this interface
+	-t TOS	type-of-service value in the probes (default 0)
+	-w WAIT_SEC	how long to wait for each answer (default 3)
+	-z PAUSE_MSEC	pause between probes
+
+A row of * * * is a hop that stayed silent, which is often just a
+firewall.
+
+full manual: man traceroute
+See also: ping

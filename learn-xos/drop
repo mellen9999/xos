@@ -7,3 +7,6 @@
 28-disks lsblk -f
 28-disks lsblk -o NAME,SIZE,MOUNTPOINT
 29-the-machine lsblk -o NAME,TYPE
+
+# nc here dials out and takes no options: no -w to give up, timeout does that
+25-moving-data nc -w 3 @host@ 80

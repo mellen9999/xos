@@ -1,0 +1,17 @@
+nc
+Usage: nc HOST PORT
+
+Open a TCP connection to HOST PORT, wired to stdin/stdout.
+
+Every text tool you already know therefore works across a network. This
+nc takes no options: it only dials out, and it waits as long as the other
+end does -- wrap it in timeout to give up.
+
+	nc example.org 80
+	printf 'GET / HTTP/1.0\r\n\r\n' | nc example.org 80
+	timeout 5 nc example.org 80
+
+nc is plaintext. Anything that matters needs TLS around it.
+
+full manual: man nc
+See also: wget, ping, timeout
