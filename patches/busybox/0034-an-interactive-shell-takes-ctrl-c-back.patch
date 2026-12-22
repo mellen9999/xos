@@ -1,0 +1,46 @@
+ash: an interactive shell takes ^C and ^\ back when its parent ignored
+them.
+
+init runs each console as a loop in the background, and a shell runs a
+background list with SIGINT and SIGQUIT ignored -- POSIX asks it to. the
+login shell inherited that, and ash keeps a signal ignored at entry
+ignored for good: ^C at the prompt did nothing, ^C did not stop a
+command, and a script run from that prompt could not trap INT, because
+every command it ran had INT ignored too. the shell's own lessons on
+signals failed on the stick for that reason alone.
+
+POSIX holds a non-interactive shell to the signals it was handed; for an
+interactive one it says nothing, and bash takes INT back there too. so
+does ash now, the way it already takes back the stop signals under job
+control: an interactive shell catches INT and ignores QUIT as it would
+have from a clean start, and the commands it runs get both back at their
+defaults. a script, `sh -c`, and anything started in the background keep
+POSIX's rule.
+
+How it was checked: a shell started with INT and QUIT ignored, run
+interactively, hands its child a mask with neither ignored (G46 reads
+/proc/self/status from the child); run as `sh -c`, the child still has
+both ignored. on the booted stick, ^C stops `sleep` at the console and
+the signals level's boss falls to its own solve.
+
+--- a/shell/ash.c
++++ b/shell/ash.c
+@@ -3766,6 +3766,18 @@
+ 			) {
+ 				cur_act = S_IGN;   /* don't hard ignore these */
+ 			}
++			/* an interactive shell takes ^C and ^\ back: a shell
++			 * started by a parent that ignored them (a console
++			 * started in the background) could not stop its own
++			 * commands, and they could not trap INT at all
++			 */
++			if (iflag && rootshell
++			 && (signo == SIGINT || signo == SIGQUIT)
++			) {
++				cur_act = S_IGN;
++				if (!lvforked)
++					*t = S_IGN;
++			}
+ 		}
+ 		if (act.sa_handler == SIG_DFL && new_act == S_DFL) {
+ 			/* installing SIG_DFL over SIG_DFL is a no-op */

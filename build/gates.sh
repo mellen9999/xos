@@ -1626,6 +1626,14 @@ G51
   [ -s "$t46/u.cpio" ] && [ ! -e "$t46/out/up" ] && [ -e "$t46/out/x/up" ] \
     || { g46=FAIL; printf '    built cpio writes ../ above where it unpacks: PATH_TRAVERSAL_PROTECTION is off\n' >&2; }
   rm -rf "$t46"
+  # 0034: a shell handed INT and QUIT ignored -- a console init started in the
+  # background -- gives its commands both back when it is interactive, and
+  # keeps them ignored as `sh -c`, as POSIX holds a script to
+  local m46i m46c
+  m46i=$( (trap '' INT QUIT; printf 'grep SigIgn /proc/self/status\n' | ./busybox ash -i 2>/dev/null) | sed -n 's/.*SigIgn:[[:space:]]*\([0-9a-f]*\).*/\1/p' | tail -1)
+  m46c=$( (trap '' INT QUIT; ./busybox ash -c 'grep SigIgn /proc/self/status') | sed -n 's/.*SigIgn:[[:space:]]*\([0-9a-f]*\).*/\1/p')
+  [ -n "$m46i" ] && [ $(( 0x$m46i & 6 )) -eq 0 ] && [ -n "$m46c" ] && [ $(( 0x$m46c & 6 )) -eq 6 ] \
+    || { g46=FAIL; printf '    built ash keeps ^C ignored in an interactive shell handed it so: 0034 is not in the binary\n' >&2; }
   # 0004, 0005, 0006 and 0012 add no words of their own to look for: G70
   # types their keys. 0014 and 0015 add none: G72 counts the bytes a scroll
   # costs. 0017 and 0020 close reads of memory nothing can see from outside
