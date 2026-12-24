@@ -305,7 +305,11 @@ vi_line() {
 		[ -z "${Q_VIBEFORE:-}" ] || printf '%s\n' "$Q_VIBEFORE"
 		case "$_a" in
 			vi|vi\ *|vim|vim\ *) _args=${_a#vi}; _args=${_args#m} ;;
-			:*|/*)     printf '%s\n' "${_a#:}" ;;
+			:*)        printf '%s\n' "${_a#:}" ;;
+			# a search is typed in normal mode, where it starts at the cursor.
+			# as an ex line it would be an address, which starts on the NEXT
+			# line, and a match on line 1 graded a right answer wrong
+			/*|\?*)    printf "exe 'normal! %s' . \"\\r\"\n" "$(printf '%s' "$_a" | sed "s/'/''/g")" ;;
 			*)         printf 'normal! %s%s\n' "$_a" "${Q_VITYPE:-}" ;;
 		esac
 		[ -z "${Q_VIAFTER:-}" ] || printf '%s\n' "$Q_VIAFTER"
@@ -319,14 +323,17 @@ vi_line() {
 
 run_answer() {
 	sandbox_reset || return 1
-	local _drop=$DROP _to=5
+	sandbox_used
+	# LEARN_RUN_SECS: a slower limit for a loaded build host, where a real
+	# mkfs inside the wall can pass five seconds; a player keeps the five
+	local _drop=$DROP _to=${LEARN_RUN_SECS:-5}
 	[ -z "${Q_VIFILE:-}" ] || set -- "$(vi_line "$1")"
 	set -- "$(pre_wrap "$1")"
 	# a lab card: the network comes up first, in the same shell, and a lab
 	# that will not start says so rather than grading the answer
 	if [ -n "${Q_LAB:-}" ]; then
 		netlab_ok || { echo "lab: no practice network here -- $(netlab_hint)"; return 1; }
-		_drop=$DROP_NET _to=10
+		_drop=$DROP_NET _to=$(( ${LEARN_RUN_SECS:-5} * 2 ))
 		set -- "'$ROOT/lab/net' '$TMP' $Q_LAB || exit 125
 $1"
 		# the syslog daemon writes after the datagram lands: give it a beat to
@@ -527,7 +534,11 @@ check_state() {
 # $Q_OUT, when set, is an ERE the answer's real output must match.
 # $Q_STATE, when set, is what the tree must look like afterwards (one
 # check_state spec a line, all of them true).
-# $Q_STATUS, when set, is the exit code the answer must leave behind.
+# $Q_STATUS, when set, is the exit code the answer must leave behind -- or
+# codes, space-separated, any one of which will do: what timeout -s KILL
+# returns depends on whose timeout it is (137 from GNU and busybox, 124 from
+# the uutils one ubuntu ships), and the card is about the flag, not the build.
+status_is() { case " ${Q_STATUS:-} " in *" $1 "*) return 0 ;; esac; return 1; }
 correct() {
 	RAN_HAVE=0
 	_given=$(printf '%s\n' "$1" | spaced)
@@ -581,14 +592,14 @@ correct() {
 		*) [ -n "${Q_VIFILE:-}" ] || printf '%s\n' "$1" | answer_cmds | grep -qxF -- "$Q_REF" || return 1 ;;
 	esac
 
-	_got=$(run_answer "$_given"); _rc=$?; SANDBOX_DIRTY=1
+	sandbox_reset; _got=$(run_answer "$_given"); _rc=$?; SANDBOX_DIRTY=1
 	RAN_HAVE=1 RAN_OUT=$_got
 	[ -z "${Q_OUT:-}" ]    || printf '%s\n' "$_got" | grep -qE -- "$Q_OUT" || return 1
 	[ -z "${Q_STATE:-}" ]  || state_ok "$Q_STATE" "$_got" || return 1
 	# status: judges the exit code -- the only observable a bare [ ... ] or
 	# grep -q has. run_answer surfaces the answer's own status because the
 	# subshell ends with it.
-	[ -z "${Q_STATUS:-}" ] || [ "$_rc" = "$Q_STATUS" ] || return 1
+	[ -z "${Q_STATUS:-}" ] || status_is "$_rc" || return 1
 
 	# cmp: ref -- the strictest tier, for questions whose out: shape alone is
 	# gameable: `grep -c WARN` prints the same ^[0-9]+$ shape as the
@@ -600,7 +611,7 @@ correct() {
 		# keep it to its own would reach the player's own processes
 		printf '%s\n' "$Q_ANSWERS" | head -1 | unsafe \
 			&& ! printf '%s\n' "$Q_ANSWERS" | head -1 | UNSAFE_SIG=1 unsafe && return 1
-		_want=$(run_answer "$(printf '%s\n' "$Q_ANSWERS" | head -1 | spaced)"); SANDBOX_DIRTY=1
+		sandbox_reset; _want=$(run_answer "$(printf '%s\n' "$Q_ANSWERS" | head -1 | spaced)"); SANDBOX_DIRTY=1
 		[ "$(cmp_view "$_got")" = "$(cmp_view "$_want")" ] || return 1
 	fi
 	return 0
@@ -610,8 +621,12 @@ correct() {
 # process ids, and those repeat run to run only inside the wall's own pid
 # namespace (bwrap). anywhere else every number is masked, so the two runs
 # are held to the same lines and not to the ids the kernel handed out.
+# `mask: sockets` is for ss: it lists the kernel's own netlink sockets, ss's
+# among them, in hash-table order with queue counts that move, and some
+# kernels change both run to run even in the wall. rows are held as a set.
 cmp_view() {
 	case " ${Q_MASK:-} :${WALL_KIND:-}" in
+		*" sockets "*) printf '%s\n' "$1" | sed 's/[0-9][0-9]*/N/g' | sort ;;
 		*" pids "*:bwrap) printf '%s\n' "$1" ;;
 		*" pids "*) printf '%s\n' "$1" | sed 's/[0-9][0-9]*/N/g' ;;
 		*) printf '%s\n' "$1" ;;
