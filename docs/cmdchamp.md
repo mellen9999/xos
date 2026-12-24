@@ -18,8 +18,11 @@ not fixed: each rolls its own filenames, values and file contents, and is graded
 it climbs one ladder, grouped into acts: from level 0 (`ls`, `cd`, before any flag)
 up through the shell, the disk and the wire to root, and ends in the deep end -- sed
 hold space, awk programs, regex, signals. tab opens a command's reference under the
-prompt, tab again takes it away. every level ends with a named boss -- five questions,
-thirty seconds each (more for a long answer), no hints. when the base is yours,
+prompt -- the flags it teaches, in page order, never marking the one the card wants --
+and tab again takes it away. every level ends with a named boss: a sandbox it broke,
+fixed against the clock with real commands, graded on what the tree ends up as.
+no hints, no reference; tab finishes file names instead, and the fight scrolls like
+a shell, so what you ran stays on screen above. when the base is yours,
 `cmdchamp tools` teaches the carried field toolkit the same way.
 
 nobody is stuck on a card. a miss is quiet and you try again, as often as it takes,
