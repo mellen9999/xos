@@ -175,6 +175,34 @@ need_tools() {
 	return 0
 }
 
+# host_tools T... -- on a machine whose own tools run the cards (JAIL_HOST),
+# each as the wall can run it, by the name its cards type. the wall's home is
+# an empty one, so a tool installed under yours (go install puts them in
+# ~/go/bin; a link in ~/.local/bin) would be "not found" in there: that one
+# file is carried in. a tool this distro ships under another name (arch's
+# httpx is httpx-toolkit) gets its own name as well. both are links in
+# $TMP/.tools, first on PATH, remade per level.
+host_tools() {
+	local _t _n _p _r _c="" _h=${HOME%/}
+	[ -n "$_h" ] || _h=/nonexistent   # no home: nothing is under it
+	rm -rf "$TMP/.tools"; mkdir -p "$TMP/.tools" || return 1
+	case ":$PATH:" in *":$TMP/.tools:"*) ;; *) PATH="$TMP/.tools:$PATH"; export PATH ;; esac
+	for _t in "$@"; do
+		[ -z "$(tree_spec "$_t")" ] || continue   # a tree tool answers by its shim names
+		for _n in "$_t" $(tool_alts "$_t"); do
+			_p=$(PATH=${PATH#"$TMP/.tools:"} command -v "$_n" 2>/dev/null) || continue
+			case $_p in /*) ;; *) continue ;; esac   # a builtin or function: nothing to carry
+			_r=$(readlink -f "$_p" 2>/dev/null) || _r=$_p
+			case $_r in "$_h"/*) _c="$_c $_r" ;; esac
+			case $_p in "$_h"/*) ;; *) [ "$_n" = "$_t" ] && break ;; esac
+			ln -sf "$_r" "$TMP/.tools/$_t"
+			break
+		done
+	done
+	# shellcheck disable=SC2086
+	wall_carry $_c
+}
+
 # level_jail ID -- (re)build the jail for a level: tear the previous one down,
 # resolve the level's `tools:` names to binaries, stage them onto the read-only
 # exec tmpfs, and rebind SANDBOX to the fresh scratch. a level with no tools:
@@ -195,6 +223,7 @@ level_jail() {
 	# against them: a host upgrade (minisign 0.12 -> 2.0 began writing
 	# .minisig2) turned a correct card red on the one machine that upgraded.
 	JAIL_MISSING="" JAIL_NAMESAKE=""
+	[ "$JAIL_HOST" = 1 ] && host_tools $(level_field "$1" tools)
 	for t in $(level_field "$1" tools); do
 		spec=$(tree_spec "$t")
 		# a tree tool (python, cc) only runs from its staged tree -- a DIRECTORY.
@@ -487,16 +516,10 @@ _panel_card() {
 	_ref_rows "$REF/$1" |
 	awk -v c="$1" -v max="$2" -v cols="${TERM_COLS:-${COLS:-80}}" -v rc="${REF_CMD:-$ME ref}" \
 	    -v fl="$TMP/panel.flags" -v an="$TMP/panel.ans" -v al="$TMP/panel.line" \
-	    -v B="$B" -v N="$N" -v D="$D" -v C="$C" '
+	    -v B="$B" -v N="$N" -v D="$D" -v C="$C" "$AWK_FIT"'
 		function pad(s, w,   r) { r = s; while (length(r) < w) r = r " "; return r }
 		function norm(s) { gsub(/[ \t]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s }
 		function bare(k) { sub(/=.*/, "", k); return k }
-		function clip(s, w) {
-			if (w < 4 || length(s) <= w) return substr(s, 1, w < 1 ? 0 : w)
-			s = substr(s, 1, w - 2); sub(/[ ,][^ ,]*$/, "", s)
-			sub(/[ .,|]+$/, "", s); return s ".."
-		}
-		function typed(s) { gsub(/[A-Z][A-Z_0-9]+/, D "&" C, s); return C s N }
 		function pinned(f,   t, k, i, j, hit) {
 			k = split(f, t, /[ ,]+/); hit = 0; j = 1
 			if (t[1] == c) j = 2
@@ -534,6 +557,7 @@ _panel_card() {
 				sub(/^\t/, "", l); f = l; d = ""
 				if (match(l, /\t+/)) { f = substr(l, 1, RSTART - 1); d = substr(l, RSTART + RLENGTH) }
 				gsub(/`/, "", f); gsub(/`/, "", d)
+				k = split(f, t, /[][ ,|]+/); for (j = 1; j <= k; j++) if (t[j] ~ /^-./) rows = rows " " t[j] " "
 				if (norm(f) in ans) continue          # the answer itself
 				n++; F[n] = f; Dd[n] = d; K[n] = pinned(f); nk += K[n]
 				if (length(f) > fw && length(f) <= 16) fw = length(f)
@@ -546,7 +570,11 @@ _panel_card() {
 			else if (index(usage, c " ") == 1) usage = substr(usage, length(c) + 2)
 			if (max == "head") {
 				if (usage == "") printf "  %s%s%s\n", B, c, N
-				else printf "  %s%s%s  %s\n", B, c, N, typed(clip(usage, cols - length(c) - 6))
+				else {
+					u = uwrap(usage, cols - length(c) - 6)
+					printf "  %s%s%s  %s\n", B, c, N, typed(UW[1], rows)
+					for (i = 2; i <= u; i++) printf "  %s  %s\n", pad("", length(c)), typed(UW[i], rows)
+				}
 				if (summary != "") print "  " clip(summary, cols - 4)
 				exit
 			}
@@ -862,6 +890,7 @@ boss_round() {
 	if [ "$right" -ge 4 ]; then
 		statusbar "BOSS: $bname" "defeated" "$right" 5 ""
 		printf '\n  %s%s falls.%s  %s of %s.\n' "$G$B" "$bname" "$N" "$right" "$asked"
+		boss_fall "$id"
 		return 0
 	fi
 	statusbar "BOSS: $bname" "held" "$right" 5 ""
@@ -1270,6 +1299,23 @@ selftest_graded() {
 			END { exit !(a && a < x && x < b) }' || exit 1
 	  done
 	) || { echo "FAIL ref_panel_text: a page's rows or the examples are not under their own tool"; bad=$((bad + 1)); }
+	# a tool installed under the home, or shipped under another name, reaches
+	# the wall by the name its cards type (host_tools): the home one is carried
+	# in, the renamed one gets its name. made-up tools in a made-up home
+	( HOME="$TMP/hh"; mkdir -p "$HOME/bin" "$TMP/hsys" || exit 1
+	  printf '#!/bin/sh\necho home\n' > "$HOME/bin/zzhome"
+	  printf '#!/bin/sh\necho renamed\n' > "$TMP/hsys/zzold-name"
+	  chmod 755 "$HOME/bin/zzhome" "$TMP/hsys/zzold-name"
+	  PATH="$HOME/bin:$TMP/hsys:$PATH"
+	  tool_alts() { [ "$1" = zznew ] && echo zzold-name; }
+	  wall_carry() { WALL_CARRY="$*"; }
+	  host_tools zzhome zznew
+	  _hr=$(readlink -f "$HOME/bin/zzhome")
+	  [ "$(readlink "$TMP/.tools/zzhome")" = "$_hr" ] || exit 1
+	  [ "$(readlink "$TMP/.tools/zznew")" = "$(readlink -f "$TMP/hsys/zzold-name")" ] || exit 1
+	  [ "$("$TMP/.tools/zznew")" = renamed ] || exit 1
+	  [ "$WALL_CARRY" = "$_hr" ] || exit 1   # the home file alone: nothing renamed, nothing else
+	) || { echo "FAIL host_tools: a tool under the home or under another name does not reach the wall by its own name"; bad=$((bad + 1)); }
 
 	# cards_rehome carries a moved card's reviews to its new block/template.
 	( STATE="$TMP/rst"; ROOT="$TMP/rhm"; LEVELS="$ROOT/levels"; KEYS="$TMP/rhm.keys"
