@@ -17,6 +17,7 @@ ref: abduco
 teach: abduco -c
 hint: `-c` creates the session and attaches to it in one step; ctrl-\ steps back out and leaves it running
 ---
+setup: abduco sessions here are called work and run /bin/sh
 q: {reattach to the session called ``work``|with `abduco`, reattach to ``work``|attach back into the existing ``work`` session}
 a: abduco -a work
 eg: abduco -a build
@@ -34,6 +35,7 @@ ref: abduco
 teach: abduco -A
 hint: `-A` attaches if the session exists, or creates it if it doesn't
 ---
+setup: abduco sessions here are called work and run /bin/sh
 q: {watch the session ``work`` without being able to type into it|with `abduco`, watch ``work`` read-only, sending it no input|open ``work`` read-only, with no typing allowed}
 a: abduco -r work
 eg: abduco -r build
