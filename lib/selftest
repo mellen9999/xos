@@ -813,7 +813,20 @@ c	1	0	0	1	1	3
 			echo "FAIL scenario: $(basename "$_s") unlocks after $_a, which is not a level" >&2
 			bad=$((bad + 1))
 		fi
+		# who did this: a boss, its line (BOSS + both fit 76 columns) and its
+		# last words, as a level and a c unit have them
+		_b=$(sed -n '/^---$/q; s/^boss: //p' "$_s"); _fl=$(sed -n '/^---$/q; s/^flavor: //p' "$_s")
+		_fa=$(sed -n '/^---$/q; s/^fall: //p' "$_s")
+		if [ -z "$_b" ] || [ -z "$_fl" ] || [ -z "$_fa" ]; then
+			echo "FAIL scenario: $(basename "$_s") needs a boss:, flavor: and fall:" >&2; bad=$((bad + 1))
+		elif [ $(( 9 + ${#_b} + ${#_fl} )) -gt 76 ] || [ ${#_fa} -gt 76 ]; then
+			echo "FAIL scenario: $(basename "$_s") boss + flavor or fall: is over 76 columns" >&2; bad=$((bad + 1))
+		fi
 	done
+	# a boss is its one name across the whole climb: levels, missions, tools, c
+	_dup=$(awk 'FNR == 1 { h = 1 } /^---$/ { h = 0 } h && sub(/^boss: /, "")' "$LEVELS"/* "$SCENARIOS"/* \
+		$( [ -d "$TOOLS_DIR/levels" ] && echo "$TOOLS_DIR"/levels/*) $( [ -d "$ROOT/c" ] && echo "$ROOT"/c/*) 2>/dev/null | sort | uniq -d)
+	[ -z "$_dup" ] || { echo "FAIL boss name used twice in the climb: $_dup" >&2; bad=$((bad + 1)); }
 
 	# and the ledger itself has to name levels that exist. rows apply in order,
 	# so a row's new id is judged where the later rows carry it: 17 -> 18 in
@@ -1820,6 +1833,22 @@ two'; ED_PANEL_ROWS=2
 	[ -z "$_an" ] || { printf '%s\n' "$_an" >&2
 		echo "FAIL learn/ref: $(printf '%s\n' "$_an" | grep -c .) argument(s) named two ways" >&2; bad=$((bad+1)); }
 
+	# a gloss that wraps on its page joins its row, and a panel short of room
+	# stops it at a sentence or says ".." -- kill's -15 read "so it can" as
+	# all of it. a usage line too long goes on under itself, never cut in a
+	# group, and a capital run in a flag cluster is flags: grep's FE went dim.
+	( COLS=80; _t=$(printf '\t')
+	  _ref_rows "$REF/kill" | grep -q "^$_t-15$_t.*so it can close files" || exit 1
+	  _ref_rows "$REF/kill" | grep -q "^${_t}close" && exit 1
+	  [ "$(printf 'one two. three four five six\n' | fit 20)" = "one two." ] || exit 1
+	  [ "$(printf 'one two three four five six\n' | fit 20)" = "one two three.." ] || exit 1
+	  _h=$(B= C='<' D='{' N='>' M= ref_card grep head)
+	  printf '%s\n' "$_h" | grep -qF 'FE]' || exit 1
+	  printf '%s\n' "$_h" | grep -qF '{FE' && exit 1
+	  printf '%s\n' "$_h" | grep -qF '{PATTERN<' || exit 1
+	  printf '%s\n' "$_h" | grep -q '[^.]\.\.>*$' && exit 1
+	  exit 0
+	) || { echo "FAIL ref rows/fit/typed: a wrapped gloss is cut short, a cut reads as whole, or a flag cluster goes dim" >&2; bad=$((bad+1)); }
 	# the Tab card: abridged to the taught flags, fitted to a row budget, and
 	# never taller than that budget -- the outer panel cut must have nothing
 	# left to do. examples are real corpus answers and never the one on screen.
@@ -2094,6 +2123,19 @@ awk NR==1 f | wc -l"
 	  printf '%s\n' "$_o" | grep -q 'also: awk NR==1 f | wc -l' || exit 1
 	  exit 0 ) \
 		|| { echo "FAIL coach: shorter: and also: say the same line twice" >&2; bad=$((bad+1)); }
+
+	# a card graded by running the answer requires none of the tokens between
+	# yours and the nearest listed answer: the coach says they are listed, never
+	# missing. a card graded on the typed line does require them, and says so
+	( Q_ANSWERS="sort -r -u f" Q_REF=sort Q_OUT=x Q_STATE= Q_STATUS= Q_CMP=
+	  _o=$(coach_miss 'sort -r f' 2>&1 | sed "s/$(printf '\033')\[[0-9;]*m//g")
+	  printf '%s\n' "$_o" | grep -q 'missing' && exit 1
+	  printf '%s\n' "$_o" | grep -q 'listed  *-u' || exit 1
+	  Q_OUT=
+	  _o=$(coach_miss 'sort -r f' 2>&1 | sed "s/$(printf '\033')\[[0-9;]*m//g")
+	  printf '%s\n' "$_o" | grep -q 'missing  *-u' || exit 1
+	  exit 0 ) \
+		|| { echo "FAIL coach: a graded card's listed tokens read as missing, or a typed card's do not" >&2; bad=$((bad+1)); }
 
 	# the way out (rescue_text): nothing on the first miss, the shape on the
 	# second -- commands and punctuation kept, everything else blanked, so it
