@@ -810,8 +810,12 @@ if cmdline_has xos.test; then
 	# cmdchamp must describe the system that is actually running, not the one it was
 	# written against -- A12 reads these two back.
 	# a page for a command this system does not ship stays in the corpus (its
-	# cards hide here) and out of the list, so count what is here
-	printf 'learn-refs: '; _n=0; for _f in /usr/share/learn/ref/*; do _c=${_f##*/}; [ "$_c" = dot ] && _c=.; [ -e "$_f" ] && command -v "$_c" >/dev/null 2>&1 && _n=$((_n+1)); done; echo "$_n"
+	# cards hide here) and out of the list, so count what is here: a command
+	# on PATH, or one of the login shell's own verbs (learn's verbs file),
+	# which the list names too and this shell, before any login, cannot see
+	printf 'learn-refs: '; _v=" $(grep -v '^[[:space:]]*#' /usr/share/learn/verbs 2>/dev/null | tr '\n' ' ') "; _n=0
+	for _f in /usr/share/learn/ref/*; do _c=${_f##*/}; [ "$_c" = dot ] && _c=.; [ -e "$_f" ] || continue
+		{ command -v "$_c" >/dev/null 2>&1 || case "$_v" in *" $_c "*) true ;; *) false ;; esac; } && _n=$((_n+1)); done; echo "$_n"
 	printf 'learn-runs: '; _c=$(cmdchamp list 2>/dev/null | grep -c .); echo "${_c:-0}"
 	# learn is its old name, and must stay the same program
 	printf 'learn-alias: '; [ "$(learn list 2>/dev/null | grep -c .)" = "${_c:-x}" ] && echo yes || echo "no (BAD)"
