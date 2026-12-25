@@ -1,5 +1,8 @@
 name: the signing chain
 after: 30-root
+boss: Forger
+flavor: A number is only worth whoever vouches for it. I do.
+fall: Every link signed and checked. Nothing I forge gets past you.
 intro: The last level hashed the filesystem under your feet and matched it to a
 intro: number on the kernel command line. But a number is only worth the thing
 intro: that vouches for it. This mission climbs the other half of the chain --
