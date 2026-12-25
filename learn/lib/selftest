@@ -1027,7 +1027,7 @@ c' 20)" = 3 ] || exit 1
 	  # under NO_COLOR, where every one of them is the empty string, and a
 	  # palette test that passed on twelve empty strings would be a green light
 	  # bolted over the exact hole this gate exists to close.
-	  _ui_colours colour; _ui_head colour
+	  COLORTERM= TERM=xterm; _ui_colours colour; _ui_head colour
 	  case "$R" in *'[31m') ;; *) exit 1 ;; esac
 	  case "$G" in *'[32m') ;; *) exit 1 ;; esac
 	  case "$Y" in *'[33m') ;; *) exit 1 ;; esac
@@ -1036,6 +1036,12 @@ c' 20)" = 3 ] || exit 1
 	  case "$C" in *'[36m') ;; *) exit 1 ;; esac
 	  case "$W" in *'[39m') ;; *) exit 1 ;; esac
 	  case "$D" in *'[0;2m') ;; *) exit 1 ;; esac
+	  # a terminal that says it has 256 colours gets grey 244 for D, never
+	  # faint: mosh drops faint, which left the help the prompt's white
+	  ( COLORTERM= TERM=tmux-256color; _ui_colours colour
+	    case "$D" in *'[0;38;5;244m') ;; *) exit 1 ;; esac ) || exit 1
+	  ( COLORTERM=truecolor TERM=xterm; _ui_colours colour
+	    case "$D" in *'[0;38;5;244m') ;; *) exit 1 ;; esac ) || exit 1
 	  # no slot may name a bright (90-97) or a fixed white/black foreground:
 	  # either one lands on the background in some reader's scheme
 	  case "$R$G$Y$U$M$C$W$D" in *'[9'[0-7]'m'*|*'[37m'*|*'[30m'*|*';37m'*|*';30m'*) exit 1 ;; esac
@@ -1050,6 +1056,44 @@ c' 20)" = 3 ] || exit 1
 	  [ -z "$R$G$Y$U$M$C$W$D$V$B$BL$N" ] || exit 1
 	  exit 0 ) \
 		|| { echo "FAIL ui palette: the doctrine block and the colours disagree" >&2; bad=$((bad+1)); }
+
+	# a right answer is graded by the programs it takes, never by a clock: a
+	# box stalled by other work makes every program slow, so the count is
+	# what decides how long enter waits. the listed answers are folded when
+	# the card loads; enter folds only the typed line, however many are
+	# listed. every program on PATH is a shim that counts itself
+	( _sh="$TMP/shim"; rm -rf "$_sh"; mkdir -p "$_sh/bin" || exit 1
+	  printf '#!/bin/sh\nprintf "%%s\\n" "${0##*/}" >> "%s"\nn=${0##*/}; IFS=:\nfor d in $SHIM_PATH; do [ -x "$d/$n" ] && exec "$d/$n" "$@"; done\nexit 127\n' \
+		"$_sh/log" > "$_sh/w" && chmod +x "$_sh/w" || exit 1
+	  # the tools the engine leans on; any other program the grade starts is
+	  # not found here, so it fails this check out loud rather than escape it
+	  for _p in tr sed awk grep cat head tail cut sort uniq wc date mv cp rm expand md5sum; do
+		ln -s ../w "$_sh/bin/$_p" || exit 1
+	  done
+	  q_load 00-hello 3 >/dev/null 2>&1 || exit 2
+	  _last=$(printf '%s\n' "$Q_ANSWERS" | tail -1)
+	  [ "$(printf '%s\n' "$Q_ANSWERS" | grep -c .)" -ge 3 ] || exit 3   # the card still lists several
+	  SHIM_PATH=$PATH; export SHIM_PATH; PATH="$_sh/bin"; hash -r 2>/dev/null
+	  : > "$_sh/log"
+	  correct "$_last" 2>"$_sh/err" || { cat "$_sh/err" >&2; exit 4; }
+	  PATH=$SHIM_PATH; hash -r 2>/dev/null
+	  _n=$(grep -c . < "$_sh/log")
+	  [ "$_n" -le 6 ] || { echo "$_n programs" >&2; exit 5; }
+	  exit 0 ) \
+		|| { echo "FAIL grade speed: a listed answer took more programs to grade than the typed line's one fold" >&2; bad=$((bad+1)); }
+
+	# a slow verdict leaves its line in $STATE/slow, a fast one leaves none;
+	# only where the shell has a clock (bash)
+	if [ -n "${EPOCHREALTIME:-}" ]; then
+		( STATE="$TMP/slowst"; rm -rf "$STATE"
+		  LEARN_SLOW_MS=99999; grade_clock; grade_slow "k/1#fast"
+		  [ ! -s "$STATE/slow" ] || exit 1
+		  LEARN_SLOW_MS=0; grade_clock; grade_slow "k/1#slow"
+		  grep -q "k/1#slow	[0-9]*ms	load " "$STATE/slow" || exit 1
+		  # once read, the clock is spent: a second call with no start says nothing
+		  grade_slow "k/1#again"; ! grep -q again "$STATE/slow" ) \
+			|| { echo "FAIL grade speed: the slow-grade log wrote the wrong lines" >&2; bad=$((bad+1)); }
+	fi
 
 	# the mono tier's alphabet. this is the whole vt320 claim in one assertion:
 	# a vt100 and everything after it implements SGR 1, 4, 5 and 7 and nothing
@@ -1618,7 +1662,7 @@ two'; ED_PANEL_ROWS=2
 	# a field nothing reads is a check that never runs: `omits: X` on a line
 	# of its own looked like grading and graded nothing. the list is every
 	# field some part of the engine parses
-	_unk=$(awk -v k='^(a|ref|q|hint|teach|setup|brief|eg|out|cmp|mask|needs|state|pre|post|status|predict|lab|why|syntax|fight|fixed|break|solve|clock|boss|flavor|fall|name|intro|after|spec|prog|case|file|seed|tools|base|vifile|vibefore|viafter|vitype)$' \
+	_unk=$(awk -v k='^(a|ref|q|hint|teach|setup|brief|eg|out|cmp|mask|needs|state|pre|post|status|predict|lab|why|syntax|fight|fixed|break|solve|clock|boss|flavor|fall|name|intro|after|spec|prog|case|file|seed|tools|base|vifile|vibefore|viafter|vitype|secs)$' \
 		'/^[a-z_]+:/ { f = $0; sub(/:.*/, "", f); if (f !~ k) print "  " FILENAME ":" FNR ": " f ": is no field" }' \
 		"$LEVELS"/* "$ROOT"/scenarios/* "$ROOT"/projects/* "$TOOLS_DIR"/levels/* 2>/dev/null)
 	[ -z "$_unk" ] || { printf '%s\n' "$_unk" >&2
@@ -1882,6 +1926,21 @@ two'; ED_PANEL_ROWS=2
 	  explain_syntax 'find . -exec rm {} \;' "" 1 | grep -qF '\; \;' || exit 1
 	  exit 0 ) \
 		|| { echo "FAIL ref_panel_text: the panel marks the card's flag, or a cut drops it" >&2; bad=$((bad+1)); }
+
+	# a card of several commands shows each one's flags under its own name,
+	# and the card's examples under its own page: trap's lines, kill's -15
+	# and trap's examples once sat in one run after echo's head, read as
+	# echo's own. whole and cut: trap, its examples, kill, -15, echo, -n
+	( COLS=80 TERM_COLS=80; Q_REF=trap Q_REFS=trap Q_SRC=
+	  Q_ANSWERS="trap 'echo caught' TERM; kill -15 \$\$; echo after"
+	  for rows in 0 18; do
+		PANEL_ROWS=$rows ref_panel_text "$Q_ANSWERS" | sed "s/$(printf '\033')\[[0-9;]*m//g" | awk '
+			/^  trap( |$)/ && !t { t = NR } /^  kill( |$)/ && !k { k = NR } /^  echo( |$)/ && !e { e = NR }
+			/^  -15( |$)/ && !f { f = NR } /^  -n( |$)/ && !n { n = NR } /^  examples$/ && !x { x = NR }
+			END { exit !(t && t < x && x < k && k < f && f < e && e < n) }' || exit 1
+	  done
+	  exit 0 ) \
+		|| { echo "FAIL ref_panel_text: a chain's flags or examples are not under their own command" >&2; bad=$((bad+1)); }
 
 	# the line in front of a command's first card names the command and what
 	# it does -- never a flag, never an example
