@@ -2,11 +2,11 @@
 # G13 compares against this. a mismatch on the SAME toolchain means the
 # image no longer corresponds to the source; on a different toolchain it
 # only means you cannot independently verify this build.
-image     e7bdc344a26a2cff0bd5d08e4ba2ed4c9bceb56427551cd7a4a644bf04d44149
-squashfs  8f2bdd16e6e5291a56c958231401b51f145b5c9171c3d1b05f3eeb88332e192e
-roothash  ec37ec365aed295911f1fd5f2b339c011f67318689323ad93202c339b32cafe1
+image     cb1587141c2259b3a1834a51eeb1c698a8eb0d1a1b95e2bb72b55bd275eb1cde
+squashfs  aff1af4e16b7f26300f825150cff345085560adfa4ccf35559ed0f1f830f4109
+roothash  e42086e547b4d6d2cb3d7bdeca09aba239d7d36b747b45934dab56241c768204
 kernel    cba6d5d285a8b4449a2452614c4516fd5891c01c86b858a9fadde524d195654b
-source    5d3da325ebfe312421c77e885b1408292789b245772cd79b16f2c60a166283db
+source    e2c1ebc26739b05e9ccbb8f4021ec302b7026d283880e638dd55716823291e25
 toolchain 9f2ab830ee529033db86879a2be899544498243d09325c94ee4f96336d3b315b
 # toolchain this pin was taken with -- install these to reproduce:
 #   gcc (GCC) 16.2.1 20260810
